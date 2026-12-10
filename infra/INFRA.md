@@ -5,7 +5,7 @@
 | 项 | 状态 / 地址 |
 |---|---|
 | Postgres（I-3） | 容器 `workbench-pg`，127.0.0.1:15433，库/用户 `workbench`，凭据由部署方配置 |
-| Harbor（I-4） | k3s 命名空间 `harbor`（集群内 `http://10.43.144.29`，即 svc harbor-core）。镜像项目 `workbench`；对外入口 `https://registry.example.com:8443` 走 Traefik（hostNetwork），节点标签 `paused=true` 让 Traefik DaemonSet 起来（见下文注意） |
+| Harbor（I-4） | k3s 命名空间 `harbor`（集群内 `http://harbor-core.harbor.svc`，即 svc harbor-core）。镜像项目 `workbench`；对外入口 `https://registry.example.com:8443` 走 Traefik（hostNetwork），节点标签 `paused=true` 让 Traefik DaemonSet 起来（见下文注意） |
 | GitLab（I-5） | docker 容器 `gitlab`，`http://gitlab.example.com`（80/443，ssh 2222）。组 `workbench-demo`；仓库 `workbench-demo/sample-repo`（含 README）；bot 账号 `workbench-bot`（组内 Maintainer，非 admin）；PAT 由部署方配置 |
 | Webhook（I-5） | 仓库 `workbench-demo/sample-repo` 的 hook → `http://gitlab.example.com:3001/hooks/gitlab`（SWP.md：`POST /hooks/{source}`，校验 `X-Gitlab-Token`）。事件：push、merge request、note、pipeline。关 SSL 校验 |
 | 秘密文件 | 由部署方配置（0600，不回传） |
