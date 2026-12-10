@@ -1,0 +1,1929 @@
+{
+ "agents": {
+  "toolchain-author": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "toolchain-triage": {
+   "kind": "pod",
+   "version": "1"
+  }
+ },
+ "config": [
+  {
+   "default": false,
+   "description": "human approval of the runtime-command profile",
+   "key": "approval.triage",
+   "scope": "workflow",
+   "type": "boolean"
+  },
+  {
+   "default": false,
+   "description": "human approval of the image declaration",
+   "key": "approval.author",
+   "scope": "workflow",
+   "type": "boolean"
+  },
+  {
+   "default": false,
+   "description": "human approval before the runtime binding is written",
+   "key": "approval.config",
+   "scope": "workflow",
+   "type": "boolean"
+  }
+ ],
+ "counterTable": {
+  "author": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "author"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "config": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "config"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "done": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "done"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "triage": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "triage"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  }
+ },
+ "counters": [],
+ "description": "Produce a toolchain image and runtime binding for a repository that has none.",
+ "dispatchHold": {
+  "toggle": {
+   "accountRoles": [
+    "Admin",
+    "Operator"
+   ]
+  }
+ },
+ "effects": [
+  {
+   "confirm": true,
+   "effector": {
+    "params": {
+     "audience": [
+      "stationOwner"
+     ],
+     "template": "clarification"
+    },
+    "plugin": "pkd/effector/notify"
+   },
+   "expect": true,
+   "name": "clarification-notify",
+   "onFail": {
+    "byReason": {},
+    "default": "ignore"
+   },
+   "scope": "run",
+   "target": "external",
+   "when": {
+    "onHold": "question"
+   }
+  }
+ ],
+ "holdRelease": {
+  "deadline": {
+   "awaiting": {
+    "after": "P1D",
+    "onExpire": "remind"
+   },
+   "failure": {
+    "after": "P1D",
+    "onExpire": "remind"
+   }
+  },
+  "policies": {
+   "awaiting": {
+    "actions": {
+     "comment": {},
+     "resume": {}
+    },
+    "detached": false,
+    "evidence": "externalFact",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Admin",
+     "accountRole:Operator"
+    ]
+   },
+   "failure": {
+    "actions": {
+     "comment": {},
+     "resume": {},
+     "sendback": {}
+    },
+    "detached": false,
+    "evidence": "inApp",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Admin",
+     "accountRole:Operator"
+    ]
+   },
+   "limit": {
+    "actions": {
+     "comment": {},
+     "resume": {},
+     "sendback": {}
+    },
+    "detached": false,
+    "evidence": "inApp",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Admin"
+    ]
+   }
+  },
+  "targets": []
+ },
+ "manualIntervention": {
+  "advance": {},
+  "fanout": "members",
+  "kill": {},
+  "policy": {
+   "actions": {
+    "comment": {},
+    "resume": {},
+    "sendback": {}
+   },
+   "detached": false,
+   "evidence": "inApp",
+   "excludeBot": true,
+   "excludeExecutor": true,
+   "override": false,
+   "quorum": 1,
+   "signers": [
+    "accountRole:Admin",
+    "accountRole:Operator"
+   ]
+  },
+  "repin": {
+   "accountRoles": [
+    "Admin"
+   ]
+  },
+  "sendback": {},
+  "stop": {}
+ },
+ "name": "toolchain",
+ "owner": [
+  "accountRole:Admin"
+ ],
+ "plugins": {
+  "core/source/last-failure@1": {
+   "failureReasons": [
+    "core/source/last-failure:port-transient",
+    "core/source/last-failure:port-auth",
+    "core/source/last-failure:cut",
+    "core/source/last-failure:content-invalid"
+   ],
+   "fingerprint": "fp1:e84ff1b1b133ad668e22c152b57fb24a2299f0d100d0377cba6c9af982ff9e49",
+   "slot": "Source"
+  },
+  "pkd/check/ci-verdict@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:822647442e77e2080cb5e1ce550cec2096785bf01a12c160b731f3938c3da04b",
+   "slot": "Check"
+  },
+  "pkd/effector/notify@1": {
+   "failureReasons": [
+    "pkd/effector/notify:transient",
+    "pkd/effector/notify:scope-refused"
+   ],
+   "fingerprint": "fp1:3fb786cd2c404d408fa6b7aee708a2cf52609327cbf2031c72750af506cd87d5",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/source/artifact@1": {
+   "failureReasons": [
+    "pkd/source/artifact:port-transient",
+    "pkd/source/artifact:port-auth",
+    "pkd/source/artifact:cut",
+    "pkd/source/artifact:content-invalid"
+   ],
+   "fingerprint": "fp1:5d10ef04a61622e706229c63ba0d47429f840a3cbfbe66e17be76c7c46f58bfd",
+   "slot": "Source"
+  },
+  "pkd/source/ci-cause@1": {
+   "failureReasons": [
+    "pkd/source/ci-cause:ci-not-conclusive",
+    "pkd/source/ci-cause:port-transient",
+    "pkd/source/ci-cause:port-auth",
+    "pkd/source/ci-cause:cut",
+    "pkd/source/ci-cause:content-invalid"
+   ],
+   "fingerprint": "fp1:5a135ac7b0887e7c972a3a7b9b346f47deb250a6321de4e7c11b55a6b29b8108",
+   "slot": "Source"
+  },
+  "pkd/source/mr-state@1": {
+   "failureReasons": [
+    "pkd/source/mr-state:port-transient",
+    "pkd/source/mr-state:port-auth",
+    "pkd/source/mr-state:cut",
+    "pkd/source/mr-state:content-invalid"
+   ],
+   "fingerprint": "fp1:4c9194c34cbc68e47e656a79a3b1419fa1a3d08c3344565536d6c362386bd82d",
+   "slot": "Source"
+  },
+  "pkt/check/binding-active@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:3be9907dc3cbdcf8ccad78fcd5bdb081c05ec118329830748f23efffd912c384",
+   "slot": "Check"
+  },
+  "pkt/check/image-declaration@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:89c8f12f4fe835050acbb12070515b365cb6339b125c1c5b48bcc537708fa883",
+   "slot": "Check"
+  },
+  "pkt/check/runtime-commands@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:be6a60fcc8647801e26ba7d7ced3324cb08451527e35762219b9cb419833d848",
+   "slot": "Check"
+  },
+  "pkt/check/toolchain-ci@1": {
+   "failureReasons": [
+    "pkt/check/toolchain-ci:image-contract-cert-refused",
+    "pkt/check/toolchain-ci:image-contract-transient"
+   ],
+   "fingerprint": "fp1:02bc2f448b8a5a57dae6a3dac84784da488280d8eafce5deea0dd5342281585b",
+   "slot": "Check"
+  },
+  "pkt/compiler/image-declaration@1": {
+   "failureReasons": [
+    "pkt/compiler/image-declaration:unparsable"
+   ],
+   "fingerprint": "fp1:46c931c1066fedf5264336f597485bc060a869b0b4d6db344a777f65927ed07b",
+   "slot": "Compiler"
+  },
+  "pkt/compiler/toolchain-profile@1": {
+   "failureReasons": [
+    "pkt/compiler/toolchain-profile:unparsable"
+   ],
+   "fingerprint": "fp1:5b1b24523b1453638bdd64593ebf334de14c8625bd152eb24434ae2d9f4df7c4",
+   "slot": "Compiler"
+  },
+  "pkt/effector/merge-mr@1": {
+   "failureReasons": [
+    "pkt/effector/merge-mr:pipeline-not-green",
+    "pkt/effector/merge-mr:transient",
+    "pkt/effector/merge-mr:scope-refused"
+   ],
+   "fingerprint": "fp1:914da30c9244934e9236a7be74599a473651a514cee94d30eba25829da0d5f50",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkt/effector/open-mr@1": {
+   "failureReasons": [
+    "pkt/effector/open-mr:transient",
+    "pkt/effector/open-mr:scope-refused"
+   ],
+   "fingerprint": "fp1:b08d47cc0e245cfd87f9b5fb4ece1226e9d7497294193d8d980de52236637bfd",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkt/effector/write-binding@1": {
+   "failureReasons": [
+    "pkt/effector/write-binding:transient",
+    "pkt/effector/write-binding:scope-refused"
+   ],
+   "fingerprint": "fp1:8830f81d518b6ca51820c84e4e7bf95194ee960815048cc86f5ee66a0403b71f",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkt/locator/by-fault@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:b6d56d3f4ef5b4b7001f9ee7a4cea2104c3128a583fc721879c55ba9c6c12fd7",
+   "slot": "Locator"
+  },
+  "pkt/rule/approval-enabled@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:c26695170902ad44fd92a1615a639c5c1fed819d340ffbe1fe8907d470ea005e",
+   "slot": "Rule"
+  },
+  "pkt/rule/repo-without-binding@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:8ed6b2784370a028a785044af5d1159968aa1d926da2ca1fc809efcb00fef9a3",
+   "slot": "Rule"
+  },
+  "pkt/source/repo-evidence@1": {
+   "failureReasons": [
+    "pkt/source/repo-evidence:port-transient",
+    "pkt/source/repo-evidence:port-auth",
+    "pkt/source/repo-evidence:cut",
+    "pkt/source/repo-evidence:content-invalid"
+   ],
+   "fingerprint": "fp1:c1d945148a2afbf9c07b43d58072e7666064697ebe8c78bfa87bc405dcece345",
+   "slot": "Source"
+  },
+  "pkt/source/runtime-binding@1": {
+   "failureReasons": [
+    "pkt/source/runtime-binding:binding-not-active",
+    "pkt/source/runtime-binding:port-transient",
+    "pkt/source/runtime-binding:port-auth",
+    "pkt/source/runtime-binding:cut",
+    "pkt/source/runtime-binding:content-invalid"
+   ],
+   "fingerprint": "fp1:de0a9d9c8219eb48ff15097d839df2bebe1454280e606109527d5bc76a8defea",
+   "slot": "Source"
+  }
+ },
+ "repeats": [],
+ "schemaVersion": 1,
+ "signals": [
+  {
+   "description": "Visit outcome accepted",
+   "emitter": "engine",
+   "name": "accepted",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Visit outcome ended",
+   "emitter": "engine",
+   "name": "ended",
+   "unmatched": "hold"
+  },
+  {
+   "description": "send-back move carrying a resolved Route",
+   "emitter": "engine",
+   "name": "sendback",
+   "unmatched": "hold"
+  },
+  {
+   "description": "human advance (K-198)",
+   "emitter": "engine",
+   "name": "human-advanced",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Attempt row signal, consumed by VEX",
+   "emitter": "engine",
+   "name": "agent-error",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Attempt row signal, consumed by VEX",
+   "emitter": "engine",
+   "name": "infrastructure-error",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Repeat instance book-keeping",
+   "emitter": "engine",
+   "name": "repeat-next",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Repeat instance book-keeping",
+   "emitter": "engine",
+   "name": "repeat-done",
+   "unmatched": "hold"
+  },
+  {
+   "description": "a Plan member changed station",
+   "emitter": "engine",
+   "name": "plan-member-moved",
+   "unmatched": "record"
+  },
+  {
+   "description": "ticket cancelled at the source",
+   "emitter": "global",
+   "name": "ticket-cancelled",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Hold released to a declared station",
+   "emitter": "engine",
+   "name": "hold-released",
+   "unmatched": "hold"
+  }
+ ],
+ "start": {
+  "accountRoles": [
+   "Admin",
+   "Operator"
+  ],
+  "admit": [
+   {
+    "plugin": "pkt/rule/repo-without-binding"
+   }
+  ],
+  "by": "human",
+  "entry": "triage",
+  "repoBinding": "absent"
+ },
+ "stationIndex": {
+  "author": {
+   "dispatches": true,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": true,
+   "visits": true
+  },
+  "config": {
+   "dispatches": false,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": true,
+   "visits": true
+  },
+  "done": {
+   "dispatches": false,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": false,
+   "terminal": "success",
+   "visits": false
+  },
+  "triage": {
+   "dispatches": true,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": true,
+   "visits": true
+  }
+ },
+ "stationRoles": [
+  {
+   "name": "triage",
+   "traits": {
+    "entry": true
+   }
+  },
+  {
+   "name": "author",
+   "traits": {}
+  },
+  {
+   "name": "config",
+   "traits": {}
+  },
+  {
+   "name": "done",
+   "traits": {
+    "terminal": "success"
+   }
+  }
+ ],
+ "stations": [
+  {
+   "clarification": {
+    "mode": "levels"
+   },
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "counters": [
+    {
+     "event": "agent-failure",
+     "limit": 3,
+     "per": "unit",
+     "resetOn": [
+      "accepted",
+      "humanDecision"
+     ],
+     "skip": [
+      "infra"
+     ],
+     "window": "consecutive"
+    }
+   ],
+   "effects": [],
+   "guardrail": "author-default",
+   "id": "triage",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "evidence",
+     "phase": "triage",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkt/source/repo-evidence"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "profile",
+     "phase": "triage",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "station": "self",
+       "type": "pkt.toolchain-profile@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "last-failure",
+     "phase": "triage",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/last-failure"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [],
+   "locator": {
+    "plugin": "pkt/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "outputs": [
+    {
+     "compiler": {
+      "plugin": "pkt/compiler/toolchain-profile"
+     },
+     "type": "pkt.toolchain-profile@1"
+    }
+   ],
+   "owner": [
+    "accountRole:Admin"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkt/check/runtime-commands"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "runtime-commands",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {},
+         "rejudge": {},
+         "sendback": {}
+        },
+        "boundTo": {
+         "station": "self",
+         "type": "pkt.toolchain-profile@1"
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Admin"
+        ]
+       },
+       "id": "approval",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "params": {
+         "key": "approval.triage"
+        },
+        "plugin": "pkt/rule/approval-enabled"
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "triage",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false,
+     "worker": {
+      "agent": "toolchain-triage",
+      "carryOver": false,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    }
+   ],
+   "role": "triage",
+   "routing": [
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "profile",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "image",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "binding",
+     "target": "self"
+    }
+   ],
+   "runtimeProfile": "toolchain-bootstrap"
+  },
+  {
+   "clarification": {
+    "mode": "levels"
+   },
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "counters": [
+    {
+     "event": "agent-failure",
+     "limit": 3,
+     "per": "unit",
+     "resetOn": [
+      "accepted",
+      "humanDecision"
+     ],
+     "skip": [
+      "infra"
+     ],
+     "window": "consecutive"
+    }
+   ],
+   "effects": [
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkt/effector/open-mr"
+     },
+     "expect": true,
+     "from": {
+      "station": "self",
+      "type": "pkt.image-declaration@1"
+     },
+     "name": "open-toolchain-mr",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": {
+      "onPhase": "author"
+     }
+    },
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkt/effector/merge-mr"
+     },
+     "expect": true,
+     "from": {
+      "station": "self",
+      "type": "pkt.image-declaration@1"
+     },
+     "name": "merge-toolchain-mr",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": "onAccept"
+    }
+   ],
+   "guardrail": "author-default",
+   "id": "author",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "profile",
+     "phase": "author",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "station": "triage",
+       "type": "pkt.toolchain-profile@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "last-failure",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/last-failure"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "ci",
+     "phase": "ci",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "of": "toolchainMr",
+       "requireConclusive": true
+      },
+      "plugin": "pkd/source/ci-cause"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "mr",
+     "phase": "ci",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "of": "toolchainMr"
+      },
+      "plugin": "pkd/source/mr-state"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [],
+   "locator": {
+    "plugin": "pkt/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "outputs": [
+    {
+     "compiler": {
+      "plugin": "pkt/compiler/image-declaration"
+     },
+     "type": "pkt.image-declaration@1"
+    }
+   ],
+   "owner": [
+    "accountRole:Admin"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkt/check/image-declaration"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "image-declaration",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {},
+         "rejudge": {},
+         "sendback": {}
+        },
+        "boundTo": {
+         "station": "self",
+         "type": "pkt.image-declaration@1"
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Admin"
+        ]
+       },
+       "id": "approval",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "params": {
+         "key": "approval.author"
+        },
+        "plugin": "pkt/rule/approval-enabled"
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "author",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false,
+     "worker": {
+      "agent": "toolchain-author",
+      "carryOver": false,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkt/check/toolchain-ci"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "toolchain-ci",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "ci",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 2,
+     "safePoint": false
+    }
+   ],
+   "role": "author",
+   "routing": [
+    {
+     "charge": false,
+     "fault": "profile",
+     "reopen": {
+      "artifacts": [
+       "pkt.toolchain-profile@1"
+      ]
+     },
+     "target": "triage"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "image",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "binding",
+     "target": "self"
+    }
+   ],
+   "runtimeProfile": "toolchain-bootstrap"
+  },
+  {
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "deadline": {
+    "after": "P1D",
+    "onExpire": "remind"
+   },
+   "effects": [
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkt/effector/write-binding"
+     },
+     "expect": true,
+     "from": {
+      "station": "triage",
+      "type": "pkt.toolchain-profile@1"
+     },
+     "name": "write-runtime-binding",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": {
+      "onPhase": "approve"
+     }
+    },
+    {
+     "confirm": true,
+     "effector": {
+      "params": {
+       "of": "bindingMr"
+      },
+      "plugin": "pkt/effector/merge-mr"
+     },
+     "expect": true,
+     "from": {
+      "station": "triage",
+      "type": "pkt.toolchain-profile@1"
+     },
+     "name": "merge-binding-mr",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": {
+      "onPhase": "binding-mr"
+     }
+    }
+   ],
+   "id": "config",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "profile",
+     "phase": "approve",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "station": "triage",
+       "type": "pkt.toolchain-profile@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "binding-ci",
+     "phase": "binding-mr",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "of": "bindingMr",
+       "requireConclusive": true
+      },
+      "plugin": "pkd/source/ci-cause"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "binding",
+     "phase": "bind",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkt/source/runtime-binding"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [],
+   "locator": {
+    "plugin": "pkt/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Admin"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {},
+         "sendback": {}
+        },
+        "boundTo": {
+         "station": "triage",
+         "type": "pkt.toolchain-profile@1"
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Admin"
+        ]
+       },
+       "id": "approval",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "params": {
+         "key": "approval.config"
+        },
+        "plugin": "pkt/rule/approval-enabled"
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "approve",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 0,
+     "safePoint": false
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/ci-verdict"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "binding-mr-ci",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "binding-mr",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkt/check/binding-active"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "binding-active",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "bind",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 2,
+     "safePoint": false
+    }
+   ],
+   "role": "config",
+   "routing": [
+    {
+     "charge": false,
+     "fault": "profile",
+     "target": "triage"
+    },
+    {
+     "charge": false,
+     "fault": "image",
+     "target": "author"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "binding",
+     "target": "self"
+    }
+   ]
+  },
+  {
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "effects": [],
+   "id": "done",
+   "inputs": [],
+   "ledgers": [],
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Admin"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [],
+     "mode": "stopAtFirstRed",
+     "name": "end",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    }
+   ],
+   "role": "done"
+  }
+ ],
+ "throttles": [],
+ "ticket": {
+  "kind": "synthetic"
+ },
+ "transitions": [
+  {
+   "from": "triage",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "author"
+  },
+  {
+   "from": "author",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "config"
+  },
+  {
+   "from": "config",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "done"
+  },
+  {
+   "from": "triage",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "author"
+  },
+  {
+   "from": "author",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "config"
+  },
+  {
+   "from": "config",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "done"
+  },
+  {
+   "from": "author",
+   "origin": "routing",
+   "reopen": {
+    "artifacts": [
+     "pkt.toolchain-profile@1"
+    ]
+   },
+   "signal": "sendback",
+   "to": "triage"
+  },
+  {
+   "from": "config",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "triage"
+  },
+  {
+   "from": "config",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "author"
+  },
+  {
+   "from": "triage",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "triage"
+  },
+  {
+   "from": "author",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "author"
+  },
+  {
+   "from": "config",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "config"
+  }
+ ]
+}

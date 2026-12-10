@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- workbench-demo/psa-customer: a platform service that publishes its client artifact. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>de.example.psa</groupId>
+  <artifactId>psa-customer-parent</artifactId>
+  <version>5.15.3</version>
+  <packaging>pom</packaging>
+  <modules>
+    <module>client</module>
+  </modules>
+</project>

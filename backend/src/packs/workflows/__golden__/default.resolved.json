@@ -1,0 +1,8913 @@
+{
+ "agents": {
+  "agent:rev-docs-accuracy": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-docs-scope": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-plan-contract": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-plan-feasibility": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-plan-scope": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-readiness-code": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-readiness-risk": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-spec-consistency": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-spec-fidelity": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:rev-spec-testability": {
+   "kind": "reviewer",
+   "version": "1"
+  },
+  "agent:review-digest": {
+   "kind": "in-process",
+   "version": "1"
+  },
+  "agent:review-translator": {
+   "kind": "in-process",
+   "version": "1"
+  },
+  "doc-writer": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "implementer": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "planner": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "qa-explorer": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "qa-reviewer": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "qa-security": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "qa-spec-tester": {
+   "kind": "pod",
+   "version": "1"
+  },
+  "spec-author": {
+   "kind": "pod",
+   "version": "1"
+  }
+ },
+ "budget": {
+  "cost": {
+   "amount": 40,
+   "currency": "USD"
+  }
+ },
+ "config": [
+  {
+   "default": false,
+   "description": "S5 advances without a runtime binding instead of waiting for a human confirmation (K-370)",
+   "key": "advanceWithoutBinding",
+   "scope": "repo",
+   "type": "boolean"
+  },
+  {
+   "default": true,
+   "description": "manual advance past S4 is refused when sensitive paths changed (F-209)",
+   "key": "sensitivePathsBlockAdvance",
+   "scope": "workflow",
+   "type": "boolean"
+  }
+ ],
+ "counterTable": {
+  "aborted": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "aborted"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "docs": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "docs"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 2,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "done": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "done"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "implement": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "implement"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "plan": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "plan"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "plan-lead": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "plan-lead"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "qa": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "qa",
+     "review"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "release": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "release"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "release-gate": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "release-gate"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "review": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "qa",
+     "review"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  },
+  "spec": {
+   "agent-failure": {
+    "event": "agent-failure",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [
+     "accepted",
+     "humanDecision"
+    ],
+    "skip": [
+     "infra"
+    ],
+    "window": "consecutive"
+   },
+   "budget-kill": {
+    "event": "budget-kill",
+    "free": 0,
+    "limit": 1,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "clarification": {
+    "also": [
+     {
+      "limit": 6,
+      "per": "run"
+     }
+    ],
+    "dedupe": "questionFingerprint",
+    "event": "clarification",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [
+     "humanAnswer"
+    ],
+    "skip": [],
+    "window": "all"
+   },
+   "downstream-sendback": {
+    "chain": [
+     "spec"
+    ],
+    "event": "downstream-sendback",
+    "free": 0,
+    "limit": 2,
+    "per": "chain",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "effect-retry": {
+    "event": "effect-retry",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [
+     "humanDecision"
+    ],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "escalation": {
+    "event": "escalation",
+    "free": 1,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "infra-retry": {
+    "event": "infra-retry",
+    "free": 0,
+    "limit": 2,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "inner-revision": {
+    "event": "inner-revision",
+    "free": 0,
+    "limit": 5,
+    "per": "attempt",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "input-read": {
+    "event": "input-read",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "consecutive"
+   },
+   "lane-no-verdict": {
+    "event": "lane-no-verdict",
+    "free": 0,
+    "limit": 1,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "panel-round": {
+    "event": "panel-round",
+    "free": 0,
+    "limit": 3,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "pressure-requeue": {
+    "event": "pressure-requeue",
+    "free": 0,
+    "limit": 3,
+    "per": "unit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "readiness-sendback": {
+    "event": "readiness-sendback",
+    "free": 0,
+    "limit": 1,
+    "per": "artifact",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   },
+   "takeover": {
+    "event": "takeover",
+    "free": 0,
+    "limit": 5,
+    "per": "visit",
+    "resetOn": [],
+    "skip": [],
+    "window": "all"
+   }
+  }
+ },
+ "counters": [
+  {
+   "event": "input-read",
+   "limit": 3,
+   "per": "visit",
+   "window": "consecutive"
+  }
+ ],
+ "description": "Default delivery flow S0-S6 (spec, plan, implement, qa, review, release, docs).",
+ "dispatchHold": {
+  "toggle": {
+   "accountRoles": [
+    "Admin",
+    "Operator"
+   ]
+  }
+ },
+ "effects": [
+  {
+   "confirm": true,
+   "effector": {
+    "params": {
+     "template": "clarification"
+    },
+    "plugin": "pkd/effector/ticket-comment"
+   },
+   "expect": true,
+   "name": "clarification-comment",
+   "onFail": {
+    "byReason": {},
+    "default": "ignore"
+   },
+   "scope": "run",
+   "target": "external",
+   "when": {
+    "onHold": "question"
+   }
+  },
+  {
+   "confirm": true,
+   "effector": {
+    "params": {
+     "audienceByCause": {
+      "infra": [
+       "ops"
+      ],
+      "target-red": [
+       "ops"
+      ],
+      "unclear": [
+       "stationOwner",
+       "ops"
+      ]
+     },
+     "template": "ci-attention"
+    },
+    "plugin": "pkd/effector/notify"
+   },
+   "expect": true,
+   "name": "notify-ci-attention",
+   "onFail": {
+    "byReason": {},
+    "default": "ignore"
+   },
+   "scope": "run",
+   "target": "external",
+   "when": {
+    "onFact": "ci-attention"
+   }
+  }
+ ],
+ "holdRelease": {
+  "deadline": {
+   "awaiting": {
+    "after": "P1D",
+    "onExpire": "remind"
+   },
+   "decision": {
+    "after": "P1D",
+    "onExpire": "remind"
+   },
+   "failure": {
+    "after": "P1D",
+    "onExpire": "remind"
+   },
+   "question": {
+    "after": "P2D",
+    "onExpire": "remind"
+   }
+  },
+  "policies": {
+   "awaiting": {
+    "actions": {
+     "comment": {},
+     "resume": {},
+     "sendback": {}
+    },
+    "detached": false,
+    "evidence": "externalFact",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Operator"
+    ]
+   },
+   "failure": {
+    "actions": {
+     "comment": {},
+     "resume": {},
+     "sendback": {}
+    },
+    "detached": false,
+    "evidence": "inApp",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Operator",
+     "accountRole:Admin"
+    ]
+   },
+   "limit": {
+    "actions": {
+     "accept": {},
+     "comment": {},
+     "resume": {},
+     "sendback": {}
+    },
+    "detached": false,
+    "evidence": "inApp",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Developer",
+     "accountRole:Operator"
+    ]
+   },
+   "question": {
+    "actions": {
+     "comment": {},
+     "resume": {}
+    },
+    "detached": false,
+    "evidence": "inApp",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Developer"
+    ]
+   },
+   "stopped": {
+    "actions": {
+     "resume": {}
+    },
+    "detached": false,
+    "evidence": "inApp",
+    "excludeBot": true,
+    "excludeExecutor": true,
+    "override": false,
+    "quorum": 1,
+    "signers": [
+     "accountRole:Operator",
+     "accountRole:Admin"
+    ]
+   }
+  },
+  "targets": [
+   {
+    "counter": "downstream-sendback",
+    "reason": "limit",
+    "target": "sendbackTarget"
+   },
+   {
+    "counter": "downstream-sendback",
+    "reason": "decision",
+    "target": "sendbackTarget"
+   },
+   {
+    "counter": "readiness-sendback",
+    "reason": "limit",
+    "target": "sendbackTarget"
+   },
+   {
+    "atStation": "docs",
+    "effect": "write-wiki",
+    "reason": "failure",
+    "target": {
+     "station": "docs"
+    }
+   }
+  ]
+ },
+ "manualIntervention": {
+  "advance": {
+   "admit": [
+    {
+     "plugin": "pkd/rule/advance-allowed"
+    }
+   ]
+  },
+  "fanout": "members",
+  "kill": {},
+  "policy": {
+   "actions": {
+    "comment": {},
+    "resume": {},
+    "sendback": {}
+   },
+   "detached": false,
+   "evidence": "inApp",
+   "excludeBot": true,
+   "excludeExecutor": true,
+   "override": false,
+   "quorum": 1,
+   "signers": [
+    "accountRole:Operator",
+    "accountRole:Admin"
+   ]
+  },
+  "repin": {
+   "accountRoles": [
+    "Admin"
+   ]
+  },
+  "sendback": {},
+  "stop": {}
+ },
+ "multiRepo": {
+  "actions": {
+   "closePartial": {
+    "accountRoles": [
+     "Operator",
+     "Admin"
+    ]
+   },
+   "confirmOrder": {
+    "accountRoles": [
+     "Operator",
+     "Admin"
+    ]
+   },
+   "dropGroup": {
+    "accountRoles": [
+     "Operator",
+     "Admin"
+    ]
+   },
+   "reselectRepoSet": {
+    "accountRoles": [
+     "Operator",
+     "Admin"
+    ],
+    "target": "spec"
+   },
+   "retryMember": {
+    "accountRoles": [
+     "Operator",
+     "Admin"
+    ]
+   }
+  },
+  "createdBy": "create-plan",
+  "memberEntry": "implement",
+  "memberWorkflow": "self",
+  "mergedAt": "release-gate",
+  "onMemberHold": "leadWaits",
+  "relay": "providerFirst",
+  "repoSetBy": "write-repo-set"
+ },
+ "name": "default",
+ "owner": [
+  "accountRole:Admin"
+ ],
+ "plugins": {
+  "core/source/journal@1": {
+   "failureReasons": [
+    "core/source/journal:port-transient",
+    "core/source/journal:port-auth",
+    "core/source/journal:cut",
+    "core/source/journal:content-invalid"
+   ],
+   "fingerprint": "fp1:dc7bcbb95fe5491b5c4f993e0fa367eea597a079f44ec15a072bd1cbf608ec40",
+   "slot": "Source"
+  },
+  "core/source/last-failure@1": {
+   "failureReasons": [
+    "core/source/last-failure:port-transient",
+    "core/source/last-failure:port-auth",
+    "core/source/last-failure:cut",
+    "core/source/last-failure:content-invalid"
+   ],
+   "fingerprint": "fp1:e84ff1b1b133ad668e22c152b57fb24a2299f0d100d0377cba6c9af982ff9e49",
+   "slot": "Source"
+  },
+  "core/source/late-verdicts@1": {
+   "failureReasons": [
+    "core/source/late-verdicts:port-transient",
+    "core/source/late-verdicts:port-auth",
+    "core/source/late-verdicts:cut",
+    "core/source/late-verdicts:content-invalid"
+   ],
+   "fingerprint": "fp1:7f4de293f51eef83fa1f7193f254bf95f5937f129f4c9bd16f913a2c53440a97",
+   "slot": "Source"
+  },
+  "core/source/ledger@1": {
+   "failureReasons": [
+    "core/source/ledger:port-transient",
+    "core/source/ledger:port-auth",
+    "core/source/ledger:cut",
+    "core/source/ledger:content-invalid"
+   ],
+   "fingerprint": "fp1:69c4d8f7e8ca3879d09769ecd8c0d49e54d24e64314bf42d4e7b1d12cf9e982e",
+   "slot": "Source"
+  },
+  "core/source/peer-repo@1": {
+   "failureReasons": [
+    "core/source/peer-repo:port-transient",
+    "core/source/peer-repo:port-auth",
+    "core/source/peer-repo:cut",
+    "core/source/peer-repo:content-invalid"
+   ],
+   "fingerprint": "fp1:c67355b63fc01774dc8e6d6e0f491f2070b8ae00eec7b99340fe8f29a991ea28",
+   "slot": "Source"
+  },
+  "core/source/prior-research@1": {
+   "failureReasons": [
+    "core/source/prior-research:port-transient",
+    "core/source/prior-research:port-auth",
+    "core/source/prior-research:cut",
+    "core/source/prior-research:content-invalid"
+   ],
+   "fingerprint": "fp1:c48d957f67ecea4c1cba03550e0f39b1747341161c40de50fcf3e783009fc8cb",
+   "slot": "Source"
+  },
+  "pkd/check/acceptance-scenarios@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:09b26aefa5bcd25002ef64965b76d9714a3c2cba929f05a3f2d7e5c8f3d439ff",
+   "slot": "Check"
+  },
+  "pkd/check/ci-file-content@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:fa7407c44651616a8114daebd92732ed21ec6fbad5fd267c2ab52b3c07b39aa7",
+   "slot": "Check"
+  },
+  "pkd/check/ci-lint@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:9c6f56b9a202084a62138fabffe367ac843c2bd9ecbccee96353a565346e2ee5",
+   "slot": "Check"
+  },
+  "pkd/check/ci-verdict@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:822647442e77e2080cb5e1ce550cec2096785bf01a12c160b731f3938c3da04b",
+   "slot": "Check"
+  },
+  "pkd/check/commit-convention@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:e0d60f7267c2e3019988a6c108c5e46ff945c16d4c92fd06c0e9813ad94e013a",
+   "slot": "Check"
+  },
+  "pkd/check/contract-copy-match@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:0c9bcec1cfce700ca64bc38ac36649a6b208ffa522ae7b346eb69d17800b1e16",
+   "slot": "Check"
+  },
+  "pkd/check/contract-coverage@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:578dfb5e0417c351a5980453ca312f39c637103cbf9dabb74e2aa3a90d52d67e",
+   "slot": "Check"
+  },
+  "pkd/check/deploy-before-go@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:f3a21828f4e5fdc0d63301a3e38403acaaa18b09c0d57acfd0816c48ba1ae318",
+   "slot": "Check"
+  },
+  "pkd/check/diff-disposition@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:5c73df3e5bdb8e0a983e86abd143718dc5235d9a1b68641d51ff3f1b0707d674",
+   "slot": "Check"
+  },
+  "pkd/check/digest-complete@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:3e642c93466f66c940fa1a1fd5d61b1ccd555baf321d2a5a6e3cbc44a7ff2e88",
+   "slot": "Check"
+  },
+  "pkd/check/doc-base-fresh@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:d34581b06d711a8b44b6deb8f847e7767e3a9d80cb4a2eb2fccf760baa858704",
+   "slot": "Check"
+  },
+  "pkd/check/doc-claims@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:157c85b3090d0c4a7e7e3ecdceb193d1bbb2c3195beaa21eca615a49aac162d2",
+   "slot": "Check"
+  },
+  "pkd/check/doc-classes@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:009e1413cd7cab093d016803f69da71089188d6266e183f6aadc40b16d9a807e",
+   "slot": "Check"
+  },
+  "pkd/check/doc-links@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:ef526b8ecc6f6b1147144838ac753784e0efc09e370ffe2b95aeddade124b36a",
+   "slot": "Check"
+  },
+  "pkd/check/doc-scope@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:fce6b59099fa66f11faf851a7b84d56731d5315f334f3f47c69aba0a73d6ffae",
+   "slot": "Check"
+  },
+  "pkd/check/doc-secrets@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:d600334037168d6c042bd05d5f0d5db0ce0208d832d27925ea153b1eaf482073",
+   "slot": "Check"
+  },
+  "pkd/check/doc-template@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:c2358492174c572899dd59251907c4d6cef3c3227f9480f9803d3bd0f6abc0ba",
+   "slot": "Check"
+  },
+  "pkd/check/doc-terminology@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:1a76be0c8805d7bd46a231717f7c9e0a8395bfcfe8601d0515e74833416e6717",
+   "slot": "Check"
+  },
+  "pkd/check/edge-case-coverage@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:f07e0e764b91a07d688a5ac5c1a5f0bb223303cfda66f8dccb6f278c099259ca",
+   "slot": "Check"
+  },
+  "pkd/check/expected-derivable@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:ddba1fabf38588cb3ef1adeab2ba0336b24806e5c3b684af5eb828707ce6ab4e",
+   "slot": "Check"
+  },
+  "pkd/check/exploration-findings@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:240ce36f19964aea038f56612aa6faaf0a5be73fb5cefa2b5c61282e24bd88e2",
+   "slot": "Check"
+  },
+  "pkd/check/format@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:e5fdf2d2185c433cd3d60d19c7288993fe12262963a0377ce58a6d8fe3460f10",
+   "slot": "Check"
+  },
+  "pkd/check/i18n-keys@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:f87d16cbd599d330d6f1d096f59fbd76ea223826a0d63612171b584bc69987e5",
+   "slot": "Check"
+  },
+  "pkd/check/impact-surface@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:ab97aa103ce5af7f3581ff58800a1f13d8153b973db097b1688a252c6658890e",
+   "slot": "Check"
+  },
+  "pkd/check/install-deps@1": {
+   "failureReasons": [
+    "pkd/check/install-deps:install-transient",
+    "pkd/check/install-deps:lockfile-unparsable"
+   ],
+   "fingerprint": "fp1:b425e7a14ada5b6004a0493ea79be687ccdaa27819641abc8b10d34cfff14ffa",
+   "slot": "Check"
+  },
+  "pkd/check/integration@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:76f38b0546844a82f393db3ca9d2c7e03eec023802c1a398c15edba5951c7579",
+   "slot": "Check"
+  },
+  "pkd/check/level-outcome@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:0f56c507cdac01905bbb677ad3e6bf6db1d68485b12454915ad5aab0772a3cdc",
+   "slot": "Check"
+  },
+  "pkd/check/lint@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:b14411455c62d5899980ea130eb5c4a6b1d3fafe18a62011b46e36ff183b7310",
+   "slot": "Check"
+  },
+  "pkd/check/plan-bundle@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:d32dfa780836c29806022a98ccf5085425871465c4639deb435b60f969c1d5a4",
+   "slot": "Check"
+  },
+  "pkd/check/plan-write-scope@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:d756cdaf45949f7c6c96e4c2655e1d45cbe770859c7bdb19f9996c52b56537c3",
+   "slot": "Check"
+  },
+  "pkd/check/progress@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:25b7ae7fc530bb0cbf4f6d6cd873373708bf0322acb0b7d277153bcdf4d22202",
+   "slot": "Check"
+  },
+  "pkd/check/protected-branch@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:1e31122d1b46949ead52d02e6928e6c4d854ad41c2a970b221d1a18977e5dfe3",
+   "slot": "Check"
+  },
+  "pkd/check/protected-paths@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:9e34d2e652843bcc94d5734a4477124702e0e6ec577672c726cfb76384719838",
+   "slot": "Check"
+  },
+  "pkd/check/re-ask-search@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:50984438a82588ff2281c6326453fb44863b534413d8d55fc213a9ceabf49287",
+   "slot": "Check"
+  },
+  "pkd/check/red-first@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:b63200e0df6c91b8ccf1b5dc82c72497f281eacfc7a629546e1385205e30e359",
+   "slot": "Check"
+  },
+  "pkd/check/red-on-merge-base@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:6353b78b8462ede7c56d53f20cac1c485a8427d771f79a23b968817d392b1813",
+   "slot": "Check"
+  },
+  "pkd/check/red-without-fix@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:767eec878b1b83f84ab04460d31ffc355bed5e966db782a9036daab62e18f867",
+   "slot": "Check"
+  },
+  "pkd/check/release-declaration@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:50da76b2b3b28b8088c5ce26c40f59121cefab62e50d6c5b2708f3f909483e7d",
+   "slot": "Check"
+  },
+  "pkd/check/review-pass@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:906a4137cc04ded356c810e2011becc5ae73cbd4fe96723f2125aa156b612125",
+   "slot": "Check"
+  },
+  "pkd/check/security-triggered@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:0a11d23ce24c0c58c43534bb4707463f613f32651f0dd506f529dd8acc362f71",
+   "slot": "Check"
+  },
+  "pkd/check/self-check@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:5ae2537a5186e9128edacd7ad2b1ba8e092e2ad4cb9d4e755adcae01dafbe46a",
+   "slot": "Check"
+  },
+  "pkd/check/spec-collateral@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:04145a88b01225ff7eb29c67d7f151237211942d95745c1c3181f37893bd9efc",
+   "slot": "Check"
+  },
+  "pkd/check/spec-structure@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:3a37976a7296f58f851718d914b5008e80989d61a25a648e70c7858f1ed23b28",
+   "slot": "Check"
+  },
+  "pkd/check/spec-version-invariant@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:f62dad15d920f23fab17571d580ac2becfb3eae3c6b48b68d13007df07119cae",
+   "slot": "Check"
+  },
+  "pkd/check/test-hygiene@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:9994c3f689596003514e86a779e25493348219ea8261af687f62ab08ceb18b58",
+   "slot": "Check"
+  },
+  "pkd/check/test-write-path@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:4bff20a8321b5697da4936233aa2abf1b3dbd817d12aec2ba4bfcbf8c8f5bfe1",
+   "slot": "Check"
+  },
+  "pkd/check/typecheck@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:c00bd6aefb6cbe75f560758f063a1512564fa7a482b5c379e43e4b65a4690fb5",
+   "slot": "Check"
+  },
+  "pkd/check/unit-tests@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:0290d10c7313f9f4ae9492b674da2b7ab41a91dc82f038b98c30016ac65bbcff",
+   "slot": "Check"
+  },
+  "pkd/check/use-case-budget@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:44a620dd0ffc132a5648db9b268a366eacb0ca05779879c9b2cb68b87ea886b8",
+   "slot": "Check"
+  },
+  "pkd/check/visual-diff@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:cd19e17b51733a1ea7283a9313fb53af447945fbb8f1d8d14489e2167a9ef05e",
+   "slot": "Check"
+  },
+  "pkd/compiler/accepted-tests@1": {
+   "failureReasons": [
+    "pkd/compiler/accepted-tests:unparsable"
+   ],
+   "fingerprint": "fp1:f67fe72598ccd2ccea242ebf2858cacedb5ce23f732194099711e049aa7888a9",
+   "slot": "Compiler"
+  },
+  "pkd/compiler/doc-change@1": {
+   "failureReasons": [
+    "pkd/compiler/doc-change:unparsable"
+   ],
+   "fingerprint": "fp1:1712e1b3cbd8f9414b648c0eaacbf39464408aedb55b52d2a98645c6a2ed54e6",
+   "slot": "Compiler"
+  },
+  "pkd/compiler/mr-head@1": {
+   "failureReasons": [
+    "pkd/compiler/mr-head:unparsable"
+   ],
+   "fingerprint": "fp1:a5e2c4c02d188920dec9ddf78c2e40e78ac32ec9c6fd39eb5d665cf0fdc81944",
+   "slot": "Compiler"
+  },
+  "pkd/compiler/plan-bundle@1": {
+   "failureReasons": [
+    "pkd/compiler/plan-bundle:unparsable"
+   ],
+   "fingerprint": "fp1:fb2abebd9e8c997213c9134694751073e59989c25af9696a3fd90e89ec6c09c2",
+   "slot": "Compiler"
+  },
+  "pkd/compiler/review-digest-fallback@1": {
+   "failureReasons": [
+    "pkd/compiler/review-digest-fallback:unparsable"
+   ],
+   "fingerprint": "fp1:ec9b85c3b757fe8b1842dc64efe9edc2b0cfbefab5c58b42016b19228fe87245",
+   "slot": "Compiler"
+  },
+  "pkd/compiler/spec-bundle@1": {
+   "failureReasons": [
+    "pkd/compiler/spec-bundle:bundle-unreadable",
+    "pkd/compiler/spec-bundle:unparsable"
+   ],
+   "fingerprint": "fp1:d65a04798b7b93e7427c761b1cef7e487777eda6216500f31bd5a9302154b216",
+   "slot": "Compiler"
+  },
+  "pkd/compiler/visual-baseline@1": {
+   "failureReasons": [
+    "pkd/compiler/visual-baseline:unparsable"
+   ],
+   "fingerprint": "fp1:14db92b33b27027b5eac6bd37f0860d17e121229c24fb55bdf9252510f890368",
+   "slot": "Compiler"
+  },
+  "pkd/composer/docs@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:03313e9d97267d7e2a99c4d6974e4251bd5622493829732a2276eda58a68ff9c",
+   "slot": "Composer"
+  },
+  "pkd/composer/implementation@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:8ea2db84eec8cfed03760973b755ae808b12adf3f7483a7bea0ec7771a3adaa4",
+   "slot": "Composer"
+  },
+  "pkd/composer/qa@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:de4466ea40e27f24ebaa0823cb31f035c5bbab86b46a253cca9f1dad7e0c7e96",
+   "slot": "Composer"
+  },
+  "pkd/deriver/ci-cause@1": {
+   "failureReasons": [
+    "pkd/deriver/ci-cause:read-failed"
+   ],
+   "fingerprint": "fp1:6fe63acc1eaf53fbe888cde161eb62b844c45f80d9ecf51b1b62688a66e92e34",
+   "slot": "Deriver"
+  },
+  "pkd/effector/commit-tests@1": {
+   "failureReasons": [
+    "pkd/effector/commit-tests:transient",
+    "pkd/effector/commit-tests:scope-refused"
+   ],
+   "fingerprint": "fp1:58a2117cdbfd763b63883d498b7cc8ee2224ba81b292e5d27212ff5f9243a316",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/effector/create-plan@1": {
+   "failureReasons": [
+    "pkd/effector/create-plan:groups-invalid",
+    "pkd/effector/create-plan:transient",
+    "pkd/effector/create-plan:scope-refused"
+   ],
+   "fingerprint": "fp1:828bbe60cf6e21c2da5a737fa6158f99c99aea50e6e86847e50662b8a9aea008",
+   "slot": "Effector",
+   "target": "internal"
+  },
+  "pkd/effector/ledger-write@1": {
+   "failureReasons": [
+    "pkd/effector/ledger-write:transient",
+    "pkd/effector/ledger-write:scope-refused"
+   ],
+   "fingerprint": "fp1:bfafff40e7292a34ad900e7330167ba03129128f79c96d33dd4985be1c9028e4",
+   "slot": "Effector",
+   "target": "internal"
+  },
+  "pkd/effector/merge@1": {
+   "failureReasons": [
+    "pkd/effector/merge:head-pipeline-not-green",
+    "pkd/effector/merge:head-moved",
+    "pkd/effector/merge:transient",
+    "pkd/effector/merge:scope-refused"
+   ],
+   "fingerprint": "fp1:8a6956b2897bbb7f4439af3e236d601ea5acd4ead69eeabf64bf446b7eb981d4",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/effector/notify@1": {
+   "failureReasons": [
+    "pkd/effector/notify:transient",
+    "pkd/effector/notify:scope-refused"
+   ],
+   "fingerprint": "fp1:3fb786cd2c404d408fa6b7aee708a2cf52609327cbf2031c72750af506cd87d5",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/effector/publish-mr-meta@1": {
+   "failureReasons": [
+    "pkd/effector/publish-mr-meta:transient",
+    "pkd/effector/publish-mr-meta:scope-refused"
+   ],
+   "fingerprint": "fp1:af927c920f3d110970a3ebdf9bb657b010e5f4ee70e2d719730c02031c663b3b",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/effector/publish-mr@1": {
+   "failureReasons": [
+    "pkd/effector/publish-mr:transient",
+    "pkd/effector/publish-mr:scope-refused"
+   ],
+   "fingerprint": "fp1:0941cde53f0bda184951205c1cfda50d9ec380e39ea5bac9c1a75bae344efc1c",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/effector/quarantine-update@1": {
+   "failureReasons": [
+    "pkd/effector/quarantine-update:transient",
+    "pkd/effector/quarantine-update:scope-refused"
+   ],
+   "fingerprint": "fp1:00c3895b569aef0c1a928beff712570cf1228f609b4c982632f1b813c70e2468",
+   "slot": "Effector",
+   "target": "internal"
+  },
+  "pkd/effector/repo-set@1": {
+   "failureReasons": [
+    "pkd/effector/repo-set:transient",
+    "pkd/effector/repo-set:scope-refused"
+   ],
+   "fingerprint": "fp1:b2d1967dd796039f5cecee17b0ee25b179e2f7eb24fd20d6c52100b6427ee192",
+   "slot": "Effector",
+   "target": "internal"
+  },
+  "pkd/effector/ticket-comment@1": {
+   "failureReasons": [
+    "pkd/effector/ticket-comment:transient",
+    "pkd/effector/ticket-comment:scope-refused"
+   ],
+   "fingerprint": "fp1:57d52c1a21b2157f5afc2d997de45c6f532893a18d3bcc3414c9471cdea4336a",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/effector/undraft@1": {
+   "failureReasons": [
+    "pkd/effector/undraft:transient",
+    "pkd/effector/undraft:scope-refused"
+   ],
+   "fingerprint": "fp1:6981c2b6571503da2c78997d8db28b1033c1c5df14bf10d8b536832ead5bc669",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/effector/wiki-write@1": {
+   "failureReasons": [
+    "pkd/effector/wiki-write:needs-confirmation",
+    "pkd/effector/wiki-write:check-red",
+    "pkd/effector/wiki-write:review-rejected",
+    "pkd/effector/wiki-write:rounds-at-limit",
+    "pkd/effector/wiki-write:no-authorization",
+    "pkd/effector/wiki-write:patch-refused",
+    "pkd/effector/wiki-write:transient",
+    "pkd/effector/wiki-write:scope-refused"
+   ],
+   "fingerprint": "fp1:03fc0b6f1c1d1286c93fdb19c34c74ea8da95ef153eb0963738a9e807a9ff751",
+   "slot": "Effector",
+   "target": "external"
+  },
+  "pkd/locator/by-fault@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:11c1463dc7da3a9212e9d2d427865dca3aec336654cab5cea9940006a7013124",
+   "slot": "Locator"
+  },
+  "pkd/locator/review-default@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:5464e122d665afd8b7738c0def21624699d2f877c3f983a66f5051e28f4e85ac",
+   "slot": "Locator"
+  },
+  "pkd/rule/action-is-confirm@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:dc604a90f0fa1dc62fdd247460ed986b88b95381d6385dab3a3366edf5812663",
+   "slot": "Rule"
+  },
+  "pkd/rule/advance-allowed@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:8f2d9f7af0883aed393966e0609d62a5af549567de7c0b2f0a00fe4afc445423",
+   "slot": "Rule"
+  },
+  "pkd/rule/approval-after-push@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:757f3e5ddc97dee56b24b50240cbfcc080412f864a84a4efd4024eb5e2a21591",
+   "slot": "Rule"
+  },
+  "pkd/rule/binding-absent@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:1f37c50a530e0b11fde669c4af64fd3429c901076a4650cbfb9351380a1bf1c3",
+   "slot": "Rule"
+  },
+  "pkd/rule/ci-green@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:bd24c644227143e4ebf4cb9f415123e5267482bf8e1c8d1a414275f5ce582515",
+   "slot": "Rule"
+  },
+  "pkd/rule/config-switch@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:efed6529d6cffb5221c9ed89f7c19f9df9fa4fb711c4688ee199f9cc6f529006",
+   "slot": "Rule"
+  },
+  "pkd/rule/confirmed-without-binding@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:1f53ad1ab921399e2b6f54b4f0b0ceafa864ec27b33bcf83aa76b15f4a896cbe",
+   "slot": "Rule"
+  },
+  "pkd/rule/docs-eligible@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:b058ef34ec7b876333ceb00d0406c41bcfd03985ed65dbb05cff43264326a4bf",
+   "slot": "Rule"
+  },
+  "pkd/rule/escalated-here@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:e27519579fc882329626931fedde5dc457e623249ea8e3ddcb98a0d2a2cca6d3",
+   "slot": "Rule"
+  },
+  "pkd/rule/has-doc-change@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:1beac7c5baa51527474986d6f4b3fb34ff08c5358dd07f57b1e90f508e103b1d",
+   "slot": "Rule"
+  },
+  "pkd/rule/is-pair-member@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:14eda7a450ef53654de9fc12774929fe9e9e3a819d9c338a166c4408726a780f",
+   "slot": "Rule"
+  },
+  "pkd/rule/is-plan-lead@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:b75d97ab76fdcb6d31218e00a5c3cf8478d64777e1ec69e1f6c9e030f9a87c9b",
+   "slot": "Rule"
+  },
+  "pkd/rule/is-plan-member@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:69bbcd252afcc77b4389b3f24f9bd689f1e4aba9b35f76fd319e32d80c0d922c",
+   "slot": "Rule"
+  },
+  "pkd/rule/level-needs-go@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:4b72eca4f1334374ba3d7a4cf812ac7a27f4565e2d43739d3f8e96fd0b2e1fbe",
+   "slot": "Rule"
+  },
+  "pkd/rule/needs-human-confirmation@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:ecd44961b9f242a19afd71a569b9582a584025f47f2e7c15df29a7edf30de3ea",
+   "slot": "Rule"
+  },
+  "pkd/rule/only-reviewer-failure@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:9d0c5b6c262f623a375d276f8a206f5c04a23d85f8141d7281e8f15a35c3739d",
+   "slot": "Rule"
+  },
+  "pkd/rule/pair-ready@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:0206d8bd5eb4e1c6c1a82271b7e8fc1f152b5961a7207b131e7abcc649439792",
+   "slot": "Rule"
+  },
+  "pkd/rule/plan-all-members-terminal@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:b27ae06e278aba3c6a84da434f7cdb0b74c98635b9ccff26707c241f3f062627",
+   "slot": "Rule"
+  },
+  "pkd/rule/plan-has-groups@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:4c6d50345208cf15e24e1e1d6c7838090269e5e3e6c18b97ac1835d8897c8513",
+   "slot": "Rule"
+  },
+  "pkd/rule/previous-level-released@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:d653ffa3848af273fa57a238ce1d3455646e845293b1497622f5a35166d6439a",
+   "slot": "Rule"
+  },
+  "pkd/rule/repo-has-binding@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:e11a73ec8cbe6ac945e7625299045afc1ea1af43b85cd8405ceb1d4dc1ff64b4",
+   "slot": "Rule"
+  },
+  "pkd/rule/repo-set-decided@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:a813486e98345a8580c875701807df16164191d055dc273d991e29d71fcadc4b",
+   "slot": "Rule"
+  },
+  "pkd/rule/repo-set-needed@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:d668871eb1fa39a19e0a80dc14e93605a42e99541cbd420d4fed23b1e2036519",
+   "slot": "Rule"
+  },
+  "pkd/rule/reviewer-rejected@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:138ded8f0af14aadcb5f0fa5740be142ef6288d9825d0ab7cb0dea59d2c4fbd5",
+   "slot": "Rule"
+  },
+  "pkd/rule/sensitive-paths-touched@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:34b46d6113d707f450840666c70793784736c279c8a6058f2ea0d46fa1125a16",
+   "slot": "Rule"
+  },
+  "pkd/rule/ui-touched@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:99d2e07bd6320d7810e1e454a76e541d31871bbebf87e2cd5300177003392262",
+   "slot": "Rule"
+  },
+  "pkd/rule/upstream-done@1": {
+   "failureReasons": [],
+   "fingerprint": "fp1:15e606518800770a404c16541422ad10f1604efc42d057dbae50a8b830f3faa5",
+   "slot": "Rule"
+  },
+  "pkd/source/artifact@1": {
+   "failureReasons": [
+    "pkd/source/artifact:port-transient",
+    "pkd/source/artifact:port-auth",
+    "pkd/source/artifact:cut",
+    "pkd/source/artifact:content-invalid"
+   ],
+   "fingerprint": "fp1:5d10ef04a61622e706229c63ba0d47429f840a3cbfbe66e17be76c7c46f58bfd",
+   "slot": "Source"
+  },
+  "pkd/source/ci-cause@1": {
+   "failureReasons": [
+    "pkd/source/ci-cause:ci-not-conclusive",
+    "pkd/source/ci-cause:port-transient",
+    "pkd/source/ci-cause:port-auth",
+    "pkd/source/ci-cause:cut",
+    "pkd/source/ci-cause:content-invalid"
+   ],
+   "fingerprint": "fp1:5a135ac7b0887e7c972a3a7b9b346f47deb250a6321de4e7c11b55a6b29b8108",
+   "slot": "Source"
+  },
+  "pkd/source/clarification-answers@1": {
+   "failureReasons": [
+    "pkd/source/clarification-answers:port-transient",
+    "pkd/source/clarification-answers:port-auth",
+    "pkd/source/clarification-answers:cut",
+    "pkd/source/clarification-answers:content-invalid"
+   ],
+   "fingerprint": "fp1:6d98e6d333ba7e35576fce409f0ff0bbaea6b4a50326ff314f4d45921542f4b7",
+   "slot": "Source"
+  },
+  "pkd/source/deploy-records@1": {
+   "failureReasons": [
+    "pkd/source/deploy-records:deploy-not-observed",
+    "pkd/source/deploy-records:port-transient",
+    "pkd/source/deploy-records:port-auth",
+    "pkd/source/deploy-records:cut",
+    "pkd/source/deploy-records:content-invalid"
+   ],
+   "fingerprint": "fp1:8f900c938c12152728e3a03dda37639b2ebe051392a46d323559cc6d5d12d887",
+   "slot": "Source"
+  },
+  "pkd/source/diff@1": {
+   "failureReasons": [
+    "pkd/source/diff:port-transient",
+    "pkd/source/diff:port-auth",
+    "pkd/source/diff:cut",
+    "pkd/source/diff:content-invalid"
+   ],
+   "fingerprint": "fp1:acf0918c1026b0c609c20674ecd66df0fbe427444f39260d20c956b0e6e4d419",
+   "slot": "Source"
+  },
+  "pkd/source/impact-grading@1": {
+   "failureReasons": [
+    "pkd/source/impact-grading:port-transient",
+    "pkd/source/impact-grading:port-auth",
+    "pkd/source/impact-grading:cut",
+    "pkd/source/impact-grading:content-invalid"
+   ],
+   "fingerprint": "fp1:7b3a3e3a0e498576a1ebee861b76a120ce82f2c752f433a431140b57da4726b0",
+   "slot": "Source"
+  },
+  "pkd/source/intake-tickets@1": {
+   "failureReasons": [
+    "pkd/source/intake-tickets:port-transient",
+    "pkd/source/intake-tickets:port-auth",
+    "pkd/source/intake-tickets:cut",
+    "pkd/source/intake-tickets:content-invalid"
+   ],
+   "fingerprint": "fp1:01be1a17a238dfd701e00377f464e2752d92690c77505c8953769af309fda11a",
+   "slot": "Source"
+  },
+  "pkd/source/kb@1": {
+   "failureReasons": [
+    "pkd/source/kb:port-transient",
+    "pkd/source/kb:port-auth",
+    "pkd/source/kb:cut",
+    "pkd/source/kb:content-invalid"
+   ],
+   "fingerprint": "fp1:eb79b9faf9117f077b3628fbaea1c20d24c313c93cd4d9a131ac0e0ebe85fbc1",
+   "slot": "Source"
+  },
+  "pkd/source/ladder@1": {
+   "failureReasons": [
+    "pkd/source/ladder:port-transient",
+    "pkd/source/ladder:port-auth",
+    "pkd/source/ladder:cut",
+    "pkd/source/ladder:content-invalid"
+   ],
+   "fingerprint": "fp1:e446e348c6e93793abdfd8620d8c65967324576c19ab68768c0f1be4604940fb",
+   "slot": "Source"
+  },
+  "pkd/source/mr-state@1": {
+   "failureReasons": [
+    "pkd/source/mr-state:port-transient",
+    "pkd/source/mr-state:port-auth",
+    "pkd/source/mr-state:cut",
+    "pkd/source/mr-state:content-invalid"
+   ],
+   "fingerprint": "fp1:4c9194c34cbc68e47e656a79a3b1419fa1a3d08c3344565536d6c362386bd82d",
+   "slot": "Source"
+  },
+  "pkd/source/open-facts@1": {
+   "failureReasons": [
+    "pkd/source/open-facts:port-transient",
+    "pkd/source/open-facts:port-auth",
+    "pkd/source/open-facts:cut",
+    "pkd/source/open-facts:content-invalid"
+   ],
+   "fingerprint": "fp1:15e89e82a30f264854dd3a7ba279797056b38140bff0a3444cbc8ac78d121c65",
+   "slot": "Source"
+  },
+  "pkd/source/path-policy@1": {
+   "failureReasons": [
+    "pkd/source/path-policy:port-transient",
+    "pkd/source/path-policy:port-auth",
+    "pkd/source/path-policy:cut",
+    "pkd/source/path-policy:content-invalid"
+   ],
+   "fingerprint": "fp1:f2a890c2d06306c410afbe1f74185d5bec7f4325497507e1c64e193a384e4abf",
+   "slot": "Source"
+  },
+  "pkd/source/pipeline-declaration@1": {
+   "failureReasons": [
+    "pkd/source/pipeline-declaration:port-transient",
+    "pkd/source/pipeline-declaration:port-auth",
+    "pkd/source/pipeline-declaration:cut",
+    "pkd/source/pipeline-declaration:content-invalid"
+   ],
+   "fingerprint": "fp1:2a735646bea134a4612b8603b9c508bba4cbe82c2a5bcceda2e2f7e62c15be9a",
+   "slot": "Source"
+  },
+  "pkd/source/previous-deliverable@1": {
+   "failureReasons": [
+    "pkd/source/previous-deliverable:port-transient",
+    "pkd/source/previous-deliverable:port-auth",
+    "pkd/source/previous-deliverable:cut",
+    "pkd/source/previous-deliverable:content-invalid"
+   ],
+   "fingerprint": "fp1:5a6a1ebaaf4ef0da0342678b38b8c02a07c7b62509a9bdb9199d731f144cb28c",
+   "slot": "Source"
+  },
+  "pkd/source/probes@1": {
+   "failureReasons": [
+    "pkd/source/probes:port-transient",
+    "pkd/source/probes:port-auth",
+    "pkd/source/probes:cut",
+    "pkd/source/probes:content-invalid"
+   ],
+   "fingerprint": "fp1:7895cdd2fb979950561f7078d89f64b3d23144cb34cb3d46930226ebb0565ce2",
+   "slot": "Source"
+  },
+  "pkd/source/protected-branch@1": {
+   "failureReasons": [
+    "pkd/source/protected-branch:port-transient",
+    "pkd/source/protected-branch:port-auth",
+    "pkd/source/protected-branch:cut",
+    "pkd/source/protected-branch:content-invalid"
+   ],
+   "fingerprint": "fp1:e3916372f0092843fa3e4523899dc1cff9f436a742a58b3fbe448ae1efcc1525",
+   "slot": "Source"
+  },
+  "pkd/source/reentry@1": {
+   "failureReasons": [
+    "pkd/source/reentry:port-transient",
+    "pkd/source/reentry:port-auth",
+    "pkd/source/reentry:cut",
+    "pkd/source/reentry:content-invalid"
+   ],
+   "fingerprint": "fp1:8d2f6075796bd8da66184a601791002abd720b741d32ceb63088093c8ca17da9",
+   "slot": "Source"
+  },
+  "pkd/source/repo-candidates@1": {
+   "failureReasons": [
+    "pkd/source/repo-candidates:port-transient",
+    "pkd/source/repo-candidates:port-auth",
+    "pkd/source/repo-candidates:cut",
+    "pkd/source/repo-candidates:content-invalid"
+   ],
+   "fingerprint": "fp1:cd454a2b7434b88f0cba92eb3a450423cc581bdaff14321a27bd9fab5a63c142",
+   "slot": "Source"
+  },
+  "pkd/source/repo-set@1": {
+   "failureReasons": [
+    "pkd/source/repo-set:port-transient",
+    "pkd/source/repo-set:port-auth",
+    "pkd/source/repo-set:cut",
+    "pkd/source/repo-set:content-invalid"
+   ],
+   "fingerprint": "fp1:649f5e832c91bded1c64b11e0aa4034b4d620f86a6ee3166d1b1a43cf48ba57d",
+   "slot": "Source"
+  },
+  "pkd/source/repo-tree@1": {
+   "failureReasons": [
+    "pkd/source/repo-tree:port-transient",
+    "pkd/source/repo-tree:port-auth",
+    "pkd/source/repo-tree:cut",
+    "pkd/source/repo-tree:content-invalid"
+   ],
+   "fingerprint": "fp1:6589bcdb3bf6c5b7ef1b7332cf1374526a38d3738d1da1fd0888d33bd3f7d836",
+   "slot": "Source"
+  },
+  "pkd/source/review-view@1": {
+   "failureReasons": [
+    "pkd/source/review-view:port-transient",
+    "pkd/source/review-view:port-auth",
+    "pkd/source/review-view:cut",
+    "pkd/source/review-view:content-invalid"
+   ],
+   "fingerprint": "fp1:1587018c4c1ecc8907da2394727559a7185c294875d56d0d0ef5936244ab312c",
+   "slot": "Source"
+  },
+  "pkd/source/runtime-binding@1": {
+   "failureReasons": [
+    "pkd/source/runtime-binding:binding-not-active",
+    "pkd/source/runtime-binding:port-transient",
+    "pkd/source/runtime-binding:port-auth",
+    "pkd/source/runtime-binding:cut",
+    "pkd/source/runtime-binding:content-invalid"
+   ],
+   "fingerprint": "fp1:ceb3682f67d79e660969e9941a33880156c218b28f1970fd9e962c14fef66fc5",
+   "slot": "Source"
+  },
+  "pkd/source/ticket-amendments@1": {
+   "failureReasons": [
+    "pkd/source/ticket-amendments:port-transient",
+    "pkd/source/ticket-amendments:port-auth",
+    "pkd/source/ticket-amendments:cut",
+    "pkd/source/ticket-amendments:content-invalid"
+   ],
+   "fingerprint": "fp1:0f805106e82ab58ddab06e9b0a135dc3b61d8506ad1406b9cceb10af93777fa6",
+   "slot": "Source"
+  },
+  "pkd/source/ticket@1": {
+   "failureReasons": [
+    "pkd/source/ticket:ticket-deleted",
+    "pkd/source/ticket:port-transient",
+    "pkd/source/ticket:port-auth",
+    "pkd/source/ticket:cut",
+    "pkd/source/ticket:content-invalid"
+   ],
+   "fingerprint": "fp1:a8327e28ecbb856c600f734f2c7791a86c9308ebd55c1ecec894f8dac9a743b3",
+   "slot": "Source"
+  },
+  "pkd/source/unit-brief@1": {
+   "failureReasons": [
+    "pkd/source/unit-brief:port-transient",
+    "pkd/source/unit-brief:port-auth",
+    "pkd/source/unit-brief:cut",
+    "pkd/source/unit-brief:content-invalid"
+   ],
+   "fingerprint": "fp1:d978f64a06a38e01000a9cad56498d56300584b0b2e12a4d309225d5b3be8bc2",
+   "slot": "Source"
+  },
+  "pkd/source/upstream-version@1": {
+   "failureReasons": [
+    "pkd/source/upstream-version:port-transient",
+    "pkd/source/upstream-version:port-auth",
+    "pkd/source/upstream-version:cut",
+    "pkd/source/upstream-version:content-invalid"
+   ],
+   "fingerprint": "fp1:3f62a167ca90183bc9b5982e17bbd3f523a604b1ccafd145dbbbfc37ff083288",
+   "slot": "Source"
+  },
+  "pkd/source/wiki-page@1": {
+   "failureReasons": [
+    "pkd/source/wiki-page:port-transient",
+    "pkd/source/wiki-page:port-auth",
+    "pkd/source/wiki-page:cut",
+    "pkd/source/wiki-page:content-invalid"
+   ],
+   "fingerprint": "fp1:6d8edb7cf4e59ab5226c002c3834ad7ff86ab784a8d37729520dab07af3ca3c9",
+   "slot": "Source"
+  }
+ },
+ "repeats": [
+  {
+   "body": [
+    "release-gate",
+    "release"
+   ],
+   "exitSignal": "level-passed",
+   "id": "ladder",
+   "next": "docs",
+   "onFail": {
+    "then": "escalate"
+   },
+   "over": {
+    "plugin": "pkd/source/ladder"
+   },
+   "progress": {
+    "key": [
+     "repo",
+     "mergeSha"
+    ],
+    "ledger": "release"
+   }
+  }
+ ],
+ "schemaVersion": 1,
+ "signals": [
+  {
+   "description": "S4 accept (= merge) concluded; outcome signal of the review station.",
+   "emitter": {
+    "stationRole": "review"
+   },
+   "name": "human-approved",
+   "unmatched": "hold"
+  },
+  {
+   "description": "one release level observed deployed and verified.",
+   "emitter": {
+    "stationRole": "release"
+   },
+   "name": "level-passed",
+   "unmatched": "hold"
+  },
+  {
+   "emitter": {
+    "stationRole": "review"
+   },
+   "name": "ci-code-red",
+   "payload": {
+    "pipelineId": "string",
+    "sha": "string"
+   },
+   "unmatched": "hold"
+  },
+  {
+   "emitter": "global",
+   "name": "ci-attention",
+   "payload": {
+    "cause": "string",
+    "pipelineId": "string"
+   },
+   "unmatched": "record"
+  },
+  {
+   "emitter": {
+    "stationRole": "review"
+   },
+   "name": "ci-attributed",
+   "payload": {
+    "cause": "string",
+    "pipelineId": "string"
+   },
+   "unmatched": "record"
+  },
+  {
+   "description": "Visit outcome accepted",
+   "emitter": "engine",
+   "name": "accepted",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Visit outcome ended",
+   "emitter": "engine",
+   "name": "ended",
+   "unmatched": "hold"
+  },
+  {
+   "description": "send-back move carrying a resolved Route",
+   "emitter": "engine",
+   "name": "sendback",
+   "unmatched": "hold"
+  },
+  {
+   "description": "human advance (K-198)",
+   "emitter": "engine",
+   "name": "human-advanced",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Attempt row signal, consumed by VEX",
+   "emitter": "engine",
+   "name": "agent-error",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Attempt row signal, consumed by VEX",
+   "emitter": "engine",
+   "name": "infrastructure-error",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Repeat instance book-keeping",
+   "emitter": "engine",
+   "name": "repeat-next",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Repeat instance book-keeping",
+   "emitter": "engine",
+   "name": "repeat-done",
+   "unmatched": "hold"
+  },
+  {
+   "description": "a Plan member changed station",
+   "emitter": "engine",
+   "name": "plan-member-moved",
+   "unmatched": "record"
+  },
+  {
+   "description": "ticket cancelled at the source",
+   "emitter": "global",
+   "name": "ticket-cancelled",
+   "unmatched": "hold"
+  },
+  {
+   "description": "Hold released to a declared station",
+   "emitter": "engine",
+   "name": "hold-released",
+   "unmatched": "hold"
+  }
+ ],
+ "start": {
+  "admit": [
+   {
+    "plugin": "pkd/rule/repo-has-binding"
+   }
+  ],
+  "by": "intake",
+  "entry": "spec",
+  "intake": {
+   "repoFrom": "ticket",
+   "source": {
+    "params": {
+     "issueTypes": {
+      "exclude": [
+       "Bug"
+      ]
+     }
+    },
+    "plugin": "pkd/source/intake-tickets"
+   }
+  },
+  "repoBinding": "required"
+ },
+ "stationIndex": {
+  "aborted": {
+   "dispatches": false,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": false,
+   "terminal": "abort",
+   "visits": false
+  },
+  "docs": {
+   "dispatches": true,
+   "hasDetachedHumanGate": true,
+   "hasGatingHumanGate": false,
+   "visits": true
+  },
+  "done": {
+   "dispatches": false,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": false,
+   "terminal": "success",
+   "visits": false
+  },
+  "implement": {
+   "dispatches": true,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": false,
+   "visits": true
+  },
+  "plan": {
+   "dispatches": true,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": true,
+   "visits": true
+  },
+  "plan-lead": {
+   "dispatches": false,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": false,
+   "visits": false
+  },
+  "qa": {
+   "dispatches": true,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": false,
+   "visits": true
+  },
+  "release": {
+   "dispatches": false,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": false,
+   "visits": true
+  },
+  "release-gate": {
+   "dispatches": false,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": true,
+   "visits": true
+  },
+  "review": {
+   "dispatches": true,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": true,
+   "visits": true
+  },
+  "spec": {
+   "dispatches": true,
+   "hasDetachedHumanGate": false,
+   "hasGatingHumanGate": true,
+   "visits": true
+  }
+ },
+ "stationRoles": [
+  {
+   "name": "spec",
+   "traits": {
+    "capabilities": [
+     "repoSetDecision",
+     "manualMode"
+    ],
+    "entry": true,
+    "ticketProjection": "Specifying"
+   }
+  },
+  {
+   "name": "plan",
+   "traits": {
+    "capabilities": [
+     "manualMode"
+    ],
+    "ticketProjection": "Planning"
+   }
+  },
+  {
+   "name": "planLead",
+   "traits": {
+    "capabilities": [
+     "planLead"
+    ]
+   }
+  },
+  {
+   "name": "implementation",
+   "traits": {
+    "capabilities": [
+     "manualMode"
+    ],
+    "ticketProjection": "In Progress"
+   }
+  },
+  {
+   "name": "qa",
+   "traits": {
+    "ticketProjection": "Testing"
+   }
+  },
+  {
+   "name": "review",
+   "traits": {
+    "capabilities": [
+     "humanReview"
+    ],
+    "ticketProjection": "In Review"
+   }
+  },
+  {
+   "name": "releaseGate",
+   "traits": {
+    "capabilities": [
+     "release"
+    ]
+   }
+  },
+  {
+   "name": "release",
+   "traits": {
+    "capabilities": [
+     "release"
+    ],
+    "ticketProjection": "Releasing"
+   }
+  },
+  {
+   "name": "docs",
+   "traits": {
+    "ticketProjection": "Documenting"
+   }
+  },
+  {
+   "name": "done",
+   "traits": {
+    "terminal": "success",
+    "ticketProjection": "Done"
+   }
+  },
+  {
+   "name": "aborted",
+   "traits": {
+    "terminal": "abort",
+    "ticketProjection": "Cancelled"
+   }
+  }
+ ],
+ "stations": [
+  {
+   "clarification": {
+    "mode": "levels",
+    "search": "kb"
+   },
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "counters": [
+    {
+     "event": "agent-failure",
+     "limit": 3,
+     "per": "unit",
+     "resetOn": [
+      "accepted",
+      "humanDecision"
+     ],
+     "skip": [
+      "infra"
+     ],
+     "window": "consecutive"
+    },
+    {
+     "also": [
+      {
+       "limit": 6,
+       "per": "run"
+      }
+     ],
+     "dedupe": "questionFingerprint",
+     "event": "clarification",
+     "limit": 2,
+     "per": "unit",
+     "resetOn": [
+      "humanAnswer"
+     ],
+     "window": "all"
+    }
+   ],
+   "effects": [
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "accepted-specs"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "from": {
+      "station": "self",
+      "type": "pkd.spec-bundle@1"
+     },
+     "name": "write-accepted-set",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "plugin": "pkd/effector/repo-set"
+     },
+     "expect": true,
+     "name": "write-repo-set",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "rule": {
+      "plugin": "pkd/rule/repo-set-decided"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAct"
+    }
+   ],
+   "guardrail": "author-default",
+   "id": "spec",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "ticket",
+     "phase": "author",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/ticket"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "amendments",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/ticket-amendments"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "answers",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/clarification-answers"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "onDemand",
+     "mountAt": "harness",
+     "name": "kb",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/kb"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "repo-candidates",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/repo-candidates"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "reentry",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/reentry"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "worktree",
+     "name": "previous",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "type": "pkd.spec-bundle@1"
+      },
+      "plugin": "pkd/source/previous-deliverable"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "accepted-set",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "accepted-specs"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "last-failure",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/last-failure"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "journal",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/journal"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "prior-research",
+     "phase": "author",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/prior-research"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Admin"
+      ]
+     },
+     "key": [
+      "repo",
+      "ticket"
+     ],
+     "name": "accepted-specs",
+     "read": {
+      "params": {
+       "name": "accepted-specs"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "accepted-specs"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    }
+   ],
+   "locator": {
+    "plugin": "pkd/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "outputs": [
+    {
+     "compiler": {
+      "plugin": "pkd/compiler/spec-bundle"
+     },
+     "type": "pkd.spec-bundle@1"
+    }
+   ],
+   "owner": [
+    "accountRole:Developer"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/spec-version-invariant"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "version-invariant",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/spec-structure"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "structure",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "params": {
+          "maxCases": 40
+         },
+         "plugin": "pkd/check/use-case-budget"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "use-case-budget",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/re-ask-search"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "re-ask-search",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/spec-collateral"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "collateral",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "id": "spec-review",
+       "kind": "panel",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "panel": {
+        "acceptRejections": true,
+        "laneBudget": {
+         "duration": "PT10M"
+        },
+        "lanes": [
+         {
+          "agent": "agent:rev-spec-fidelity",
+          "id": "fidelity",
+          "material": [
+           "ticket",
+           "amendments",
+           "spec"
+          ]
+         },
+         {
+          "agent": "agent:rev-spec-testability",
+          "id": "testability",
+          "material": [
+           "spec"
+          ]
+         },
+         {
+          "agent": "agent:rev-spec-consistency",
+          "id": "consistency",
+          "material": [
+           "spec",
+           "accepted"
+          ]
+         }
+        ],
+        "lateVerdicts": "drop",
+        "material": [
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "ticket",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "plugin": "pkd/source/ticket"
+          },
+          "unit": false,
+          "visibleTo": {
+           "lanes": [
+            "fidelity"
+           ]
+          }
+         },
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "amendments",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "plugin": "pkd/source/ticket-amendments"
+          },
+          "unit": false,
+          "visibleTo": {
+           "lanes": [
+            "fidelity"
+           ]
+          }
+         },
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "spec",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "params": {
+            "station": "self",
+            "type": "pkd.spec-bundle@1"
+           },
+           "plugin": "pkd/source/artifact"
+          },
+          "unit": false,
+          "visibleTo": "station"
+         },
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "accepted",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "params": {
+            "name": "accepted-specs"
+           },
+           "plugin": "core/source/ledger"
+          },
+          "unit": false,
+          "visibleTo": {
+           "lanes": [
+            "consistency"
+           ]
+          }
+         }
+        ],
+        "quorum": 3,
+        "select": {
+         "bySize": [],
+         "conditional": [],
+         "core": [
+          "fidelity",
+          "testability",
+          "consistency"
+         ]
+        }
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {
+          "record": {
+           "chosenArtifacts": true,
+           "findingRulings": true
+          }
+         },
+         "comment": {},
+         "rejudge": {},
+         "sendback": {
+          "record": {
+           "findingRulings": true
+          }
+         }
+        },
+        "boundTo": {
+         "station": "self",
+         "type": "pkd.spec-bundle@1"
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": true,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Developer"
+        ]
+       },
+       "id": "spec-gate",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {
+          "act": [
+           "write-repo-set"
+          ],
+          "record": {
+           "chosenArtifacts": true
+          }
+         },
+         "sendback": {}
+        },
+        "boundTo": {
+         "station": "self",
+         "type": "pkd.spec-bundle@1"
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Developer"
+        ]
+       },
+       "id": "repo-set-gate",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "plugin": "pkd/rule/repo-set-needed"
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "author",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false,
+     "worker": {
+      "agent": "spec-author",
+      "carryOver": false,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    }
+   ],
+   "role": "spec",
+   "routing": [
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "spec",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "plan",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "implementation",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "tests",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "readiness",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "docs",
+     "target": "self"
+    }
+   ],
+   "runtimeProfile": "repo"
+  },
+  {
+   "clarification": {
+    "mode": "levels",
+    "search": "kb"
+   },
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "counters": [
+    {
+     "event": "agent-failure",
+     "limit": 3,
+     "per": "unit",
+     "resetOn": [
+      "accepted",
+      "humanDecision"
+     ],
+     "skip": [
+      "infra"
+     ],
+     "window": "consecutive"
+    }
+   ],
+   "effects": [
+    {
+     "confirm": false,
+     "effector": {
+      "plugin": "pkd/effector/create-plan"
+     },
+     "expect": true,
+     "from": {
+      "station": "self",
+      "type": "pkd.unit-list@1"
+     },
+     "name": "create-plan",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "rule": {
+      "plugin": "pkd/rule/plan-has-groups"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "open-facts"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "register-clarifications",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    }
+   ],
+   "escalationTargets": {
+    "level3": "spec"
+   },
+   "guardrail": "author-default",
+   "id": "plan",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "spec",
+     "phase": "plan",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "station": "spec",
+       "type": "pkd.spec-bundle@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "journal",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/journal"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "grading",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/impact-grading"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "completed-units",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "completed-units",
+       "station": "implement"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "worktree",
+     "name": "previous",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "type": "pkd.plan-bundle@1"
+      },
+      "plugin": "pkd/source/previous-deliverable"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "open-facts",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/open-facts"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "reentry",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/reentry"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "repo-set",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/repo-set"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "last-failure",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/last-failure"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "onDemand",
+     "mountAt": "harness",
+     "name": "kb",
+     "phase": "plan",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/kb"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "ticket",
+      "fact"
+     ],
+     "name": "open-facts",
+     "read": {
+      "params": {
+       "name": "open-facts"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "open-facts"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    },
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "ticket"
+     ],
+     "name": "impact-grading",
+     "read": {
+      "params": {
+       "name": "impact-grading"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "impact-grading"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": [
+      "qa",
+      "review"
+     ]
+    }
+   ],
+   "locator": {
+    "plugin": "pkd/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "outputs": [
+    {
+     "compiler": {
+      "plugin": "pkd/compiler/plan-bundle"
+     },
+     "type": "pkd.plan-bundle@1"
+    },
+    {
+     "type": "pkd.contract@1"
+    },
+    {
+     "type": "pkd.unit-list@1"
+    }
+   ],
+   "owner": [
+    "accountRole:Developer"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/plan-bundle"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "plan-bundle",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "id": "plan-review",
+       "kind": "panel",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "panel": {
+        "acceptRejections": true,
+        "laneBudget": {
+         "duration": "PT10M"
+        },
+        "lanes": [
+         {
+          "agent": "agent:rev-plan-feasibility",
+          "id": "feasibility",
+          "material": [
+           "plan",
+           "spec"
+          ]
+         },
+         {
+          "agent": "agent:rev-plan-contract",
+          "id": "contract",
+          "material": [
+           "plan"
+          ]
+         },
+         {
+          "agent": "agent:rev-plan-scope",
+          "id": "scope",
+          "material": [
+           "plan",
+           "spec"
+          ]
+         }
+        ],
+        "lateVerdicts": "drop",
+        "material": [
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "plan",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "params": {
+            "station": "self",
+            "type": "pkd.plan-bundle@1"
+           },
+           "plugin": "pkd/source/artifact"
+          },
+          "unit": false,
+          "visibleTo": "station"
+         },
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "spec",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "params": {
+            "station": "spec",
+            "type": "pkd.spec-bundle@1"
+           },
+           "plugin": "pkd/source/artifact"
+          },
+          "unit": false,
+          "visibleTo": "station"
+         }
+        ],
+        "quorum": 3,
+        "select": {
+         "bySize": [],
+         "conditional": [],
+         "core": [
+          "feasibility",
+          "contract",
+          "scope"
+         ]
+        }
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {
+          "admit": [
+           {
+            "plugin": "pkd/rule/only-reviewer-failure"
+           },
+           {
+            "not": {
+             "plugin": "pkd/rule/is-plan-lead"
+            }
+           }
+          ],
+          "record": {
+           "findingRulings": true
+          }
+         },
+         "rejudge": {},
+         "resume": {},
+         "sendback": {}
+        },
+        "boundTo": {
+         "station": "self",
+         "type": "pkd.plan-bundle@1"
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Developer"
+        ]
+       },
+       "id": "plan-gate",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "plugin": "pkd/rule/escalated-here"
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "plan",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false,
+     "worker": {
+      "agent": "planner",
+      "carryOver": false,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    }
+   ],
+   "role": "plan",
+   "routing": [
+    {
+     "charge": false,
+     "fault": "spec",
+     "reopen": {
+      "artifacts": [
+       "pkd.spec-bundle@1"
+      ]
+     },
+     "target": "spec"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "plan",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "implementation",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "tests",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "readiness",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "docs",
+     "target": "self"
+    }
+   ],
+   "runtimeProfile": "repo"
+  },
+  {
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "effects": [],
+   "id": "plan-lead",
+   "inputs": [],
+   "ledgers": [],
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Operator"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [],
+     "mode": "stopAtFirstRed",
+     "name": "follow",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    }
+   ],
+   "role": "planLead"
+  },
+  {
+   "clarification": {
+    "mode": "levels",
+    "search": "kb"
+   },
+   "composer": {
+    "plugin": "pkd/composer/implementation"
+   },
+   "counters": [
+    {
+     "event": "agent-failure",
+     "limit": 3,
+     "per": "unit",
+     "resetOn": [
+      "accepted",
+      "humanDecision"
+     ],
+     "skip": [
+      "infra"
+     ],
+     "window": "consecutive"
+    },
+    {
+     "event": "escalation",
+     "free": 1,
+     "limit": 2,
+     "per": "unit",
+     "window": "all"
+    }
+   ],
+   "effects": [
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkd/effector/publish-mr"
+     },
+     "expect": true,
+     "from": {
+      "station": "self",
+      "type": "pkd.mr@1"
+     },
+     "name": "publish-mr",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": "onAccept"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "completed-units"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "from": {
+      "station": "plan",
+      "type": "pkd.unit-list@1"
+     },
+     "name": "record-completed-units",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    }
+   ],
+   "escalationTargets": {
+    "level2": "plan",
+    "level3": "spec"
+   },
+   "guardrail": "author-default",
+   "id": "implement",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "plan",
+     "phase": "implement",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "station": "plan",
+       "type": "pkd.plan-bundle@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "contract",
+     "phase": "implement",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "station": "plan",
+       "type": "pkd.contract@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "brief",
+     "phase": "implement",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/unit-brief"
+     },
+     "unit": true,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "last-failure",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/last-failure"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "answers",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/journal"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "prior-research",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/prior-research"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "peers",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/peer-repo"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "diff",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/diff"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "path-policy",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/path-policy"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "repo-set",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/repo-set"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "onDemand",
+     "mountAt": "harness",
+     "name": "kb",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/kb"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "reentry",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/reentry"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "late-readiness",
+     "phase": "implement",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "gate": "merge-readiness",
+       "station": "qa"
+      },
+      "plugin": "core/source/late-verdicts"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "interrupt": {
+    "request": {
+     "accountRoles": [
+      "Admin"
+     ],
+     "owners": "upstream"
+    },
+    "safePoints": [
+     "layerBoundary"
+    ],
+    "upstreamDone": {
+     "plugin": "pkd/rule/upstream-done"
+    },
+    "watch": [
+     {
+      "artifact": {
+       "station": "spec",
+       "type": "pkd.spec-bundle@1"
+      },
+      "source": {
+       "params": {
+        "station": "spec",
+        "type": "pkd.spec-bundle@1"
+       },
+       "plugin": "pkd/source/upstream-version"
+      }
+     },
+     {
+      "artifact": {
+       "station": "plan",
+       "type": "pkd.plan-bundle@1"
+      },
+      "source": {
+       "params": {
+        "station": "plan",
+        "type": "pkd.plan-bundle@1"
+       },
+       "plugin": "pkd/source/upstream-version"
+      }
+     }
+    ]
+   },
+   "ledgers": [
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "ticket",
+      "unit"
+     ],
+     "name": "completed-units",
+     "read": {
+      "params": {
+       "name": "completed-units"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "completed-units"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    }
+   ],
+   "locator": {
+    "plugin": "pkd/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "outputs": [
+    {
+     "compiler": {
+      "plugin": "pkd/compiler/mr-head"
+     },
+     "type": "pkd.mr@1"
+    }
+   ],
+   "owner": [
+    "accountRole:Developer"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": true,
+        "command": "install",
+        "plugin": {
+         "params": {
+          "side": "change"
+         },
+         "plugin": "pkd/check/install-deps"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "install",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": true,
+        "command": "lint",
+        "plugin": {
+         "plugin": "pkd/check/lint"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "lint",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": true,
+        "command": "typecheck",
+        "plugin": {
+         "plugin": "pkd/check/typecheck"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "types",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": true,
+        "command": "format",
+        "plugin": {
+         "plugin": "pkd/check/format"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "format",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": true,
+        "command": "test",
+        "plugin": {
+         "plugin": "pkd/check/unit-tests"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "tests",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": true,
+        "command": "ci-lint",
+        "plugin": {
+         "plugin": "pkd/check/ci-lint"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "ci-lint",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/ci-file-content"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "ci-file-content",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/test-hygiene"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "test-hygiene",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/edge-case-coverage"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "edge-cases",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/i18n-keys"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "i18n-keys",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/commit-convention"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "commit-convention",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "command": "test-changed",
+        "plugin": {
+         "plugin": "pkd/check/red-first"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "red-first",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/self-check"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "self-check",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/contract-coverage"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "contract-coverage",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/plan-write-scope"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "write-scope",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/progress"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "progress",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "collectAll",
+     "name": "implement",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": true,
+     "worker": {
+      "agent": "implementer",
+      "carryOver": false,
+      "detached": false,
+      "fanout": "units",
+      "inputs": [],
+      "installBeforeAgent": true,
+      "size": "heavy",
+      "units": {
+       "carryOver": {
+        "slice": {
+         "station": "plan",
+         "type": "pkd.contract@1"
+        }
+       },
+       "from": {
+        "station": "plan",
+        "type": "pkd.unit-list@1"
+       },
+       "implicit": false,
+       "join": {
+        "gates": [
+         {
+          "check": {
+           "baseline": true,
+           "command": "test",
+           "plugin": {
+            "plugin": "pkd/check/integration"
+           },
+           "rerunRedsOnce": false,
+           "runsIn": "workspace"
+          },
+          "disclose": false,
+          "force": "gating",
+          "id": "integration",
+          "kind": "check",
+          "onAbsent": {
+           "byReason": {},
+           "default": "red"
+          },
+          "verdictScope": "tree"
+         }
+        ],
+        "integrate": "merge",
+        "mode": "collectAll"
+       },
+       "order": "dag"
+      }
+     }
+    }
+   ],
+   "role": "implementation",
+   "routing": [
+    {
+     "charge": false,
+     "fault": "spec",
+     "reopen": {
+      "artifacts": [
+       "pkd.spec-bundle@1"
+      ]
+     },
+     "target": "spec"
+    },
+    {
+     "charge": false,
+     "fault": "plan",
+     "reopen": {
+      "artifacts": [
+       "pkd.plan-bundle@1"
+      ]
+     },
+     "target": "plan"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "implementation",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "tests",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "readiness",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "docs",
+     "target": "self"
+    }
+   ],
+   "runtimeProfile": "repo"
+  },
+  {
+   "clarification": {
+    "mode": "levels"
+   },
+   "composer": {
+    "plugin": "pkd/composer/qa"
+   },
+   "counters": [
+    {
+     "chain": [
+      "qa",
+      "review"
+     ],
+     "event": "downstream-sendback",
+     "limit": 2,
+     "per": "chain",
+     "window": "all"
+    },
+    {
+     "event": "readiness-sendback",
+     "limit": 1,
+     "per": "artifact",
+     "window": "all"
+    },
+    {
+     "event": "agent-failure",
+     "limit": 3,
+     "per": "unit",
+     "resetOn": [
+      "accepted",
+      "humanDecision"
+     ],
+     "skip": [
+      "infra"
+     ],
+     "window": "consecutive"
+    }
+   ],
+   "derivers": [
+    {
+     "deriver": {
+      "plugin": "pkd/deriver/ci-cause"
+     },
+     "emits": [
+      "ci-attention"
+     ],
+     "facts": [
+      "ci"
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkd/effector/commit-tests"
+     },
+     "expect": true,
+     "from": {
+      "station": "self",
+      "type": "pkd.accepted-tests@1"
+     },
+     "name": "commit-accepted-tests",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": {
+      "onPhase": "spec-tests"
+     }
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "script-library"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "freeze-scripts",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": {
+      "onPhase": "spec-tests"
+     }
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "flake"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-flakes",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": {
+      "onPhase": "integration"
+     }
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "impact-grading",
+       "station": "plan"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-impact",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "quality-record"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-quality",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "falsePositiveRate": 0.3,
+       "flakeRate": 0.2,
+       "minSamples": 10
+      },
+      "plugin": "pkd/effector/quarantine-update"
+     },
+     "expect": true,
+     "name": "update-quarantine",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    }
+   ],
+   "escalationTargets": {
+    "level2": "plan",
+    "level3": "spec"
+   },
+   "guardrail": "author-default",
+   "id": "qa",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "mr",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/mr-state"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "diff",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/diff"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "spec",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "station": "spec",
+       "type": "pkd.spec-bundle@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "contract",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "station": "plan",
+       "type": "pkd.contract@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "path-policy",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/path-policy"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "peers",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "contract": {
+        "station": "plan",
+        "type": "pkd.contract@1"
+       }
+      },
+      "plugin": "core/source/peer-repo"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "quarantine",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "quarantine"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "false-positives",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "false-positive"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "flakes",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "flake"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "last-failure",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/last-failure"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "reentry",
+     "phase": "spec-tests",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/reentry"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "ci",
+     "phase": "ci-first",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "of": "mrHead",
+       "requireConclusive": true
+      },
+      "plugin": "pkd/source/ci-cause"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [
+    {
+     "edit": {
+      "actions": {
+       "clear": {},
+       "comment": {},
+       "promote": {},
+       "reopen": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "test"
+     ],
+     "name": "flake",
+     "read": {
+      "params": {
+       "name": "flake"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "flake"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    },
+    {
+     "edit": {
+      "actions": {
+       "clear": {},
+       "comment": {},
+       "promote": {},
+       "reopen": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "source"
+     ],
+     "name": "quarantine",
+     "read": {
+      "params": {
+       "name": "quarantine"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "quarantine"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    },
+    {
+     "edit": {
+      "actions": {
+       "clear": {},
+       "comment": {},
+       "promote": {},
+       "reopen": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "source",
+      "finding"
+     ],
+     "name": "false-positive",
+     "read": {
+      "params": {
+       "name": "false-positive"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "false-positive"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": [
+      "review"
+     ]
+    },
+    {
+     "edit": {
+      "actions": {
+       "clear": {},
+       "comment": {},
+       "promote": {},
+       "reopen": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "script"
+     ],
+     "name": "script-library",
+     "read": {
+      "params": {
+       "name": "script-library"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "script-library"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    },
+    {
+     "edit": {
+      "actions": {
+       "clear": {},
+       "comment": {},
+       "promote": {},
+       "reopen": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "screen"
+     ],
+     "name": "visual-baseline",
+     "read": {
+      "params": {
+       "name": "visual-baseline"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "visual-baseline"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": [
+      "review"
+     ]
+    },
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "key": [
+      "repo",
+      "mergeSha"
+     ],
+     "name": "quality-record",
+     "read": {
+      "params": {
+       "name": "quality-record"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "quality-record"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    }
+   ],
+   "locator": {
+    "plugin": "pkd/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "outputs": [
+    {
+     "compiler": {
+      "plugin": "pkd/compiler/accepted-tests"
+     },
+     "type": "pkd.accepted-tests@1"
+    },
+    {
+     "compiler": {
+      "plugin": "pkd/compiler/visual-baseline"
+     },
+     "type": "pkd.visual-baseline@1"
+    }
+   ],
+   "owner": [
+    "accountRole:Developer"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/ci-verdict"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "ci-verdict",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "ci-first",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 0,
+     "safePoint": false
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": true,
+        "command": "test",
+        "plugin": {
+         "plugin": "pkd/check/integration"
+        },
+        "rerunRedsOnce": true,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "integration",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": true,
+        "command": "e2e",
+        "plugin": {
+         "plugin": "pkd/check/acceptance-scenarios"
+        },
+        "rerunRedsOnce": true,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "acceptance",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "collectAll",
+     "name": "integration",
+     "onAbsent": {
+      "byReason": {
+       "not-implemented": "notRun",
+       "undecided": "notRun"
+      },
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/protected-paths"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "protected-paths",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/test-write-path"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "test-write-path",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/ci-file-content"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "ci-file-content",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "command": "test-new-on-base",
+        "plugin": {
+         "plugin": "pkd/check/red-on-merge-base"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "red-on-merge-base",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "command": "test-new",
+        "plugin": {
+         "plugin": "pkd/check/red-without-fix"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "red-without-fix",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/expected-derivable"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "expected-values",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "spec-tests",
+     "onAbsent": {
+      "byReason": {
+       "not-implemented": "notRun",
+       "undecided": "notRun"
+      },
+      "default": "red"
+     },
+     "rank": 2,
+     "safePoint": false,
+     "worker": {
+      "agent": "qa-spec-tester",
+      "carryOver": true,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [
+       {
+        "mode": "preload",
+        "mountAt": "worktree",
+        "name": "base-tree",
+        "ref": "mergeBase",
+        "required": false,
+        "source": {
+         "plugin": "pkd/source/repo-tree"
+        },
+        "unit": false,
+        "visibleTo": "station"
+       }
+      ],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/diff-disposition"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "diff-disposition",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/impact-surface"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "impact-surface",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/contract-copy-match"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "contract-copy",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "plugin": "pkd/rule/is-plan-member"
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "diff",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 3,
+     "safePoint": false
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/exploration-findings"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "exploration-findings",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "exploration",
+     "onAbsent": {
+      "byReason": {
+       "not-implemented": "notRun"
+      },
+      "default": "red"
+     },
+     "rank": 4,
+     "safePoint": false,
+     "when": {
+      "plugin": "pkd/rule/ui-touched"
+     },
+     "worker": {
+      "agent": "qa-explorer",
+      "carryOver": true,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "command": "security-repro",
+        "plugin": {
+         "plugin": "pkd/check/security-triggered"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "security-triggered",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "security",
+     "onAbsent": {
+      "byReason": {
+       "not-implemented": "notRun"
+      },
+      "default": "red"
+     },
+     "rank": 5,
+     "safePoint": false,
+     "when": {
+      "plugin": "pkd/rule/sensitive-paths-touched"
+     },
+     "worker": {
+      "agent": "qa-security",
+      "carryOver": true,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "disclose": false,
+       "force": "gating",
+       "id": "merge-readiness",
+       "kind": "panel",
+       "onAbsent": {
+        "byReason": {
+         "no-verdict": "notRun"
+        },
+        "default": "red"
+       },
+       "panel": {
+        "acceptRejections": false,
+        "laneBudget": {
+         "duration": "PT10M"
+        },
+        "lanes": [
+         {
+          "agent": "agent:rev-readiness-code",
+          "id": "code-blockers",
+          "material": [
+           "diff",
+           "spec"
+          ]
+         },
+         {
+          "agent": "agent:rev-readiness-risk",
+          "id": "risk",
+          "material": [
+           "diff"
+          ]
+         }
+        ],
+        "lateVerdicts": "keep",
+        "material": [
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "diff",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "plugin": "pkd/source/diff"
+          },
+          "unit": false,
+          "visibleTo": "station"
+         },
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "spec",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "params": {
+            "station": "spec",
+            "type": "pkd.spec-bundle@1"
+           },
+           "plugin": "pkd/source/artifact"
+          },
+          "unit": false,
+          "visibleTo": "station"
+         }
+        ],
+        "quorum": 2,
+        "select": {
+         "bySize": [],
+         "conditional": [],
+         "core": [
+          "code-blockers",
+          "risk"
+         ]
+        }
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "readiness",
+     "onAbsent": {
+      "byReason": {
+       "no-verdict": "notRun",
+       "not-implemented": "notRun"
+      },
+      "default": "red"
+     },
+     "rank": 6,
+     "safePoint": false
+    },
+    {
+     "background": false,
+     "estimateS": 600,
+     "force": "advisory",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "command": "visual",
+        "plugin": {
+         "plugin": "pkd/check/visual-diff"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "workspace"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "visual-diff",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "visual",
+     "onAbsent": {
+      "byReason": {},
+      "default": "notRun"
+     },
+     "rank": 7,
+     "safePoint": false
+    },
+    {
+     "background": false,
+     "estimateS": 900,
+     "force": "advisory",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/review-pass"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "review-pass",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "review-pass",
+     "onAbsent": {
+      "byReason": {},
+      "default": "notRun"
+     },
+     "rank": 8,
+     "safePoint": false,
+     "worker": {
+      "agent": "qa-reviewer",
+      "carryOver": false,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    }
+   ],
+   "role": "qa",
+   "routing": [
+    {
+     "charge": true,
+     "counter": "downstream-sendback",
+     "fault": "implementation",
+     "reopen": {
+      "units": "faulted"
+     },
+     "target": "implement"
+    },
+    {
+     "charge": true,
+     "counter": "readiness-sendback",
+     "fault": "readiness",
+     "reopen": {
+      "units": "faulted"
+     },
+     "target": "implement"
+    },
+    {
+     "charge": false,
+     "fault": "spec",
+     "reopen": {
+      "artifacts": [
+       "pkd.spec-bundle@1"
+      ]
+     },
+     "target": "spec"
+    },
+    {
+     "charge": false,
+     "fault": "plan",
+     "reopen": {
+      "artifacts": [
+       "pkd.plan-bundle@1"
+      ]
+     },
+     "target": "plan"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "tests",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "docs",
+     "target": "self"
+    }
+   ],
+   "runtimeProfile": "repo"
+  },
+  {
+   "budget": {
+    "readingTime": "PT30M"
+   },
+   "clarification": {
+    "mode": "levels"
+   },
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "counters": [
+    {
+     "chain": [
+      "qa",
+      "review"
+     ],
+     "event": "downstream-sendback",
+     "limit": 2,
+     "per": "chain",
+     "window": "all"
+    }
+   ],
+   "derivers": [
+    {
+     "deriver": {
+      "plugin": "pkd/deriver/ci-cause"
+     },
+     "emits": [
+      "ci-code-red",
+      "ci-attention",
+      "ci-attributed"
+     ],
+     "facts": [
+      "ci"
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkd/effector/publish-mr-meta"
+     },
+     "expect": true,
+     "from": {
+      "station": "implement",
+      "type": "pkd.mr@1"
+     },
+     "name": "publish-mr-meta",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": "onEnter"
+    },
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkd/effector/undraft"
+     },
+     "expect": true,
+     "from": {
+      "station": "implement",
+      "type": "pkd.mr@1"
+     },
+     "name": "undraft",
+     "onFail": {
+      "byReason": {},
+      "default": "escalate"
+     },
+     "rule": {
+      "not": {
+       "plugin": "pkd/rule/is-pair-member"
+      }
+     },
+     "scope": "run",
+     "target": "external",
+     "when": "onEnter"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "visual-baseline",
+       "station": "qa"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "from": {
+      "station": "qa",
+      "type": "pkd.visual-baseline@1"
+     },
+     "name": "write-visual-baseline",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": {
+      "onFact": "human-approved"
+     }
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "ledger": "impact-grading",
+       "station": "plan"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "write-back-grading",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onEnter"
+    },
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkd/effector/merge"
+     },
+     "expect": true,
+     "from": {
+      "station": "implement",
+      "type": "pkd.mr@1"
+     },
+     "name": "merge",
+     "onFail": {
+      "byReason": {
+       "merge-conflict": {
+        "sendback": "merge-conflict"
+       }
+      },
+      "default": "refuse"
+     },
+     "scope": "plan",
+     "target": "external",
+     "when": "onAct"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "fromRulings": "falsePositive",
+       "ledger": "false-positive",
+       "station": "qa"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-false-positives",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAct"
+    },
+    {
+     "confirm": true,
+     "effector": {
+      "params": {
+       "template": "review-ready"
+      },
+      "plugin": "pkd/effector/notify"
+     },
+     "expect": true,
+     "name": "notify-review-ready",
+     "onFail": {
+      "byReason": {},
+      "default": "ignore"
+     },
+     "scope": "run",
+     "target": "external",
+     "when": {
+      "onFact": "ci-attributed"
+     }
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "entry": "discarded",
+       "ledger": "review-digest"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "discard-digest-item",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAct"
+    }
+   ],
+   "id": "review",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "mr",
+     "phase": "assemble",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/mr-state"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "ci",
+     "phase": "review",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "of": "mrHead",
+       "requireConclusive": true
+      },
+      "plugin": "pkd/source/ci-cause"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "view",
+     "phase": "assemble",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "splitHintAbove": 20
+      },
+      "plugin": "pkd/source/review-view"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "grading",
+     "phase": "assemble",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/impact-grading"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "questions",
+     "phase": "assemble",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "core/source/last-failure"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "path-policy",
+     "phase": "assemble",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/path-policy"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "digest",
+     "phase": "assemble",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "station": "self",
+       "type": "pkd.review-digest@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Operator"
+      ]
+     },
+     "holdsPendingItems": true,
+     "key": [
+      "repo",
+      "ticket"
+     ],
+     "name": "review-digest",
+     "read": {
+      "params": {
+       "name": "review-digest"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "review-digest"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    }
+   ],
+   "locator": {
+    "plugin": "pkd/locator/review-default"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "human-approved",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Operator"
+   ],
+   "pendingItems": {
+    "actions": [
+     {
+      "act": [
+       "discard-digest-item"
+      ],
+      "name": "discard"
+     }
+    ],
+    "deadline": {
+     "after": "P7D",
+     "dispose": "dropPendingItem",
+     "onExpire": "dispose"
+    },
+    "ledger": "review-digest",
+    "workspace": "reclaimOnCreate"
+   },
+   "phases": [
+    {
+     "background": true,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/digest-complete"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "digest-complete",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "assemble",
+     "onAbsent": {
+      "byReason": {},
+      "default": "notRun"
+     },
+     "rank": 0,
+     "safePoint": false,
+     "worker": {
+      "agent": "agent:review-digest",
+      "carryOver": false,
+      "detached": true,
+      "fallback": {
+       "artifact": "pkd.review-digest@1",
+       "compiler": {
+        "plugin": "pkd/compiler/review-digest-fallback"
+       }
+      },
+      "fanout": "none",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": null
+     }
+    },
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {
+          "act": [
+           "merge",
+           "record-false-positives"
+          ],
+          "admit": [
+           {
+            "params": {
+             "of": "mrHead",
+             "reread": true
+            },
+            "plugin": "pkd/rule/ci-green"
+           },
+           {
+            "plugin": "pkd/rule/approval-after-push"
+           },
+           {
+            "plugin": "pkd/rule/pair-ready"
+           }
+          ],
+          "record": {
+           "findingRulings": true,
+           "readingTrace": true
+          }
+         },
+         "comment": {
+          "act": [
+           "record-false-positives"
+          ],
+          "record": {
+           "findingRulings": true
+          }
+         },
+         "sendback": {
+          "act": [
+           "record-false-positives"
+          ],
+          "record": {
+           "findingRulings": true
+          }
+         }
+        },
+        "assist": {
+         "agent": "agent:review-translator",
+         "purpose": "translation"
+        },
+        "boundTo": {
+         "artifact": {
+          "station": "implement",
+          "type": "pkd.mr@1"
+         },
+         "facts": [
+          "mr"
+         ]
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Operator"
+        ]
+       },
+       "id": "approve",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "review",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    }
+   ],
+   "role": "review",
+   "routing": [
+    {
+     "charge": true,
+     "counter": "downstream-sendback",
+     "fault": "implementation",
+     "reopen": {
+      "units": "faulted"
+     },
+     "target": "implement"
+    },
+    {
+     "charge": false,
+     "fault": "merge-conflict",
+     "target": "implement"
+    },
+    {
+     "charge": false,
+     "fault": "plan",
+     "target": "plan"
+    },
+    {
+     "charge": false,
+     "fault": "spec",
+     "target": "spec"
+    }
+   ]
+  },
+  {
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "effects": [
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "entry": "go",
+       "ledger": "release",
+       "station": "release"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-go",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAct"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "auto": true,
+       "entry": "go",
+       "ledger": "release",
+       "station": "release"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-go-not-needed",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "rule": {
+      "not": {
+       "plugin": "pkd/rule/level-needs-go"
+      }
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    }
+   ],
+   "id": "release-gate",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "ladder",
+     "phase": "go",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/ladder"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "ci-merge",
+     "phase": "go",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "of": "mergeCommit"
+      },
+      "plugin": "pkd/source/ci-cause"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "binding",
+     "phase": "go",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "mode": "probe"
+      },
+      "plugin": "pkd/source/runtime-binding"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "release-ledger",
+     "phase": "go",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "release",
+       "station": "release"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "mr",
+     "phase": "go",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/mr-state"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [],
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Operator"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {
+          "act": [
+           "record-go"
+          ],
+          "admit": [
+           {
+            "params": {
+             "of": "mergeCommit"
+            },
+            "plugin": "pkd/rule/ci-green"
+           },
+           {
+            "plugin": "pkd/rule/previous-level-released"
+           }
+          ]
+         },
+         "resume": {}
+        },
+        "boundTo": {
+         "artifact": {
+          "station": "implement",
+          "type": "pkd.mr@1"
+         },
+         "facts": [
+          "ladder",
+          "release-ledger",
+          "ci-merge"
+         ]
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Operator"
+        ]
+       },
+       "id": "go",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "plugin": "pkd/rule/level-needs-go"
+       }
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {
+          "act": [
+           "record-go"
+          ],
+          "admit": [
+           {
+            "params": {
+             "of": "mergeCommit"
+            },
+            "plugin": "pkd/rule/ci-green"
+           }
+          ]
+         }
+        },
+        "boundTo": {
+         "station": "implement",
+         "type": "pkd.mr@1"
+        },
+        "deadline": {
+         "after": "P1D",
+         "onExpire": "remind"
+        },
+        "detached": false,
+        "evidence": "externalFact",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Operator"
+        ]
+       },
+       "id": "confirm-without-binding",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "all": [
+         {
+          "plugin": "pkd/rule/binding-absent"
+         },
+         {
+          "not": {
+           "params": {
+            "key": "advanceWithoutBinding"
+           },
+           "plugin": "pkd/rule/config-switch"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "go",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    }
+   ],
+   "role": "releaseGate"
+  },
+  {
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "deadline": {
+    "after": "PT4H",
+    "onExpire": "remind"
+   },
+   "effects": [
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "entry": "released",
+       "ledger": "release"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-level-released",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    }
+   ],
+   "id": "release",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "ladder",
+     "phase": "observe",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/ladder"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "deploy",
+     "phase": "observe",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/deploy-records"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "probes",
+     "phase": "observe",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/probes"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "binding",
+     "phase": "observe",
+     "ref": "change",
+     "required": {
+      "not": {
+       "any": [
+        {
+         "params": {
+          "key": "advanceWithoutBinding"
+         },
+         "plugin": "pkd/rule/config-switch"
+        },
+        {
+         "plugin": "pkd/rule/confirmed-without-binding"
+        }
+       ]
+      }
+     },
+     "source": {
+      "params": {
+       "mode": "await"
+      },
+      "plugin": "pkd/source/runtime-binding"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "declaration",
+     "phase": "observe",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/pipeline-declaration"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "protection",
+     "phase": "observe",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/protected-branch"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "go-record",
+     "phase": "observe",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "release"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Operator"
+      ]
+     },
+     "key": [
+      "repo",
+      "mergeSha",
+      "level"
+     ],
+     "name": "release",
+     "read": {
+      "params": {
+       "name": "release"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "release"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": [
+      "release-gate"
+     ]
+    }
+   ],
+   "locator": {
+    "plugin": "pkd/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "level-passed",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Operator"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/release-declaration"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "declaration-vs-pipeline",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/level-outcome"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "level-outcome",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/deploy-before-go"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "advisory",
+       "id": "deploy-before-go",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/protected-branch"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "protected-branch",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "observe",
+     "onAbsent": {
+      "byReason": {
+       "missing-input": "red"
+      },
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    }
+   ],
+   "role": "release",
+   "routing": [
+    {
+     "charge": false,
+     "fault": "spec",
+     "target": "spec"
+    },
+    {
+     "charge": false,
+     "fault": "plan",
+     "target": "plan"
+    },
+    {
+     "charge": false,
+     "fault": "implementation",
+     "target": "implement"
+    },
+    {
+     "charge": false,
+     "fault": "tests",
+     "target": "qa"
+    },
+    {
+     "charge": false,
+     "fault": "readiness",
+     "target": "implement"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "docs",
+     "target": "self"
+    }
+   ]
+  },
+  {
+   "clarification": {
+    "mode": "levels"
+   },
+   "composer": {
+    "plugin": "pkd/composer/docs"
+   },
+   "counters": [
+    {
+     "event": "panel-round",
+     "limit": 2,
+     "per": "visit",
+     "window": "all"
+    },
+    {
+     "event": "input-read",
+     "limit": 5,
+     "per": "visit",
+     "window": "consecutive"
+    }
+   ],
+   "effects": [
+    {
+     "confirm": true,
+     "effector": {
+      "plugin": "pkd/effector/wiki-write"
+     },
+     "expect": true,
+     "from": {
+      "station": "self",
+      "type": "pkd.doc-change@1"
+     },
+     "name": "write-wiki",
+     "onFail": {
+      "byReason": {
+       "check-red": "refuse",
+       "needs-confirmation": "refuse",
+       "no-authorization": "escalate",
+       "patch-refused": "escalate",
+       "review-rejected": "refuse",
+       "rounds-at-limit": "refuse"
+      },
+      "default": "escalate"
+     },
+     "rule": {
+      "all": [
+       {
+        "plugin": "pkd/rule/has-doc-change"
+       },
+       {
+        "not": {
+         "plugin": "pkd/rule/reviewer-rejected"
+        }
+       },
+       {
+        "any": [
+         {
+          "plugin": "pkd/rule/action-is-confirm"
+         },
+         {
+          "not": {
+           "plugin": "pkd/rule/needs-human-confirmation"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "scope": "run",
+     "target": "external",
+     "when": "onAccept"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "entry": "confirmed",
+       "ledger": "docs"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-confirm",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAct"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "entry": "discarded",
+       "ledger": "docs"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-discard",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAct"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "entry": "review-rejected",
+       "gate": "doc-review",
+       "ledger": "docs"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "record-review-rejected",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAccept"
+    },
+    {
+     "confirm": false,
+     "effector": {
+      "params": {
+       "entry": "redraft-requested",
+       "ledger": "docs"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "expect": true,
+     "name": "request-redraft",
+     "onFail": {
+      "byReason": {},
+      "default": "retry"
+     },
+     "scope": "run",
+     "target": "internal",
+     "when": "onAct"
+    }
+   ],
+   "eligible": {
+    "rule": {
+     "plugin": "pkd/rule/docs-eligible"
+    },
+    "whenFalse": "accepted"
+   },
+   "escalationTargets": {
+    "level2": "plan",
+    "level3": "spec"
+   },
+   "guardrail": "docs-no-write",
+   "id": "docs",
+   "inputs": [
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "release-ledger",
+     "phase": "draft",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "name": "release",
+       "station": "release"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "spec",
+     "phase": "draft",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "params": {
+       "station": "spec",
+       "type": "pkd.spec-bundle@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "diff",
+     "phase": "draft",
+     "ref": "change",
+     "required": true,
+     "source": {
+      "plugin": "pkd/source/diff"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "wiki",
+     "phase": "draft",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/wiki-page"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "plan",
+     "phase": "draft",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "station": "plan",
+       "type": "pkd.plan-bundle@1"
+      },
+      "plugin": "pkd/source/artifact"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "path-policy",
+     "phase": "draft",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "plugin": "pkd/source/path-policy"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    },
+    {
+     "mode": "preload",
+     "mountAt": "harness",
+     "name": "docs-ledger",
+     "phase": "draft",
+     "ref": "change",
+     "required": false,
+     "source": {
+      "params": {
+       "name": "docs"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "unit": false,
+     "visibleTo": "station"
+    }
+   ],
+   "ledgers": [
+    {
+     "edit": {
+      "actions": {
+       "comment": {}
+      },
+      "detached": false,
+      "evidence": "inApp",
+      "excludeBot": true,
+      "excludeExecutor": true,
+      "override": false,
+      "quorum": 1,
+      "signers": [
+       "accountRole:Developer"
+      ]
+     },
+     "holdsPendingItems": true,
+     "key": [
+      "repo",
+      "page",
+      "ticket"
+     ],
+     "name": "docs",
+     "read": {
+      "params": {
+       "name": "docs"
+      },
+      "plugin": "core/source/ledger"
+     },
+     "write": {
+      "params": {
+       "ledger": "docs"
+      },
+      "plugin": "pkd/effector/ledger-write"
+     },
+     "writers": []
+    }
+   ],
+   "locator": {
+    "plugin": "pkd/locator/by-fault"
+   },
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "outputs": [
+    {
+     "compiler": {
+      "plugin": "pkd/compiler/doc-change"
+     },
+     "type": "pkd.doc-change@1"
+    }
+   ],
+   "owner": [
+    "accountRole:Developer"
+   ],
+   "pendingItems": {
+    "actions": [
+     {
+      "act": [
+       "write-wiki",
+       "record-confirm"
+      ],
+      "admit": [
+       {
+        "not": {
+         "plugin": "pkd/rule/reviewer-rejected"
+        }
+       }
+      ],
+      "name": "confirm"
+     },
+     {
+      "act": [
+       "request-redraft"
+      ],
+      "name": "redraft"
+     },
+     {
+      "act": [
+       "record-discard"
+      ],
+      "name": "discard"
+     }
+    ],
+    "deadline": {
+     "after": "P30D",
+     "dispose": "dropPendingItem",
+     "onExpire": "dispose"
+    },
+    "ledger": "docs",
+    "workspace": "reclaimOnCreate"
+   },
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-scope"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-scope",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-links"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-links",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-template"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-template",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-terminology"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-terminology",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-secrets"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-secrets",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-base-fresh"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-base-fresh",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-claims"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-claims",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "check": {
+        "baseline": false,
+        "plugin": {
+         "plugin": "pkd/check/doc-classes"
+        },
+        "rerunRedsOnce": false,
+        "runsIn": "backend"
+       },
+       "disclose": false,
+       "force": "gating",
+       "id": "doc-classes",
+       "kind": "check",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": true,
+       "force": "gating",
+       "id": "doc-review",
+       "kind": "panel",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "panel": {
+        "acceptRejections": true,
+        "laneBudget": {
+         "duration": "PT10M"
+        },
+        "lanes": [
+         {
+          "agent": "agent:rev-docs-accuracy",
+          "id": "accuracy",
+          "material": [
+           "change",
+           "diff"
+          ]
+         },
+         {
+          "agent": "agent:rev-docs-scope",
+          "id": "scope",
+          "material": [
+           "change"
+          ]
+         }
+        ],
+        "lateVerdicts": "drop",
+        "material": [
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "change",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "params": {
+            "station": "self",
+            "type": "pkd.doc-change@1"
+           },
+           "plugin": "pkd/source/artifact"
+          },
+          "unit": false,
+          "visibleTo": "station"
+         },
+         {
+          "mode": "preload",
+          "mountAt": "harness",
+          "name": "diff",
+          "ref": "change",
+          "required": false,
+          "source": {
+           "plugin": "pkd/source/diff"
+          },
+          "unit": false,
+          "visibleTo": "station"
+         }
+        ],
+        "quorum": 2,
+        "select": {
+         "bySize": [],
+         "conditional": [],
+         "core": [
+          "accuracy",
+          "scope"
+         ]
+        }
+       },
+       "verdictScope": "tree"
+      },
+      {
+       "disclose": false,
+       "force": "gating",
+       "human": {
+        "actions": {
+         "accept": {
+          "act": [
+           "write-wiki"
+          ]
+         }
+        },
+        "boundTo": {
+         "station": "self",
+         "type": "pkd.doc-change@1"
+        },
+        "deadline": {
+         "after": "P30D",
+         "onExpire": "remind"
+        },
+        "detached": true,
+        "evidence": "inApp",
+        "excludeBot": true,
+        "excludeExecutor": true,
+        "override": false,
+        "quorum": 1,
+        "signers": [
+         "accountRole:Developer"
+        ]
+       },
+       "id": "doc-confirm",
+       "kind": "human",
+       "onAbsent": {
+        "byReason": {},
+        "default": "red"
+       },
+       "verdictScope": "tree",
+       "when": {
+        "plugin": "pkd/rule/needs-human-confirmation"
+       }
+      }
+     ],
+     "mode": "stopAtFirstRed",
+     "name": "draft",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false,
+     "worker": {
+      "agent": "doc-writer",
+      "carryOver": false,
+      "detached": false,
+      "fanout": "single",
+      "inputs": [],
+      "installBeforeAgent": false,
+      "size": "light",
+      "units": {
+       "from": null,
+       "implicit": true,
+       "order": "parallel"
+      }
+     }
+    }
+   ],
+   "role": "docs",
+   "routing": [
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "docs",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "spec",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "plan",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "implementation",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "tests",
+     "target": "self"
+    },
+    {
+     "charge": true,
+     "counter": "agent-failure",
+     "fault": "readiness",
+     "target": "self"
+    }
+   ],
+   "runtimeProfile": "repo"
+  },
+  {
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "effects": [],
+   "id": "done",
+   "inputs": [],
+   "ledgers": [],
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Admin"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [],
+     "mode": "stopAtFirstRed",
+     "name": "end",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    }
+   ],
+   "role": "done"
+  },
+  {
+   "composer": {
+    "plugin": "core/composer/all-gating"
+   },
+   "effects": [],
+   "id": "aborted",
+   "inputs": [],
+   "ledgers": [],
+   "mode": "auto",
+   "outcomeSignals": {
+    "accepted": "accepted",
+    "ended": "ended"
+   },
+   "owner": [
+    "accountRole:Admin"
+   ],
+   "phases": [
+    {
+     "background": false,
+     "force": "gating",
+     "gates": [],
+     "mode": "stopAtFirstRed",
+     "name": "end",
+     "onAbsent": {
+      "byReason": {},
+      "default": "red"
+     },
+     "rank": 1,
+     "safePoint": false
+    }
+   ],
+   "role": "aborted"
+  }
+ ],
+ "throttles": [],
+ "ticket": {
+  "kind": "real"
+ },
+ "transitions": [
+  {
+   "from": "spec",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "plan"
+  },
+  {
+   "from": "plan",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "plan-lead",
+   "when": {
+    "plugin": "pkd/rule/is-plan-lead"
+   }
+  },
+  {
+   "from": "plan",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "implement"
+  },
+  {
+   "from": "plan-lead",
+   "origin": "declared",
+   "signal": "plan-member-moved",
+   "to": "done",
+   "when": {
+    "plugin": "pkd/rule/plan-all-members-terminal"
+   }
+  },
+  {
+   "from": "implement",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "qa"
+  },
+  {
+   "from": "qa",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "review"
+  },
+  {
+   "from": "review",
+   "origin": "declared",
+   "signal": "human-approved",
+   "to": "release-gate"
+  },
+  {
+   "charge": {
+    "counter": "downstream-sendback"
+   },
+   "from": "review",
+   "origin": "declared",
+   "reopen": {
+    "units": "faulted"
+   },
+   "signal": "ci-code-red",
+   "to": "implement"
+  },
+  {
+   "from": "release-gate",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "release"
+  },
+  {
+   "from": "docs",
+   "origin": "declared",
+   "signal": "accepted",
+   "to": "done"
+  },
+  {
+   "from": "*",
+   "origin": "declared",
+   "signal": "ticket-cancelled",
+   "to": "aborted"
+  },
+  {
+   "from": "spec",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "plan"
+  },
+  {
+   "from": "plan",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "implement"
+  },
+  {
+   "from": "implement",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "qa"
+  },
+  {
+   "from": "qa",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "review"
+  },
+  {
+   "from": "review",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "release-gate"
+  },
+  {
+   "from": "release-gate",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "release"
+  },
+  {
+   "from": "release",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "docs"
+  },
+  {
+   "from": "docs",
+   "origin": "declared",
+   "signal": "human-advanced",
+   "to": "done"
+  },
+  {
+   "from": "plan",
+   "origin": "routing",
+   "reopen": {
+    "artifacts": [
+     "pkd.spec-bundle@1"
+    ]
+   },
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "implement",
+   "origin": "routing",
+   "reopen": {
+    "artifacts": [
+     "pkd.spec-bundle@1"
+    ]
+   },
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "implement",
+   "origin": "routing",
+   "reopen": {
+    "artifacts": [
+     "pkd.plan-bundle@1"
+    ]
+   },
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "qa",
+   "origin": "routing",
+   "reopen": {
+    "units": "faulted"
+   },
+   "signal": "sendback",
+   "to": "implement"
+  },
+  {
+   "from": "qa",
+   "origin": "routing",
+   "reopen": {
+    "artifacts": [
+     "pkd.spec-bundle@1"
+    ]
+   },
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "qa",
+   "origin": "routing",
+   "reopen": {
+    "artifacts": [
+     "pkd.plan-bundle@1"
+    ]
+   },
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "review",
+   "origin": "routing",
+   "reopen": {
+    "units": "faulted"
+   },
+   "signal": "sendback",
+   "to": "implement"
+  },
+  {
+   "from": "review",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "review",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "release",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "release",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "release",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "implement"
+  },
+  {
+   "from": "release",
+   "origin": "routing",
+   "signal": "sendback",
+   "to": "qa"
+  },
+  {
+   "from": "spec",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "plan",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "implement",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "implement"
+  },
+  {
+   "from": "qa",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "qa"
+  },
+  {
+   "from": "release",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "release"
+  },
+  {
+   "from": "docs",
+   "origin": "self",
+   "signal": "sendback",
+   "to": "docs"
+  },
+  {
+   "from": "plan-lead",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "release-gate",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "docs",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "spec"
+  },
+  {
+   "from": "plan-lead",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "release-gate",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "docs",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "plan"
+  },
+  {
+   "from": "release-gate",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "implement"
+  },
+  {
+   "from": "docs",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "implement"
+  },
+  {
+   "from": "review",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "qa"
+  },
+  {
+   "from": "release-gate",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "qa"
+  },
+  {
+   "from": "implement",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "qa"
+  },
+  {
+   "from": "docs",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "qa"
+  },
+  {
+   "from": "release-gate",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "review"
+  },
+  {
+   "from": "implement",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "review"
+  },
+  {
+   "from": "qa",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "review"
+  },
+  {
+   "from": "release",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "review"
+  },
+  {
+   "from": "docs",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "review"
+  },
+  {
+   "from": "release",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "release-gate"
+  },
+  {
+   "from": "docs",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "release-gate"
+  },
+  {
+   "from": "docs",
+   "origin": "manualIntervention",
+   "signal": "sendback",
+   "to": "release"
+  },
+  {
+   "from": "docs",
+   "origin": "holdRelease",
+   "signal": "hold-released",
+   "to": "docs"
+  },
+  {
+   "from": "release",
+   "origin": "repeat",
+   "signal": "level-passed",
+   "to": "release-gate",
+   "when": {
+    "params": {
+     "repeat": "ladder"
+    },
+    "plugin": "core/rule/repeat-has-next"
+   }
+  },
+  {
+   "from": "release",
+   "origin": "repeat",
+   "signal": "level-passed",
+   "to": "docs",
+   "when": {
+    "params": {
+     "repeat": "ladder"
+    },
+    "plugin": "core/rule/repeat-done"
+   }
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+/* Buttons on the top bar: the menu button, the bell, the theme switch and the account button.
+   They stay transparent until hovered/focused, rather than reading as filled Element Plus buttons. */
+
+.app-bar .wb-bar-button.el-button,
+.app-bar .wb-bar-button.el-button:hover,
+.app-bar .wb-bar-button.el-button:focus,
+.app-bar .wb-bar-button.el-button:active {
+  min-width: 0;
+  height: 40px;
+  border: 0 none transparent;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--wb-bar-fg);
+}
+
+.app-bar .wb-bar-button.el-button:hover,
+.app-bar .wb-bar-button.el-button:focus {
+  background: var(--wb-bar-hover);
+}
+
+.app-bar .wb-bar-button.el-button:active {
+  background: var(--wb-bar-pressed);
+}
+
+/* Open: the button stays lit while the panel it opened is on screen. */
+.app-bar .wb-bar-button.is-open.el-button,
+.app-bar .wb-bar-button.is-open.el-button:hover {
+  background: var(--wb-bar-pressed);
+}
+
+.app-bar .wb-bar-button.el-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--wb-brand-accent);
+}
+
+/* A square icon button. */
+.app-bar .wb-bar-button--icon.el-button {
+  width: 40px;
+  padding: 0;
+  font-size: 16px;
+}
+
+/* A pill holding the account avatar and name. */
+.app-bar .wb-bar-button--pill.el-button,
+.app-bar .wb-bar-button--pill.el-button:hover,
+.app-bar .wb-bar-button--pill.el-button:focus,
+.app-bar .wb-bar-button--pill.el-button:active {
+  width: auto;
+  padding: 0 0.6rem 0 0.35rem;
+  border-radius: 999px;
+}
+
+@media (max-width: 480px) {
+  .app-bar .wb-bar-button--icon.el-button {
+    width: 36px;
+  }
+
+  .app-bar .wb-bar-button--pill.el-button,
+  .app-bar .wb-bar-button--pill.el-button:hover,
+  .app-bar .wb-bar-button--pill.el-button:focus,
+  .app-bar .wb-bar-button--pill.el-button:active {
+    padding: 0 0.3rem;
+  }
+}

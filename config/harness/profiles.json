@@ -1,0 +1,58 @@
+{
+  "runtimeProfiles": {
+    "trial": {
+      "image": "registry.example.com/ai-workbench/node22:47e29e31",
+      "acceptance": { "framework": "cucumber-js" },
+      "install": "npm ci",
+      "build": "npm run build",
+      "test": "npm test",
+      "lint": "npm run lint",
+      "typecheck": "npm run typecheck",
+      "format": "npm run format:check",
+      "coverage": "npm run test:coverage",
+      "mutation": "npm run test:mutation"
+    },
+    "node22": {
+      "image": "registry.example.com/ai-workbench/node22:47e29e31",
+      "acceptance": { "framework": "cucumber-js" },
+      "install": "npm ci",
+      "build": "npm run build",
+      "test": "npm test",
+      "lint": "npm run lint",
+      "typecheck": "npm run typecheck",
+      "format": "npm run format:check",
+      "coverage": "npm run test:coverage",
+      "mutation": "npm run test:mutation"
+    },
+    "python": {
+      "image": "registry.example.com/ai-workbench/python3xx:47e29e31",
+      "acceptance": { "framework": "pytest-bdd" },
+      "install": "if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi && python -m pip install pytest",
+      "build": "python -m compileall -q .",
+      "test": "python -m pytest -q",
+      "lint": "python -m ruff check .",
+      "typecheck": "python -m mypy .",
+      "format": "python -m black --check .",
+      "coverage": "python -m pytest -q --cov",
+      "mutation": "python -m mutmut run"
+    },
+    "java": {
+      "image": "registry.example.com/ai-workbench/java17-25:47e29e31",
+      "install": "mvn -B -q dependency:go-offline",
+      "build": "mvn -B -q -DskipTests package",
+      "test": "mvn -B -q test",
+      "lint": "mvn -B -q checkstyle:check",
+      "typecheck": "mvn -B -q compile",
+      "format": "mvn -B -q spotless:check",
+      "coverage": "mvn -B -q test jacoco:report",
+      "mutation": "mvn -B -q org.pitest:pitest-maven:mutationCoverage"
+    }
+  },
+  "repoRuntime": {},
+  "modelTiers": {
+    "high": {
+      "claude-code": "opus",
+      "mock-cli": "mock-high"
+    }
+  }
+}

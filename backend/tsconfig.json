@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "declaration": true,
+    "resolveJsonModule": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2023",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "isolatedModules": true
+  },
+  "ts-node": {
+    // src/core/kb/eval/golden-set.ts sits beside golden-set.json; Node's default require.extensions
+    // order (.js, .json, .node before ts-node's late-registered .ts) resolves an extensionless
+    // import of "./golden-set" to the JSON array instead of the module. This scripts-only runtime
+    // setting (read by ts-node, not tsc) fixes resolution without touching the shipped eval sources.
+    "preferTsExts": true
+  }
+}

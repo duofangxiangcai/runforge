@@ -1,0 +1,103 @@
+{
+  "name": "workbench-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runforge API (NestJS)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/duofangxiangcai/runforge.git"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "lint": "eslint \"{src,test}/**/*.ts\" --fix",
+    "lint:check": "eslint \"{src,test}/**/*.ts\"",
+    "typecheck": "npm run typecheck:main && npm run typecheck:boundary",
+    "typecheck:main": "tsc --noEmit",
+    "typecheck:boundary": "tsc --noEmit -p src/core/ai-provider/tsconfig.boundary.json",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
+    "test:db": "WORKFLOW_PG_REQUIRED=1 jest",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "kb:eval": "ts-node scripts/kb-eval-run.ts",
+    "selfcheck": "sh -c 'if [ \"${SELFCHECK_REQUIRE_DB:-}\" = 1 ] && [ -z \"${DB_HOST:-}\" ]; then echo \"selfcheck: SELFCHECK_REQUIRE_DB=1 but DB_HOST is not set\" >&2; exit 1; fi; rc=0; for f in $(find src -name \"*.selfcheck.ts\" | sort); do echo \"== $f\"; ts-node --transpile-only \"$f\" || { echo \"selfcheck FAILED: $f\" >&2; rc=1; }; done; exit $rc'",
+    "lint:ff": "ts-node --transpile-only src/lint/ff02-literals.ts && ts-node --transpile-only src/lint/ff10-call-graph.ts && ts-node --transpile-only src/lint/runbook-exists.ts && ts-node --transpile-only src/lint/correlation-id.ts"
+  },
+  "//overrides": [
+    "These are CVE floors, not pins around an exact parent version: each keeps a transitive fix from being undone by a later dedupe or a parent release that pins a lower version.",
+    "The affected packages sit on API surfaces this service exposes (file uploads and outbound HTTP among them), so dropping a floor early can reintroduce known advisories.",
+    "Remove an entry only once no supported version of its parent pins a vulnerable release."
+  ],
+  "overrides": {
+    "@nestjs/platform-express": {
+      "multer": "^2.5.0"
+    },
+    "fast-uri": "^3.1.9",
+    "@istanbuljs/load-nyc-config": {
+      "js-yaml": "$js-yaml"
+    }
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.102.0",
+    "@cucumber/cucumber-expressions": "19.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@nestjs/common": "^11.2.7",
+    "@nestjs/config": "^4.0.4",
+    "@nestjs/core": "^11.2.7",
+    "@nestjs/platform-express": "^11.2.7",
+    "@nestjs/platform-ws": "^11.2.7",
+    "@nestjs/throttler": "^6.7.1",
+    "@nestjs/websockets": "^11.2.7",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.6.1",
+    "fast-xml-parser": "5.11.2",
+    "js-yaml": "^4.3.2",
+    "nestjs-pino": "^5.3.1",
+    "opencode-ai": "1.18.11",
+    "openid-client": "^6.8.5",
+    "pg": "^8.21.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rotating-file-stream": "^3.2.10",
+    "rxjs": "^7.8.1",
+    "ssh2": "^1.17.0",
+    "typescript": "^5.6.3",
+    "undici": "^6.29.1",
+    "ws": "^8.21.0",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@nestjs/cli": "^11.0.24",
+    "@nestjs/schematics": "^11.1.0",
+    "@nestjs/testing": "^11.2.7",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/multer": "^2.2.0",
+    "@types/node": "^22.10.5",
+    "@types/pg": "^8.20.0",
+    "@types/ssh2": "^1.15.5",
+    "@types/ws": "^8.18.1",
+    "@vue/compiler-sfc": "3.5.35",
+    "dependency-cruiser": "16.10.4",
+    "eslint": "^9.39.4",
+    "globals": "^15.15.0",
+    "jest": "^30.5.2",
+    "jest-junit": "^17.0.0",
+    "prettier": "^3.4.2",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "typescript-eslint": "^8.60.1"
+  }
+}

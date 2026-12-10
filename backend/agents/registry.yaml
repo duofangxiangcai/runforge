@@ -1,0 +1,509 @@
+# The committed Agent registry (AGT.md L3.1). It is in the image; AGT loads it read-only.
+#
+# - There is NO `version` key: a version is sha256(canonical fingerprint)[0..12], derived (K-117, FF-07).
+# - Ids: `agent:<name>` for in-process / reviewer agents, plain kebab for Pod agents. An id is neither a
+#   Station id nor a CLI family name (K-139).
+# - `sources` / `guide` / `prompts` are paths relative to backend/.
+# - One bad row only refuses that Agent (F-115); a bad file-level section makes the whole file unreadable.
+# - Every row a built-in WorkflowSource names is listed (V-27 at publish); advisor rows come with SAT.
+#   A row whose guide or sources do not exist is invalid by design.
+schemaVersion: 1
+
+# tier x cliFamily -> model. No default row, no Budget input (K-121). These are the names MGW routes
+# the aliases wb-author / wb-inner-review to; operators confirm them against the live routes.
+tierTable:
+  - { tier: flash, cli: opencode, model: deepseek/deepseek-v4.1-flash }
+  # Deployments without an opencode-go key can point the standard tier at a live OpenRouter reviewer model
+  # (independent of the flash author model); back to opencode-go/glm-5.1 once that key exists.
+  - { tier: standard, cli: opencode, model: xiaomi/mimo-v2.6-flash }
+  - { tier: strong, cli: opencode, model: opencode-go/deepseek-v4-pro }
+  - { tier: flash, cli: claude-code, model: glm/glm-flash }
+  - { tier: standard, cli: claude-code, model: claude-sonnet }
+  - { tier: strong, cli: claude-code, model: claude-opus }
+
+cliAllowList: [opencode, claude-code]
+
+# The only hosts a guardrail may name (D-13.3). Provider hosts and registry write endpoints are not here.
+# `backend`'s host/port here are placeholders: AGT replaces them at load with CAP's backend URL
+# (CAP_BACKEND_BASE_URL, default the namespace's wb-backend Service), the one source Pods are also given.
+# The remaining hosts are deployment-supplied: replace `gitlab.example.com` with your Git host
+# (clone/fetch only — Pods never push, G-EXT-1) and point `mirror` at a reachable package mirror.
+# Unresolvable egress hosts are rejected at Pod admission (`egress-unresolvable`).
+platformEgress:
+  - { name: backend, host: wb-backend.workbench.svc, port: 3002, note: "host/port come from CAP_BACKEND_BASE_URL" }
+  - { name: git, host: gitlab.example.com, port: 80, note: "clone and fetch (Pods never push, G-EXT-1)" }
+  - { name: mirror, host: registry.npmmirror.com, port: 443, note: read-only package mirror }
+
+# MCP servers a Pod CLI may be given; `tuning.mcp` names entries here. None declared yet.
+mcpServers: {}
+
+agents:
+  # Reference Pod agent for the toy flow (P3 acceptance); owner and guide are real files.
+  - id: toy-author
+    kind: pod
+    agentRole: Toy author
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: flash
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 900, tokens: 400000 }
+      guide: agents/guides/toy-author.md
+      prompts: [agents/prompts/toy-author.md]
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [src/, docs/]
+      user: '1000:1000'
+
+  - id: 'agent:doc-review'
+    kind: in-process
+    agentRole: Documentation review agent
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [textgen:doc-review]
+    sources:
+      - src/core/docs/review/doc-review.agent.ts
+
+  - id: 'agent:documentation'
+    kind: in-process
+    agentRole: Documentation agent
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process, claude-code]
+    failureModes: [judgment, harness]
+    purposes: [textgen:docs-agent, docs-workspace]
+    sources:
+      - src/core/docs/agent/intent-prompt.ts
+      - src/core/docs/agent/change-set-prompt.ts
+      - src/core/docs/agent/guideline-prompt.ts
+      - src/core/docs/agent/cli-code-analysis.ts
+
+  # Clarification level 1 (K-200, VEX §9.11): the deciding and the confirming judge (P3-VEX).
+  - id: 'agent:product-owner'
+    kind: in-process
+    agentRole: Clarification level 1 deciding judge
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [textgen:clarify-product-owner]
+    sources:
+      - src/core/clarification/product-owner.agent.ts
+      - src/core/clarification/judge.port.ts
+
+  - id: 'agent:ui-ux'
+    kind: in-process
+    agentRole: Clarification level 1 confirming judge
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [textgen:clarify-ui-ux]
+    sources:
+      - src/core/clarification/ui-ux.agent.ts
+      - src/core/clarification/ui-rules.generated.ts
+
+  # Pod agents of the flow packs (PKD default, PKT toolchain); guides under agents/guides.
+  - id: spec-author
+    kind: pod
+    agentRole: Spec author (default spec)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: flash
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 3600, tokens: 2000000 }
+      guide: agents/guides/spec-author.md
+      innerLoop: single-reviewer
+      subagents: false
+      innerReviewerTier: standard
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [docs/, specs/, features/, .harness/out/]
+      user: '1000:1000'
+  - id: planner
+    kind: pod
+    agentRole: Planner (default plan)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: strong
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 3600, tokens: 2000000 }
+      guide: agents/guides/planner.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [docs/, plans/, .harness/out/]
+      user: '1000:1000'
+  - id: implementer
+    kind: pod
+    agentRole: Implementer (default implement)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: strong
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 7200, tokens: 4000000 }
+      guide: agents/guides/implementer.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [src/, test/, tests/, docs/, .harness/out/]
+      user: '1000:1000'
+  - id: qa-spec-tester
+    kind: pod
+    agentRole: QA spec tester (default qa)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: standard
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 3600, tokens: 2000000 }
+      guide: agents/guides/qa-spec-tester.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [test/, tests/, e2e/, .harness/out/]
+      user: '1000:1000'
+  - id: qa-explorer
+    kind: pod
+    agentRole: QA explorer (default qa)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: standard
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 3600, tokens: 1500000 }
+      guide: agents/guides/qa-explorer.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [.harness/out/]
+      user: '1000:1000'
+  - id: qa-security
+    kind: pod
+    agentRole: QA security (default qa)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: strong
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 3600, tokens: 2000000 }
+      guide: agents/guides/qa-security.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [test/, tests/, .harness/out/]
+      user: '1000:1000'
+  - id: qa-reviewer
+    kind: pod
+    agentRole: QA advisory reviewer (default qa)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: standard
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 1800, tokens: 1000000 }
+      guide: agents/guides/qa-reviewer.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [.harness/out/]
+      user: '1000:1000'
+  - id: doc-writer
+    kind: pod
+    agentRole: Doc writer (default docs)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: standard
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 1800, tokens: 1000000 }
+      guide: agents/guides/doc-writer.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [docs/, .harness/out/]
+      user: '1000:1000'
+  - id: toolchain-triage
+    kind: pod
+    agentRole: Toolchain triage (toolchain)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: flash
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 1800, tokens: 1000000 }
+      guide: agents/guides/toolchain-triage.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [.harness/out/]
+      user: '1000:1000'
+  - id: toolchain-author
+    kind: pod
+    agentRole: Toolchain image author (toolchain)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [claude-code, opencode]
+    failureModes: [harness]
+    purposes: [attempt-agent:claude-code, attempt-agent:opencode]
+    tuning:
+      modelTier: strong
+      tools: [read, write, edit, bash]
+      mcp: []
+      budget: { durationSec: 3600, tokens: 2000000 }
+      guide: agents/guides/toolchain-author.md
+      innerLoop: none
+      subagents: false
+    guardrail:
+      egress: [backend, git, mirror]
+      push: [agent/**]
+      tools: [read, write, edit, bash]
+      writableScope: [.harness/out/]
+      user: '1000:1000'
+
+  # Panel reviewers: the lane prompt is JDG's (panel/prompt.ts, lane-verdict.ts) over the lane criteria the
+  # WorkflowSource declares; MGW routes purpose panel-review independently of the author (K-118).
+  - id: 'agent:rev-spec-fidelity'
+    kind: reviewer
+    agentRole: Spec fidelity reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-spec-testability'
+    kind: reviewer
+    agentRole: Spec testability reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-spec-consistency'
+    kind: reviewer
+    agentRole: Spec consistency reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-plan-feasibility'
+    kind: reviewer
+    agentRole: Plan feasibility reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-plan-contract'
+    kind: reviewer
+    agentRole: Plan contract reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-plan-scope'
+    kind: reviewer
+    agentRole: Plan scope reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-readiness-code'
+    kind: reviewer
+    agentRole: Merge-readiness code-blocker reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-readiness-risk'
+    kind: reviewer
+    agentRole: Merge-readiness risk reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-docs-accuracy'
+    kind: reviewer
+    agentRole: Docs accuracy reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+  - id: 'agent:rev-docs-scope'
+    kind: reviewer
+    agentRole: Docs scope reviewer
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [panel-review]
+    sources:
+      - src/visit/jdg/panel/prompt.ts
+      - src/visit/jdg/panel/lane-verdict.ts
+      - src/packs/workflows/default.yaml
+
+  # In-process agents of the default flow (review station).
+  - id: 'agent:review-digest'
+    kind: in-process
+    agentRole: Review digest (detached, fallback compiler)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [textgen:review-digest]
+    sources:
+      - agents/prompts/review-digest.md
+  - id: 'agent:review-translator'
+    kind: in-process
+    agentRole: Reviewer translation assist (draft until confirmed)
+    owner:
+      person: Malte
+      failureOwners: { business: Technical Product Owner, harness: AI Systems Engineer }
+    cli: [in-process]
+    failureModes: [judgment]
+    purposes: [translation]
+    sources:
+      - src/engine/hac/hac.module.ts

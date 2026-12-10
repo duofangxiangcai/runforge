@@ -1,0 +1,40 @@
+# Host credentials file (plaintext): never commit. Keep real values outside this repo.
+112
+# Environment files: real values live only on the hosts; the templates stay tracked.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+*.env
+!.env.example
+node_modules/
+dist*/
+logs/
+infra/run/
+infra/pg.env
+infra/harbor-robot.env
+coverage/
+*.bak
+*.bak*
+*.tsbuildinfo
+
+# Local logs and all backup files
+*.log
+
+# Private local-only dirs (skills / briefs / ledgers / tokens), must never be committed
+.claude/
+.private/
+briefs/
+env/
+.workbuddy/
+
+# Plaintext credential and token files (dotfiles only; do NOT match src *tokens.ts)
+.*-token
+.*token
+secret.env
+*.secret
+
+# Placeholder zero-byte file left in repo root
+x

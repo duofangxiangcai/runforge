@@ -1,0 +1,23 @@
+{
+  "guardrailProfiles": {
+    "restricted": {
+      "writableScope": "workspace",
+      "egress": ["@knowledge-mcp"],
+      "push": { "permitted": false, "refPatterns": [] },
+      "tools": ["read", "list", "glob", "grep", "edit", "write", "bash"]
+    },
+    "standard": {
+      "writableScope": "workspace",
+      "egress": ["@knowledge-mcp"],
+      "push": { "permitted": true, "refPatterns": ["agent/**"] },
+      "tools": ["read", "list", "glob", "grep", "edit", "write", "bash"]
+    },
+    "trusted": {
+      "writableScope": "workspace",
+      "egress": [],
+      "push": { "permitted": true, "refPatterns": ["agent/**", "release/**"] },
+      "tools": ["read", "list", "glob", "grep", "edit", "write", "bash"]
+    }
+  },
+  "repoGuardrail": {}
+}

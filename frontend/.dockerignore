@@ -1,0 +1,32 @@
+node_modules
+dist
+coverage
+# Build recipe and local caches: never needed by `npm run build`, and keeping them out stops an
+# edit to them (or a stale cache) from invalidating the `COPY . .` layer.
+Dockerfile
+.dockerignore
+*.tsbuildinfo
+.vite
+.cache
+test-results
+playwright-report
+*.log
+npm-debug.log*
+
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+.vscode
+.idea
+*.md
+.eslintcache
+# .npmrc is deliberately NOT excluded here: frontend/Dockerfile:8 COPYs it in for `npm ci` (private
+# registry token). It is removed from the build-stage layer by the `rm -f /app/.npmrc` calls in
+# frontend/Dockerfile instead — see the comment block there.
+*.pem
+*.key
+secrets/
+docker-compose*.yml

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "layers": {
+    "L1": { "owner": "unassigned" },
+    "L2": { "owner": "unassigned" },
+    "L3": { "owner": "unassigned" },
+    "machinery": { "owner": "unassigned" },
+    "L5": { "owner": "unassigned" }
+  },
+  "wikis": [{ "wiki": "workbench-demo/general-wiki", "kbOwner": "unassigned", "products": [] }]
+}

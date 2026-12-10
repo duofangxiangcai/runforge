@@ -1,0 +1,75 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "include": [
+    "files",
+    "exports",
+    "types",
+    "nsExports",
+    "nsTypes",
+    "duplicates"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": [],
+      "project": []
+    },
+    "backend": {
+      "entry": [
+        "src/main.ts!",
+        "src/runner/rnr/main.ts!",
+        "src/**/*.selfcheck.ts",
+        "src/lint/*.ts",
+        "src/runtime/mgw/seed-dev-routes.ts",
+        "src/runtime/mgw/e2e-stub-upstream.ts",
+        "scripts/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts!",
+        "scripts/**/*.ts",
+        "!src/**/*.spec.ts",
+        "!src/**/*.selfcheck.ts!",
+        "!src/lint/*.ts!",
+        "!src/runtime/mgw/seed-dev-routes.ts!",
+        "!src/runtime/mgw/e2e-stub-upstream.ts!",
+        "!src/core/testing/**",
+        "!src/**/__fixtures__/**",
+        "!src/**/*.testing.ts"
+      ],
+      "ignore": [
+        "src/core/gitlab/sensitive-paths.ts",
+        "src/core/kb/kb-source-state.store.ts",
+        "src/core/kb/kb-user-visibility.store.ts",
+        "src/core/registry/federated-connector.ts",
+        "src/gateway/mock-toolset.ts"
+      ],
+      "ignoreIssues": {
+        "src/core/kb/kb-owners.ts": [
+          "exports"
+        ],
+        "src/core/prompts/prompt-repository.ts": [
+          "exports"
+        ],
+        "src/core/registry/descriptor.ts": [
+          "exports"
+        ],
+        "src/core/textgen/opencode-text.ts": [
+          "exports"
+        ]
+      }
+    },
+    "frontend": {
+      "entry": [
+        "src/main.ts!"
+      ],
+      "project": [
+        "src/**/*.{ts,vue}!",
+        "!src/**/*.spec.ts",
+        "!src/test/**",
+        "!src/**/*.fixtures.ts",
+        "!src/**/__fixtures__/**",
+        "!src/api/testing.ts"
+      ]
+    }
+  }
+}

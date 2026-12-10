@@ -1,0 +1,923 @@
+schemaVersion: 1
+name: default
+description: Default delivery flow S0-S6 (spec, plan, implement, qa, review, release, docs).
+ticket: { kind: real }
+owner: ['accountRole:Admin']
+start:
+  by: intake
+  intake: { source: { plugin: pkd/source/intake-tickets, params: { issueTypes: { exclude: [Bug] } } }, repoFrom: ticket }   # fix-3: bugfix tickets go to `bugfix` (§5.12)
+  admit:
+    - { plugin: pkd/rule/repo-has-binding }          # K-384 counterpart: only toolchain Runs act on unbound repos
+  repoBinding: required                              # fix-4 (WFR V-74): the default, stated; the Rule above carries the
+                                                     # catalogue tag repoBinding:required, so the pairing is checked at publish
+  entry: spec
+budget: { cost: { amount: 40, currency: USD } }      # per-Run cost Budget; G6 → Hold(limit), Admin release
+config:                                               # G-17: declared, typed switches (WFR §5.1a, V-64)
+  - { key: advanceWithoutBinding, type: boolean, default: false, scope: repo, description: "S5 advances without a runtime binding instead of waiting for a human confirmation (K-370)" }
+  - { key: sensitivePathsBlockAdvance, type: boolean, default: true, description: "manual advance past S4 is refused when sensitive paths changed (F-209)" }
+dispatchHold:
+  toggle: { accountRoles: [Admin, Operator] }        # 06 #18; reason always required (HP6)
+stationRoles:
+  - { name: spec,      traits: { entry: true, ticketProjection: Specifying, capabilities: [repoSetDecision, manualMode] } }
+  - { name: plan,      traits: { ticketProjection: Planning, capabilities: [manualMode] } }
+  - { name: planLead,  traits: { capabilities: [planLead] } }
+  - { name: implementation, traits: { ticketProjection: In Progress, capabilities: [manualMode] } }
+  - { name: qa,        traits: { ticketProjection: Testing } }
+  - { name: review,    traits: { ticketProjection: In Review, capabilities: [humanReview] } }
+  - { name: releaseGate, traits: { capabilities: [release] } }
+  - { name: release,   traits: { ticketProjection: Releasing, capabilities: [release] } }
+  - { name: docs,      traits: { ticketProjection: Documenting } }
+  - { name: done,      traits: { terminal: success, ticketProjection: Done } }
+  - { name: aborted,   traits: { terminal: abort, ticketProjection: Cancelled } }
+signals:
+  - name: human-approved                              # F-211: S5 is entered on S4's human-approved signal
+    emitter: { stationRole: review }
+    description: S4 accept (= merge) concluded; outcome signal of the review station.
+  - name: level-passed                                # K-365: Repeat exit signal of one ladder level
+    emitter: { stationRole: release }
+    description: one release level observed deployed and verified.
+  - name: ci-code-red                                 # K-360, F-133: only CiCause code sends back
+    emitter: { stationRole: review }
+    payload: { pipelineId: string, sha: string }
+  - name: ci-attention                                # K-166, F-134: infra / target-red / unclear notification fact
+    emitter: global
+    payload: { pipelineId: string, cause: string }
+    unmatched: record                                 # G-07: a fact, never a noTransition Hold
+  - name: ci-attributed                               # K-168: a CiCause exists for the MR head (any value)
+    emitter: { stationRole: review }
+    payload: { pipelineId: string, cause: string }
+    unmatched: record                                 # G-07
+multiRepo:                                            # honoured only with WORKFLOW_MULTI_REPO (K-280)
+  createdBy: create-plan                              # K-282, F-163 (Effect on station plan, onFail escalate)
+  repoSetBy: write-repo-set                           # K-281, F-152 (Effect on station spec)
+  memberWorkflow: self
+  memberEntry: implement                              # fix-1 P-10, K-284: members start at S2 (spec/plan accepted by the lead)
+  mergedAt: release-gate                              # fix-1 P-10: a member counts as merged once it entered release-gate (after S4 merge)
+  relay: providerFirst                                # K-357: providers first in Plan order
+  onMemberHold: leadWaits
+  actions:
+    confirmOrder:   { accountRoles: [Operator, Admin] }
+    dropGroup:      { accountRoles: [Operator, Admin] }
+    closePartial:   { accountRoles: [Operator, Admin] }
+    retryMember:    { accountRoles: [Operator, Admin] }
+    reselectRepoSet: { accountRoles: [Operator, Admin], target: spec }
+counters:                                             # workflow-wide overrides of 00 §11 (only what differs)
+  - { event: input-read, per: visit, window: consecutive, limit: 3 }
+effects:
+  - name: clarification-comment                       # fix-1 P-13, fix-2 P9, V-66: level-4 ticket comment for EVERY dispatching station
+    effector: { plugin: pkd/effector/ticket-comment, params: { template: clarification } }
+    when: { onHold: question }                        # G-08: one row per Hold (idempotency hash = Hold id, K-317)
+    onFail: ignore
+  - name: notify-ci-attention                         # K-166, F-134, C10: ops for infra/target-red, also owner for unclear
+    effector: { plugin: pkd/effector/notify, params: { template: ci-attention, audienceByCause: { infra: [ops], target-red: [ops], unclear: [stationOwner, ops] } } }
+    when: { onFact: ci-attention }
+    onFail: ignore                                    # E7
+stations:
+  - id: spec
+    role: spec
+    owner: ['accountRole:Developer']
+    runtimeProfile: repo
+    guardrail: author-default
+    clarification: { mode: levels, search: kb }               # K-200 level 1: the judge searches the KB through Input kb (V-75)
+    inputs:
+      - { name: ticket, source: { plugin: pkd/source/ticket }, required: true }
+      - { name: amendments, source: { plugin: pkd/source/ticket-amendments } }          # K-053, F-144
+      - { name: answers, source: { plugin: pkd/source/clarification-answers } }         # F-154 (level 4 answers)
+      - { name: kb, source: { plugin: pkd/source/kb }, mode: onDemand }                 # F-144
+      - { name: repo-candidates, source: { plugin: pkd/source/repo-candidates } }       # K-281, F-152
+      - { name: reentry, source: { plugin: pkd/source/reentry } }                       # F-144, K-315
+      - { name: previous, source: { plugin: pkd/source/previous-deliverable, params: { type: pkd.spec-bundle@1 } }, mountAt: worktree }   # F-144: edit originals
+      - { name: accepted-set, source: { plugin: core/source/ledger, params: { name: accepted-specs } } }   # version invariant input
+      - { name: last-failure, source: { plugin: core/source/last-failure } }            # K-313: human guidance in full
+      - { name: journal, source: { plugin: core/source/journal } }
+      - { name: prior-research, source: { plugin: core/source/prior-research } }
+    phases:
+      - name: author
+        rank: 1
+        worker: { agent: spec-author, fanout: single }      # F-143: single author with inner review loop (inner-revision, RNR)
+        mode: stopAtFirstRed                                 # K-314: a check red does not start the Panel
+        onAbsent: { default: red }
+        gates:
+          - id: version-invariant                            # F-145; overridable by accept+override (X-016)
+            kind: check
+            check: { plugin: { plugin: pkd/check/spec-version-invariant }, runsIn: backend }
+          - id: structure
+            kind: check
+            check: { plugin: { plugin: pkd/check/spec-structure }, runsIn: backend }
+          - id: use-case-budget                              # K-314, C12: over budget → escalate, no Panel
+            kind: check
+            check: { plugin: { plugin: pkd/check/use-case-budget, params: { maxCases: 40 } }, runsIn: backend }
+          - id: re-ask-search                                # K-316, F-155: facts + observable event, never red
+            kind: check
+            force: advisory
+            check: { plugin: { plugin: pkd/check/re-ask-search }, runsIn: backend }
+          - id: collateral                                   # K-315, F-151: which specs changed collaterally (facts)
+            kind: check
+            force: advisory
+            check: { plugin: { plugin: pkd/check/spec-collateral }, runsIn: backend }
+          - id: spec-review                                  # F-146: per-lane inputs, author rejections
+            kind: panel
+            panel:
+              lanes:
+                - { id: fidelity,    agent: 'agent:rev-spec-fidelity',    material: [ticket, amendments, spec] }
+                - { id: testability, agent: 'agent:rev-spec-testability', material: [spec] }
+                - { id: consistency, agent: 'agent:rev-spec-consistency', material: [spec, accepted] }
+              select: { core: [fidelity, testability, consistency] }
+              material:
+                - { name: ticket, source: { plugin: pkd/source/ticket }, visibleTo: { lanes: [fidelity] } }
+                - { name: amendments, source: { plugin: pkd/source/ticket-amendments }, visibleTo: { lanes: [fidelity] } }
+                - { name: spec, source: { plugin: pkd/source/artifact, params: { station: self, type: pkd.spec-bundle@1 } } }
+                - { name: accepted, source: { plugin: core/source/ledger, params: { name: accepted-specs } }, visibleTo: { lanes: [consistency] } }
+              acceptRejections: true
+              laneBudget: { duration: PT10M }
+          - id: spec-gate                                    # F-147, F-149, K-312
+            kind: human
+            human:
+              evidence: inApp
+              signers: ['accountRole:Developer']
+              override: true                                 # accept with open reds incl. version invariant (X-016)
+              boundTo: { station: self, type: pkd.spec-bundle@1 }   # bound to the spec hash
+              actions:
+                accept:   { record: { findingRulings: true, chosenArtifacts: true } }   # per-Finding rulings, adopted specs
+                sendback: { record: { findingRulings: true } }                         # to self: guidance → last-failure (K-313)
+                rejudge:  {}                                                           # review infra broke: rerun chain
+                comment:  {}
+              deadline: { after: P1D, onExpire: remind }     # owner first, never releases (H3)
+          - id: repo-set-gate                                # K-281, F-152: second HumanGate
+            kind: human
+            when: { plugin: pkd/rule/repo-set-needed }       # multi-repo with candidates; none → single repo
+            human:
+              evidence: inApp
+              signers: ['accountRole:Developer']
+              boundTo: { station: self, type: pkd.spec-bundle@1 }
+              actions:
+                accept: { record: { chosenArtifacts: true }, act: [write-repo-set] }   # K-281 (fix-1 P-11): chosen repositories written in the accept's move
+                                                     # chained after spec-gate: asked once spec-gate is accepted (fix-1 R11 / fix-2 R12)
+                sendback: {}
+              deadline: { after: P1D, onExpire: remind }
+    outputs:
+      - { type: pkd.spec-bundle@1, compiler: { plugin: pkd/compiler/spec-bundle } }   # F-143 typed Artifacts
+    locator: { plugin: pkd/locator/by-fault }
+    routing:
+      - { fault: spec, target: self, charge: true, counter: agent-failure }
+      - { fault: plan, target: self, charge: true, counter: agent-failure }
+      - { fault: implementation, target: self, charge: true, counter: agent-failure }
+      - { fault: tests, target: self, charge: true, counter: agent-failure }
+      - { fault: readiness, target: self, charge: true, counter: agent-failure }
+      - { fault: docs, target: self, charge: true, counter: agent-failure }
+    counters:
+      - { event: agent-failure, per: unit, window: consecutive, resetOn: [accepted, humanDecision], skip: [infra], limit: 3 }   # K-312, K-322
+      - { event: clarification, per: unit, window: all, resetOn: [humanAnswer], dedupe: questionFingerprint, limit: 2, also: [{ per: run, limit: 6 }] }   # F-154
+    effects:
+      - name: write-accepted-set                             # K-318, F-153
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: accepted-specs } }
+        from: { station: self, type: pkd.spec-bundle@1 }
+        onFail: retry
+      - name: write-repo-set                                 # K-281: Run and Plan repository set
+        effector: { plugin: pkd/effector/repo-set }          # reads params.actionRecord.chosenArtifacts (fix-1 P-11)
+        when: onAct                                          # only as repo-set-gate's accept act (internal, in the move)
+        rule: { plugin: pkd/rule/repo-set-decided }
+        onFail: retry
+    ledgers:
+      - name: accepted-specs
+        key: [repo, ticket]
+        read: { plugin: core/source/ledger, params: { name: accepted-specs } }
+        write: { plugin: pkd/effector/ledger-write, params: { ledger: accepted-specs } }
+        writers: []
+        edit: { evidence: inApp, signers: ['accountRole:Admin'], actions: { comment: {} } }
+  - id: plan
+    role: plan
+    owner: ['accountRole:Developer']
+    runtimeProfile: repo
+    guardrail: author-default
+    clarification: { mode: levels, search: kb }               # K-200 level 1: the judge searches the KB through Input kb (V-75)
+    escalationTargets: { level3: spec }                      # G-13, K-200: level 2 would be this station (undeliverable)
+    inputs:
+      - { name: spec, source: { plugin: pkd/source/artifact, params: { station: spec, type: pkd.spec-bundle@1 } }, required: true }
+      - { name: journal, source: { plugin: core/source/journal } }
+      - { name: grading, source: { plugin: pkd/source/impact-grading } }                 # F-157
+      - name: completed-units                                                            # K-321, F-158
+        source: { plugin: core/source/ledger, params: { station: implement, name: completed-units } }
+                                                                                         # fix-1 P-15: not required (absent before any S2 acceptance)
+      - { name: previous, source: { plugin: pkd/source/previous-deliverable, params: { type: pkd.plan-bundle@1 } }, mountAt: worktree }   # revise latest accepted plan
+      - { name: open-facts, source: { plugin: pkd/source/open-facts } }                  # K-325
+      - { name: reentry, source: { plugin: pkd/source/reentry } }                       # K-315: collateral report from S0 (fix-3)
+      - { name: repo-set, source: { plugin: pkd/source/repo-set } }                      # K-325 multi-repo inputs
+      - { name: last-failure, source: { plugin: core/source/last-failure } }
+      - { name: kb, source: { plugin: pkd/source/kb }, mode: onDemand }
+    phases:
+      - name: plan
+        rank: 1
+        worker: { agent: planner, fanout: single }                                       # F-156
+        mode: stopAtFirstRed
+        onAbsent: { default: red }
+        gates:
+          - id: plan-bundle                                  # K-319, K-320, F-159, F-160: one round, one Verdict
+            kind: check
+            check: { plugin: { plugin: pkd/check/plan-bundle }, runsIn: backend }
+          - id: plan-review
+            kind: panel                                      # Lanes grow-only in the chain (JDG); rejections allowed
+            panel:
+              lanes:
+                - { id: feasibility, agent: 'agent:rev-plan-feasibility', material: [plan, spec] }
+                - { id: contract,    agent: 'agent:rev-plan-contract',    material: [plan] }
+                - { id: scope,       agent: 'agent:rev-plan-scope',       material: [plan, spec] }
+              select: { core: [feasibility, contract, scope] }
+              material:
+                - { name: plan, source: { plugin: pkd/source/artifact, params: { station: self, type: pkd.plan-bundle@1 } } }
+                - { name: spec, source: { plugin: pkd/source/artifact, params: { station: spec, type: pkd.spec-bundle@1 } } }
+              acceptRejections: true
+              laneBudget: { duration: PT10M }
+          - id: plan-gate                                    # K-323, F-161, F-162: reached only by escalation (X-018)
+            kind: human
+            when: { plugin: pkd/rule/escalated-here }
+            human:
+              evidence: inApp
+              signers: ['accountRole:Developer']
+              boundTo: { station: self, type: pkd.plan-bundle@1 }
+              actions:
+                accept:                                      # straight into the next station; Effects run as usual
+                  admit:
+                    - { plugin: pkd/rule/only-reviewer-failure }
+                    - { not: { plugin: pkd/rule/is-plan-lead } }
+                  record: { findingRulings: true }
+                resume: {}
+                sendback: {}
+                rejudge: {}
+              deadline: { after: P1D, onExpire: remind }
+    outputs:
+      - { type: pkd.plan-bundle@1, compiler: { plugin: pkd/compiler/plan-bundle } }      # plan, contract, Unit list (K-325)
+      - { type: pkd.contract@1 }
+      - { type: pkd.unit-list@1 }
+    locator: { plugin: pkd/locator/by-fault }
+    routing:
+      - { fault: spec, target: spec, reopen: { artifacts: [pkd.spec-bundle@1] }, charge: false }
+      - { fault: plan, target: self, charge: true, counter: agent-failure }
+      - { fault: implementation, target: self, charge: true, counter: agent-failure }
+      - { fault: tests, target: self, charge: true, counter: agent-failure }
+      - { fault: readiness, target: self, charge: true, counter: agent-failure }
+      - { fault: docs, target: self, charge: true, counter: agent-failure }
+    counters:
+      - { event: agent-failure, per: unit, window: consecutive, resetOn: [accepted, humanDecision], skip: [infra], limit: 3 }   # F-161, K-322
+    effects:
+      - name: create-plan                                    # K-282, F-163; also after a human accept (X-012)
+        effector: { plugin: pkd/effector/create-plan }
+        rule: { plugin: pkd/rule/plan-has-groups }
+        from: { station: self, type: pkd.unit-list@1 }
+        onFail: escalate
+      - name: register-clarifications                        # K-324, F-164: never passes silently
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: open-facts } }
+        onFail: escalate
+    ledgers:
+      - name: open-facts
+        key: [repo, ticket, fact]
+        read: { plugin: core/source/ledger, params: { name: open-facts } }
+        write: { plugin: pkd/effector/ledger-write, params: { ledger: open-facts } }
+        writers: []
+        edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { comment: {} } }
+      - name: impact-grading                                 # K-352: grading written back to S1
+        key: [repo, ticket]
+        read: { plugin: core/source/ledger, params: { name: impact-grading } }
+        write: { plugin: pkd/effector/ledger-write, params: { ledger: impact-grading } }
+        writers: [qa, review]
+        edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { comment: {} } }
+
+  - id: plan-lead                                            # multi-repo lead: no work, umbrella-follows (K-284)
+    role: planLead
+    owner: ['accountRole:Operator']
+    phases:
+      - { name: follow, rank: 1, gates: [] }                 # no gate, no Worker: resolved visits false, no Visit (G-19);
+                                                             # plan-member-moved is unmatched: record (G-18)
+  - id: implement
+    role: implementation
+    owner: ['accountRole:Developer']
+    runtimeProfile: repo
+    guardrail: author-default
+    clarification: { mode: levels, search: kb }               # K-200 level 1: the judge searches the KB through Input kb (V-75)
+    escalationTargets: { level2: plan, level3: spec }        # G-13, F-177: escalation levels 2 / 3
+    inputs:                                                  # K-333, F-167: no ticket
+      - { name: plan, source: { plugin: pkd/source/artifact, params: { station: plan, type: pkd.plan-bundle@1 } }, required: true }
+      - { name: contract, source: { plugin: pkd/source/artifact, params: { station: plan, type: pkd.contract@1 } }, required: true }
+      - { name: brief, source: { plugin: pkd/source/unit-brief }, unit: true, required: true }
+      - { name: last-failure, source: { plugin: core/source/last-failure } }            # last failure + review feedback
+      - { name: answers, source: { plugin: core/source/journal } }                      # clarification answers
+      - { name: prior-research, source: { plugin: core/source/prior-research } }        # notApplicable on first visit
+      - { name: peers, source: { plugin: core/source/peer-repo } }                      # read-only peer clones
+      - { name: diff, source: { plugin: pkd/source/diff } }
+      - { name: path-policy, source: { plugin: pkd/source/path-policy } }
+      - { name: repo-set, source: { plugin: pkd/source/repo-set } }                     # F-178 write scope
+      - { name: kb, source: { plugin: pkd/source/kb }, mode: onDemand }
+      - { name: reentry, source: { plugin: pkd/source/reentry } }                       # K-315: collateral report from S0 (fix-3)
+      - { name: late-readiness, source: { plugin: core/source/late-verdicts, params: { station: qa, gate: merge-readiness } } }   # G-14, K-347: late S3 results on re-entry
+    phases:
+      # K-327, F-165: the worker-less baseline is the baseline side of the workspace gates below (G-03, JDG §9.3):
+      # commands on the target tree, no Agent, Verdict cached under its own verdictKey and reused as a fact.
+      # `check.baseline` defaults to true for runsIn: workspace (fix-2 P7, K-141); only red-first opts out.
+      - name: implement
+        rank: 1
+        safePoint: true                                      # interrupt at layer boundaries (06 #16)
+        worker:
+          agent: implementer                                 # AGT record: subagents false (K-334)
+          fanout: units                                      # F-166
+          installBeforeAgent: true                           # size heavy; light Agents are told not to install
+          units:
+            from: { station: plan, type: pkd.unit-list@1 }
+            order: dag
+            carryOver: { slice: { station: plan, type: pkd.contract@1 } }    # UnitCarryOver (VEX, F-174)
+            join:
+              integrate: merge
+              mode: collectAll
+              gates:
+                - id: integration                            # K-146, C9 via core/check:integration-undecided
+                  kind: check
+                  check: { plugin: { plugin: pkd/check/integration }, runsIn: workspace, command: test }
+        mode: collectAll                                     # K-328, F-168: every retry sees every problem
+        onAbsent: { default: red }
+        gates:
+          - { id: install,           kind: check, check: { plugin: { plugin: pkd/check/install-deps, params: { side: change } }, runsIn: workspace, command: install } }   # K-335
+          - { id: lint,              kind: check, check: { plugin: { plugin: pkd/check/lint }, runsIn: workspace, command: lint } }        # G-03
+          - { id: types,             kind: check, check: { plugin: { plugin: pkd/check/typecheck }, runsIn: workspace, command: typecheck } }
+          - { id: format,            kind: check, check: { plugin: { plugin: pkd/check/format }, runsIn: workspace, command: format } }
+          - { id: tests,             kind: check, check: { plugin: { plugin: pkd/check/unit-tests }, runsIn: workspace, command: test } }
+          - { id: ci-lint,           kind: check, check: { plugin: { plugin: pkd/check/ci-lint }, runsIn: workspace, command: ci-lint } }
+          - { id: ci-file-content,   kind: check, check: { plugin: { plugin: pkd/check/ci-file-content }, runsIn: backend } }   # K-128, F-128
+          - { id: test-hygiene,      kind: check, check: { plugin: { plugin: pkd/check/test-hygiene }, runsIn: backend } }
+          - { id: edge-cases,        kind: check, check: { plugin: { plugin: pkd/check/edge-case-coverage }, runsIn: backend } }
+          - { id: i18n-keys,         kind: check, check: { plugin: { plugin: pkd/check/i18n-keys }, runsIn: backend } }
+          - { id: commit-convention, kind: check, check: { plugin: { plugin: pkd/check/commit-convention }, runsIn: backend } }
+          - { id: red-first,         kind: check, check: { plugin: { plugin: pkd/check/red-first }, runsIn: workspace, command: test-changed, baseline: false } }   # new tests cannot exist on the target
+          - { id: self-check,        kind: check, check: { plugin: { plugin: pkd/check/self-check }, runsIn: backend } }
+          - { id: contract-coverage, kind: check, check: { plugin: { plugin: pkd/check/contract-coverage }, runsIn: backend } }
+          - { id: write-scope,       kind: check, check: { plugin: { plugin: pkd/check/plan-write-scope }, runsIn: backend } }   # F-178
+          - { id: progress,          kind: check, check: { plugin: { plugin: pkd/check/progress }, runsIn: backend } }          # K-329, F-169
+    outputs:
+      - { type: pkd.mr@1, compiler: { plugin: pkd/compiler/mr-head } }                   # S4 boundTo
+    composer: { plugin: pkd/composer/implementation }                                    # F-176
+    locator: { plugin: pkd/locator/by-fault }                                            # F-177
+    routing:
+      - { fault: spec, target: spec, reopen: { artifacts: [pkd.spec-bundle@1] }, charge: false }
+      - { fault: plan, target: plan, reopen: { artifacts: [pkd.plan-bundle@1] }, charge: false }
+      - { fault: implementation, target: self, charge: true, counter: agent-failure }
+      - { fault: tests, target: self, charge: true, counter: agent-failure }
+      - { fault: readiness, target: self, charge: true, counter: agent-failure }
+      - { fault: docs, target: self, charge: true, counter: agent-failure }
+    counters:
+      - { event: agent-failure, per: unit, window: consecutive, resetOn: [accepted, humanDecision], skip: [infra], limit: 3 }   # F-170
+      - { event: escalation, per: unit, window: all, free: 1, limit: 2 }                 # F-172
+    interrupt:                                                                            # 06 #16: Hold(interrupt), resumes with the new version
+      watch:
+        - { artifact: { station: spec, type: pkd.spec-bundle@1 }, source: { plugin: pkd/source/upstream-version, params: { station: spec, type: pkd.spec-bundle@1 } } }
+        - { artifact: { station: plan, type: pkd.plan-bundle@1 }, source: { plugin: pkd/source/upstream-version, params: { station: plan, type: pkd.plan-bundle@1 } } }
+      safePoints: [layerBoundary]
+      upstreamDone: { plugin: pkd/rule/upstream-done }
+      request: { owners: upstream, accountRoles: [Admin] }   # developer ruling 2026-11-19 (s2 step 12): the spec / plan owner or Admin publishes a new version (HAC interrupt.reviseUpstream)
+    effects:
+      - name: publish-mr                                     # K-332, F-175: one MR per Run and target branch
+        effector: { plugin: pkd/effector/publish-mr }
+        from: { station: self, type: pkd.mr@1 }
+        onFail: escalate
+      - name: record-completed-units                         # F-158: read by S1 on re-entry
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: completed-units } }
+        from: { station: plan, type: pkd.unit-list@1 }
+        onFail: retry
+    # Unit branches (red or green) are Deliverable persistence, not an Effect (X-003): the runner uploads a git bundle,
+    # VEX's collector hands it to EXT.GitHostPort.pushUnitBranch (bot identity, agent/** refs). The Pod only clones and
+    # fetches; nothing here assumes a Pod-side push.
+    ledgers:
+      - name: completed-units
+        key: [repo, ticket, unit]
+        read: { plugin: core/source/ledger, params: { name: completed-units } }
+        write: { plugin: pkd/effector/ledger-write, params: { ledger: completed-units } }
+        writers: []
+        edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { comment: {} } }
+  - id: qa
+    role: qa
+    owner: ['accountRole:Developer']
+    runtimeProfile: repo
+    guardrail: author-default
+    escalationTargets: { level2: plan, level3: spec }        # G-13
+    inputs:                                                  # K-333: no ticket
+      - { name: mr, source: { plugin: pkd/source/mr-state }, required: true }   # the change under test (AttemptSpec.change: project, sourceBranch, headSha); first, so later `ref: change` reads use its head
+      - { name: diff, source: { plugin: pkd/source/diff }, required: true }
+      - { name: spec, source: { plugin: pkd/source/artifact, params: { station: spec, type: pkd.spec-bundle@1 } }, required: true }
+      - { name: contract, source: { plugin: pkd/source/artifact, params: { station: plan, type: pkd.contract@1 } } }
+      - { name: path-policy, source: { plugin: pkd/source/path-policy }, required: true }
+      - { name: peers, source: { plugin: core/source/peer-repo, params: { contract: { station: plan, type: pkd.contract@1 } } } }   # K-350 provider contract copy
+      - { name: quarantine, source: { plugin: core/source/ledger, params: { name: quarantine } } }        # K-214
+      - { name: false-positives, source: { plugin: core/source/ledger, params: { name: false-positive } } }
+      - { name: flakes, source: { plugin: core/source/ledger, params: { name: flake } } }
+      - { name: last-failure, source: { plugin: core/source/last-failure } }
+      - { name: reentry, source: { plugin: pkd/source/reentry } }                       # K-315: collateral report from S0 (fix-3)
+      - { name: ci, source: { plugin: pkd/source/ci-cause, params: { of: mrHead, requireConclusive: true } }, required: true }   # K-339; non-conclusive → Hold(awaiting)
+    derivers:
+      - { deriver: { plugin: pkd/deriver/ci-cause }, facts: [ci], emits: [ci-attention] }   # K-166 notification fact
+    phases:
+      - name: ci-first                                       # K-339, F-184: CiCause first, no Workspace
+        rank: 0
+        onAbsent: { default: red }                           # C10/C11 wait comes from the Source reason (not onAbsent hold: I-1)
+        gates:
+          - id: ci-verdict
+            kind: check
+            check: { plugin: { plugin: pkd/check/ci-verdict }, runsIn: backend }
+      - name: integration                                    # phase 0 (F-183): reuse S2 verdicts on the same tree
+        rank: 1
+        mode: collectAll
+        onAbsent: { default: red, byReason: { not-implemented: notRun, undecided: notRun } }   # K-144, K-142
+        gates:
+          - { id: integration, kind: check, verdictScope: tree, check: { plugin: { plugin: pkd/check/integration }, runsIn: workspace, command: test, rerunRedsOnce: true } }   # G-04, F-183
+          - { id: acceptance, kind: check, verdictScope: tree, check: { plugin: { plugin: pkd/check/acceptance-scenarios }, runsIn: workspace, command: e2e, rerunRedsOnce: true } }
+      - name: spec-tests                                     # phase 1 (K-340, F-185): Workspace cut at mergeBase
+        rank: 2
+        worker:
+          agent: qa-spec-tester
+          fanout: single
+          carryOver: true                                    # fix-2 P8, Q-002: unchanged tree → carried, no new Attempt
+          inputs:
+            - { name: base-tree, source: { plugin: pkd/source/repo-tree }, ref: mergeBase, mountAt: worktree }
+        mode: stopAtFirstRed
+        onAbsent: { default: red, byReason: { not-implemented: notRun, undecided: notRun } }
+        gates:
+          - { id: protected-paths, kind: check, check: { plugin: { plugin: pkd/check/protected-paths }, runsIn: backend } }   # K-343
+          - { id: test-write-path, kind: check, check: { plugin: { plugin: pkd/check/test-write-path }, runsIn: backend } }   # K-343
+          - { id: ci-file-content, kind: check, check: { plugin: { plugin: pkd/check/ci-file-content }, runsIn: backend } }   # K-128
+          - { id: red-on-merge-base, kind: check, check: { plugin: { plugin: pkd/check/red-on-merge-base }, runsIn: workspace, command: test-new-on-base, baseline: false } }   # K-341
+          - { id: red-without-fix, kind: check, check: { plugin: { plugin: pkd/check/red-without-fix }, runsIn: workspace, command: test-new, baseline: false } }   # K-142, K-342
+          - { id: expected-values, kind: check, force: advisory, check: { plugin: { plugin: pkd/check/expected-derivable }, runsIn: backend } }   # K-351 question Findings
+      - name: diff                                           # phase 2: two trees
+        rank: 3
+        gates:
+          - { id: diff-disposition, kind: check, check: { plugin: { plugin: pkd/check/diff-disposition }, runsIn: backend } }
+          - { id: impact-surface, kind: check, force: advisory, check: { plugin: { plugin: pkd/check/impact-surface }, runsIn: backend } }   # K-349 (facts)
+          - { id: contract-copy, kind: check, when: { plugin: pkd/rule/is-plan-member }, check: { plugin: { plugin: pkd/check/contract-copy-match }, runsIn: backend } }   # K-350
+      - name: exploration                                    # phase 3: Agent, only when UI touched (F-182)
+        rank: 4
+        when: { plugin: pkd/rule/ui-touched }
+        worker: { agent: qa-explorer, fanout: single, carryOver: true }
+        onAbsent: { default: red, byReason: { not-implemented: notRun } }   # browser gave no result (K-144)
+        gates:
+          - { id: exploration-findings, kind: check, check: { plugin: { plugin: pkd/check/exploration-findings }, runsIn: backend } }
+      - name: security                                       # phase 6: Agent, only on sensitive paths
+        rank: 5
+        when: { plugin: pkd/rule/sensitive-paths-touched }
+        worker: { agent: qa-security, fanout: single, carryOver: true }
+        onAbsent: { default: red, byReason: { not-implemented: notRun } }
+        gates:
+          - { id: security-triggered, kind: check, check: { plugin: { plugin: pkd/check/security-triggered }, runsIn: workspace, command: security-repro, baseline: false } }   # K-345
+      - name: readiness                                      # merge-readiness Panel (K-347, K-173)
+        rank: 6
+        onAbsent: { default: red, byReason: { no-verdict: notRun, not-implemented: notRun } }
+        gates:
+          - id: merge-readiness
+            kind: panel
+            onAbsent: { default: red, byReason: { no-verdict: notRun } }     # P4: never a pass, recorded
+            panel:
+              lanes:
+                - { id: code-blockers, agent: 'agent:rev-readiness-code', material: [diff, spec] }
+                - { id: risk,          agent: 'agent:rev-readiness-risk', material: [diff] }
+              select: { core: [code-blockers, risk] }
+              material:
+                - { name: diff, source: { plugin: pkd/source/diff } }
+                - { name: spec, source: { plugin: pkd/source/artifact, params: { station: spec, type: pkd.spec-bundle@1 } } }
+              acceptRejections: false
+              laneBudget: { duration: PT10M }
+              lateVerdicts: keep                             # G-14, K-347: late results feed S2 re-entry (input late-readiness)
+      - name: visual                                         # phase 4: advisory, after the last gating phase (K-337)
+        rank: 7
+        force: advisory
+        estimateS: 600                                       # K-156: cut first when the duration Budget runs short
+        onAbsent: { default: notRun }
+        gates:
+          - { id: visual-diff, kind: check, force: advisory, check: { plugin: { plugin: pkd/check/visual-diff }, runsIn: workspace, command: visual, baseline: false } }
+      - name: review-pass                                    # the advisory review pass (K-338)
+        rank: 8
+        force: advisory
+        estimateS: 900                                       # K-156
+        worker: { agent: qa-reviewer, fanout: single }
+        onAbsent: { default: notRun }
+        gates:
+          - { id: review-pass, kind: check, force: advisory, check: { plugin: { plugin: pkd/check/review-pass }, runsIn: backend } }
+    outputs:
+      - { type: pkd.accepted-tests@1, compiler: { plugin: pkd/compiler/accepted-tests } }   # per-item refusals (K-341)
+      - { type: pkd.visual-baseline@1, compiler: { plugin: pkd/compiler/visual-baseline } } # K-346 (fix-1 P-4): screens of the visual phase; empty when it did not run
+    composer: { plugin: pkd/composer/qa }                    # K-214, F-191: demotion from Ledger facts
+    locator: { plugin: pkd/locator/by-fault }                # K-348: product code → S2, own layer → self
+    routing:
+      - { fault: implementation, target: implement, reopen: { units: faulted }, charge: true, counter: downstream-sendback }   # F-173
+      - { fault: readiness, target: implement, reopen: { units: faulted }, charge: true, counter: readiness-sendback }        # F-194
+      - { fault: spec, target: spec, reopen: { artifacts: [pkd.spec-bundle@1] }, charge: false }
+      - { fault: plan, target: plan, reopen: { artifacts: [pkd.plan-bundle@1] }, charge: false }
+      - { fault: tests, target: self, charge: true, counter: agent-failure }
+      - { fault: docs, target: self, charge: true, counter: agent-failure }
+    counters:
+      - { event: downstream-sendback, per: chain, chain: [qa, review], window: all, limit: 2 }   # X-001, F-173
+      - { event: readiness-sendback, per: artifact, window: all, limit: 1 }   # K-347: Limit 1 = one send-back per change (fix-1 P-3, V-33)
+      - { event: agent-failure, per: unit, window: consecutive, resetOn: [accepted, humanDecision], skip: [infra], limit: 3 }
+    effects:
+      - name: commit-accepted-tests                          # K-344, F-189: tests are evidence, committed mid-phase
+        effector: { plugin: pkd/effector/commit-tests }
+        when: { onPhase: spec-tests }
+        from: { station: self, type: pkd.accepted-tests@1 }
+        onFail: escalate
+      - name: freeze-scripts                                 # K-344
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: script-library } }
+        when: { onPhase: spec-tests }
+        onFail: retry
+      - name: record-flakes                                  # F-183: writes the Verdicts' `flake` facts (rerunRedsOnce, G-04)
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: flake } }
+        when: { onPhase: integration }
+        onFail: retry
+      - name: record-impact                                  # K-349: computed here, read by S4
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: impact-grading, station: plan } }
+        onFail: retry
+      - name: record-quality                                 # F-192 quality record
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: quality-record } }
+        onFail: retry
+      - name: update-quarantine                              # K-214, F-191 (fix-3): the only writer of the quarantine Ledger
+        effector: { plugin: pkd/effector/quarantine-update, params: { falsePositiveRate: 0.3, flakeRate: 0.2, minSamples: 10 } }
+        onFail: retry                                        # internal, in the conclude tx
+    ledgers:                                                 # F-192; human clear / reopen / promote offered per Ledger in edit.actions (K-238, V-69, fix-1 P-12)
+      - { name: flake,          key: [repo, test], read: { plugin: core/source/ledger, params: { name: flake } },          write: { plugin: pkd/effector/ledger-write, params: { ledger: flake } },          writers: [],       edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { clear: {}, reopen: {}, promote: {}, comment: {} } } }
+      - { name: quarantine,     key: [repo, source], read: { plugin: core/source/ledger, params: { name: quarantine } },   write: { plugin: pkd/effector/ledger-write, params: { ledger: quarantine } },     writers: [],       edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { clear: {}, reopen: {}, promote: {}, comment: {} } } }
+      - { name: false-positive, key: [repo, source, finding], read: { plugin: core/source/ledger, params: { name: false-positive } }, write: { plugin: pkd/effector/ledger-write, params: { ledger: false-positive } }, writers: [review], edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { clear: {}, reopen: {}, promote: {}, comment: {} } } }   # K-346, K-361
+      - { name: script-library, key: [repo, script], read: { plugin: core/source/ledger, params: { name: script-library } }, write: { plugin: pkd/effector/ledger-write, params: { ledger: script-library } }, writers: [], edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { clear: {}, reopen: {}, promote: {}, comment: {} } } }
+      - { name: visual-baseline, key: [repo, screen], read: { plugin: core/source/ledger, params: { name: visual-baseline } }, write: { plugin: pkd/effector/ledger-write, params: { ledger: visual-baseline } }, writers: [review], edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { clear: {}, reopen: {}, promote: {}, comment: {} } } }
+      - { name: quality-record, key: [repo, mergeSha], read: { plugin: core/source/ledger, params: { name: quality-record } }, write: { plugin: pkd/effector/ledger-write, params: { ledger: quality-record } }, writers: [], edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { comment: {} } } }
+  - id: review
+    role: review
+    owner: ['accountRole:Operator']
+    budget: { readingTime: PT30M }                           # K-359: reading Budget, hint only
+    outcomeSignals: { accepted: human-approved }             # fix-1 P-1, K-364, V-68: ENG emits it when the accept (= merge) concluded
+    inputs:
+      - { name: mr, source: { plugin: pkd/source/mr-state }, required: true }
+      - { name: ci, source: { plugin: pkd/source/ci-cause, params: { of: mrHead, requireConclusive: true } }, required: true, phase: review }   # K-167, K-168, K-360 (fix-3): CI pending → Hold(awaiting) before the gate opens; the digest phase is not held
+      - { name: view, source: { plugin: pkd/source/review-view, params: { splitHintAbove: 20 } } }   # K-359, F-205
+      - { name: grading, source: { plugin: pkd/source/impact-grading } }                 # K-352 information only
+      - { name: questions, source: { plugin: core/source/last-failure } }                # S3 question Findings (X-005)
+      - { name: path-policy, source: { plugin: pkd/source/path-policy } }
+      - { name: digest, source: { plugin: pkd/source/artifact, params: { station: self, type: pkd.review-digest@1 } } }   # wiring: digest-complete reads the digest (or its fallback)
+    phases:
+      - name: assemble                                       # K-358, F-204: detached digest, never waited for (G-05)
+        rank: 0                                              # gating rank (V-18); its only gate is advisory, so never red
+        background: true                                     # G-05: the approve gate opens at once (V-56)
+        worker:
+          agent: 'agent:review-digest'
+          fanout: none
+          detached: true
+          fallback: { compiler: { plugin: pkd/compiler/review-digest-fallback }, artifact: pkd.review-digest@1 }
+        onAbsent: { default: notRun }
+        gates:
+          - { id: digest-complete, kind: check, force: advisory, check: { plugin: { plugin: pkd/check/digest-complete }, runsIn: backend } }
+      - name: review                                         # K-352: one unconditional HumanGate, no work phase
+        rank: 1
+        gates:
+          - id: approve
+            kind: human
+            human:
+              evidence: inApp
+              signers: ['accountRole:Operator']              # resolved by server identity; excludeExecutor/excludeBot fixed (K-354)
+              boundTo:                                       # K-354, F-201 (fix-3): the LIVE MR head at action time, not only S2's Artifact
+                artifact: { station: implement, type: pkd.mr@1 }
+                facts: [mr]                                  # mr-state headSha re-read by HAC; merge expects this head
+              assist: { agent: 'agent:review-translator', purpose: translation }   # F-206: draft, effective only when confirmed
+              actions:
+                accept:                                      # K-353, F-200: the approve IS the merge
+                  admit:
+                    - { plugin: pkd/rule/ci-green, params: { of: mrHead, reread: true } }     # K-354, K-168 last defence
+                    - { plugin: pkd/rule/approval-after-push }                             # GitLab approval newer than last push
+                    - { plugin: pkd/rule/pair-ready }                                      # K-357 multi-repo pair
+                  record: { findingRulings: true, readingTrace: true }
+                  act: [merge, record-false-positives]
+                sendback:                                    # K-362: target chosen by the human, Locator default
+                  record: { findingRulings: true }
+                  act: [record-false-positives]
+                comment:                                     # K-361: rulings recorded, Run does not move
+                  record: { findingRulings: true }
+                  act: [record-false-positives]
+              deadline: { after: P1D, onExpire: remind }     # F-210: waiting only reminds
+    locator: { plugin: pkd/locator/review-default }          # default target for the human sendback (K-362)
+    derivers:
+      - { deriver: { plugin: pkd/deriver/ci-cause }, facts: [ci], emits: [ci-code-red, ci-attention, ci-attributed] }   # K-360, K-166, K-168
+    routing:
+      - { fault: implementation, target: implement, reopen: { units: faulted }, charge: true, counter: downstream-sendback }
+      - { fault: merge-conflict, target: implement, charge: false }                    # K-355, F-202
+      - { fault: plan, target: plan, charge: false }
+      - { fault: spec, target: spec, charge: false }
+    counters:
+      - { event: downstream-sendback, per: chain, chain: [qa, review], window: all, limit: 2 }   # shared with qa (K-360)
+    effects:
+      - name: publish-mr-meta                                # K-356, F-199: idempotent onEnter
+        effector: { plugin: pkd/effector/publish-mr-meta }
+        when: onEnter
+        from: { station: implement, type: pkd.mr@1 }
+        onFail: escalate
+      - name: undraft                                        # K-356, K-357: not for pair members
+        effector: { plugin: pkd/effector/undraft }
+        when: onEnter
+        from: { station: implement, type: pkd.mr@1 }         # PKD §6.7: undraft the Run's MR (the S2 Artifact names it)
+        rule: { not: { plugin: pkd/rule/is-pair-member } }
+        onFail: escalate
+      - name: write-visual-baseline                          # K-346, F-192 (fix-1 P-4, fix-3): after the merge, from S3's baseline Artifact
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: visual-baseline, station: qa } }
+        when: { onFact: human-approved }                     # review's own outcome Signal: delivered after the merge act applied
+        from: { station: qa, type: pkd.visual-baseline@1 }
+        onFail: retry
+      - name: write-back-grading                             # K-352: grading back to S1
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: impact-grading, station: plan } }
+        when: onEnter
+        onFail: retry
+      - name: merge                                          # act of accept (K-353); bot identity, upgrade trailer
+        effector: { plugin: pkd/effector/merge }
+        when: onAct                                          # G-09: only as the accept action's own Effect
+        scope: plan                                          # pair: undraft + merge providers first (K-357); runs only from the lead's
+                                                             # fan-out accept, once every member joined (ENG §6.1, EXT §4.4 `ready`, fix-4)
+        from: { station: implement, type: pkd.mr@1 }
+        onFail: { default: refuse, byReason: { merge-conflict: { sendback: merge-conflict } } }   # K-355, E4; refusal reason (G-16)
+      - name: record-false-positives                         # K-361, K-346: S4 writes S3's Ledger
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: false-positive, station: qa, fromRulings: falsePositive } }
+        when: onAct                                          # G-09: written from the action record (accept, sendback, comment)
+        onFail: retry
+      - name: notify-review-ready                            # K-168: only after the CI attribution exists
+        effector: { plugin: pkd/effector/notify, params: { template: review-ready } }
+        when: { onFact: ci-attributed }
+        onFail: ignore
+      - name: discard-digest-item
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: review-digest, entry: discarded } }
+        when: onAct                                          # G-09: PendingItem action only
+        onFail: retry
+    ledgers:
+      - name: review-digest                                  # V-24: home of a detached digest red (fallback already shown)
+        key: [repo, ticket]
+        read: { plugin: core/source/ledger, params: { name: review-digest } }
+        write: { plugin: pkd/effector/ledger-write, params: { ledger: review-digest } }
+        writers: []
+        edit: { evidence: inApp, signers: ['accountRole:Operator'], actions: { comment: {} } }
+        holdsPendingItems: true
+    pendingItems:                                            # also the digest's infra-retry Limit under the open Hold(decision): PendingItem, ruled 2026-11-19 (07 A10 exception)
+      ledger: review-digest
+      actions: [ { name: discard, act: [discard-digest-item] } ]
+      deadline: { after: P7D, onExpire: dispose, dispose: dropPendingItem }
+      workspace: reclaimOnCreate
+  - id: release-gate                                         # F-211: release_gate is its own station
+    role: releaseGate
+    owner: ['accountRole:Operator']
+    inputs:
+      - { name: ladder, source: { plugin: pkd/source/ladder }, required: true }
+      - { name: ci-merge, source: { plugin: pkd/source/ci-cause, params: { of: mergeCommit } } }   # K-368
+      - { name: binding, source: { plugin: pkd/source/runtime-binding, params: { mode: probe } } }  # absent ≠ failed
+      - { name: release-ledger, source: { plugin: core/source/ledger, params: { station: release, name: release } } }
+      - { name: mr, source: { plugin: pkd/source/mr-state } }                            # wiring: ci-green reads mr-state alongside the CiCause
+    phases:
+      - name: go
+        rank: 1
+        gates:
+          - id: go                                           # K-366, K-367: go precedes observation, binds the level
+            kind: human
+            when: { plugin: pkd/rule/level-needs-go }
+            human:
+              evidence: inApp
+              signers: ['accountRole:Operator']
+              boundTo:                                       # G-10, K-367: merge, current level, previous level's release time
+                artifact: { station: implement, type: pkd.mr@1 }
+                facts: [ladder, release-ledger, ci-merge]     # fix-3 (s5 step 3): the merge commit's CI record is bound too
+              actions:
+                accept:
+                  admit:
+                    - { plugin: pkd/rule/ci-green, params: { of: mergeCommit } }           # K-368, F-216
+                    - { plugin: pkd/rule/previous-level-released }                         # K-367
+                  act: [record-go]                                                         # written before the move
+                resume: {}
+              deadline: { after: P1D, onExpire: remind }
+          - id: confirm-without-binding                      # K-370, F-218; chained after go (fix-1 R11 / fix-2 R12)
+            kind: human
+            when: { all: [ { plugin: pkd/rule/binding-absent }, { not: { plugin: pkd/rule/config-switch, params: { key: advanceWithoutBinding } } } ] }
+            human:
+              evidence: externalFact
+              signers: ['accountRole:Operator']
+              boundTo: { station: implement, type: pkd.mr@1 }
+              actions:
+                accept: { admit: [ { plugin: pkd/rule/ci-green, params: { of: mergeCommit } } ], act: [record-go] }
+              deadline: { after: P1D, onExpire: remind }
+    effects:
+      - name: record-go                                      # K-367: internal, in the move tx; failure refuses the action
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: release, station: release, entry: go } }
+        when: onAct                                          # G-09: the go action's own evidence (go and confirm-without-binding)
+        onFail: retry
+      - name: record-go-not-needed                           # fix-1 P-16, K-367: a level without go still gets its go entry
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: release, station: release, entry: go, auto: true } }
+        rule: { not: { plugin: pkd/rule/level-needs-go } }   # onAccept: internal, in the conclude tx before the move
+        onFail: retry
+
+  - id: release                                              # K-363, F-212: no Agent, no deploy, no rollback
+    role: release
+    owner: ['accountRole:Operator']
+    outcomeSignals: { accepted: level-passed }               # Repeat exit (K-365)
+    inputs:
+      - { name: ladder, source: { plugin: pkd/source/ladder }, required: true }
+      - { name: deploy, source: { plugin: pkd/source/deploy-records }, required: true }   # not yet observed → Hold(awaiting) (K-369)
+      - { name: probes, source: { plugin: pkd/source/probes }, required: true }           # absent → red (K-371)
+      - name: binding                                                                    # fix-1 P-9, K-370: not awaited when the switch is on or a human confirmed
+        source: { plugin: pkd/source/runtime-binding, params: { mode: await } }
+        required: { not: { any: [ { plugin: pkd/rule/config-switch, params: { key: advanceWithoutBinding } }, { plugin: pkd/rule/confirmed-without-binding } ] } }
+      - { name: declaration, source: { plugin: pkd/source/pipeline-declaration } }
+      - { name: protection, source: { plugin: pkd/source/protected-branch } }
+      - { name: go-record, source: { plugin: core/source/ledger, params: { name: release } } }
+    phases:
+      - name: observe
+        rank: 1
+        mode: stopAtFirstRed
+        onAbsent: { default: red, byReason: { missing-input: red } }                      # K-371
+        gates:
+          - { id: declaration-vs-pipeline, kind: check, check: { plugin: { plugin: pkd/check/release-declaration }, runsIn: backend } }   # K-375, F-221
+          - { id: level-outcome, kind: check, check: { plugin: { plugin: pkd/check/level-outcome }, runsIn: backend } }   # F-219 priority, F-220
+          - { id: deploy-before-go, kind: check, force: advisory, check: { plugin: { plugin: pkd/check/deploy-before-go }, runsIn: backend } }   # K-366, K-148, C13
+          - { id: protected-branch, kind: check, check: { plugin: { plugin: pkd/check/protected-branch }, runsIn: backend } }   # K-364 at exit
+    locator: { plugin: pkd/locator/by-fault }                # level failures carry fault environment → Hold(failure) (L6)
+    routing:
+      - { fault: spec, target: spec, charge: false }
+      - { fault: plan, target: plan, charge: false }
+      - { fault: implementation, target: implement, charge: false }
+      - { fault: tests, target: qa, charge: false }
+      - { fault: readiness, target: implement, charge: false }
+      - { fault: docs, target: self, charge: true, counter: agent-failure }
+    effects:
+      - name: record-level-released                          # K-373, F-222: before the move, retry
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: release, entry: released } }
+        onFail: retry
+    ledgers:
+      - name: release                                        # K-365: progress per merge, keyed by repo
+        key: [repo, mergeSha, level]
+        read: { plugin: core/source/ledger, params: { name: release } }
+        write: { plugin: pkd/effector/ledger-write, params: { ledger: release } }
+        writers: [release-gate]
+        edit: { evidence: inApp, signers: ['accountRole:Operator'], actions: { comment: {} } }
+    deadline: { after: PT4H, onExpire: remind }              # K-369: Deadlines only remind
+  - id: docs
+    role: docs
+    owner: ['accountRole:Developer']
+    runtimeProfile: repo
+    guardrail: docs-no-write                                 # K-380: no write permission until review passes
+    eligible: { rule: { plugin: pkd/rule/docs-eligible } }   # G-01, K-377, F-224: ineligible → skipped, Run completes
+    escalationTargets: { level2: plan, level3: spec }        # G-13
+    inputs:                                                  # K-379: required inputs block drafting
+      - { name: release-ledger, source: { plugin: core/source/ledger, params: { station: release, name: release } }, required: true }
+      - { name: spec, source: { plugin: pkd/source/artifact, params: { station: spec, type: pkd.spec-bundle@1 } }, required: true }
+      - { name: diff, source: { plugin: pkd/source/diff }, required: true }
+      - { name: wiki, source: { plugin: pkd/source/wiki-page } }                         # optional: missing is stated
+      - { name: plan, source: { plugin: pkd/source/artifact, params: { station: plan, type: pkd.plan-bundle@1 } } }
+      - { name: path-policy, source: { plugin: pkd/source/path-policy } }
+      - { name: docs-ledger, source: { plugin: core/source/ledger, params: { name: docs } } }   # P4-PKD-C: reviewer-rejected reads it (K-382)
+    phases:
+      - name: draft
+        rank: 1
+        worker: { agent: doc-writer, fanout: single }
+        mode: stopAtFirstRed
+        onAbsent: { default: red }
+        gates:                                               # F-228: eight documentation Checks
+          - { id: doc-scope,       kind: check, check: { plugin: { plugin: pkd/check/doc-scope }, runsIn: backend } }
+          - { id: doc-links,       kind: check, check: { plugin: { plugin: pkd/check/doc-links }, runsIn: backend } }
+          - { id: doc-template,    kind: check, check: { plugin: { plugin: pkd/check/doc-template }, runsIn: backend } }
+          - { id: doc-terminology, kind: check, check: { plugin: { plugin: pkd/check/doc-terminology }, runsIn: backend } }
+          - { id: doc-secrets,     kind: check, check: { plugin: { plugin: pkd/check/doc-secrets }, runsIn: backend } }
+          - { id: doc-base-fresh,  kind: check, check: { plugin: { plugin: pkd/check/doc-base-fresh }, runsIn: backend } }
+          - { id: doc-claims,      kind: check, check: { plugin: { plugin: pkd/check/doc-claims }, runsIn: backend } }
+          - { id: doc-classes,     kind: check, check: { plugin: { plugin: pkd/check/doc-classes }, runsIn: backend } }   # facts: deletions, L1-L3
+          - id: doc-review                                   # F-228: discloses exclusion categories to the author
+            kind: panel
+            disclose: true
+            panel:
+              lanes:
+                - { id: accuracy, agent: 'agent:rev-docs-accuracy', material: [change, diff] }
+                - { id: scope,    agent: 'agent:rev-docs-scope',    material: [change] }
+              select: { core: [accuracy, scope] }
+              material:
+                - { name: change, source: { plugin: pkd/source/artifact, params: { station: self, type: pkd.doc-change@1 } } }
+                - { name: diff, source: { plugin: pkd/source/diff } }
+              acceptRejections: true
+              laneBudget: { duration: PT10M }
+          - id: doc-confirm                                  # F-230: deletions / L1-L3 → PendingItem, Run not blocked
+            kind: human
+            when: { plugin: pkd/rule/needs-human-confirmation }
+            human:
+              evidence: inApp
+              signers: ['accountRole:Developer']
+              detached: true
+              boundTo: { station: self, type: pkd.doc-change@1 }
+              actions:
+                accept: { act: [write-wiki] }
+              deadline: { after: P30D, onExpire: remind }
+    outputs:
+      - { type: pkd.doc-change@1, compiler: { plugin: pkd/compiler/doc-change } }       # nothingToWrite is a normal result
+    composer: { plugin: pkd/composer/docs }                  # nothing to write (K-378); ineligibility is `eligible` (G-01)
+    locator: { plugin: pkd/locator/by-fault }
+    routing:
+      - { fault: docs, target: self, charge: true, counter: agent-failure }
+      - { fault: spec, target: self, charge: true, counter: agent-failure }
+      - { fault: plan, target: self, charge: true, counter: agent-failure }
+      - { fault: implementation, target: self, charge: true, counter: agent-failure }
+      - { fault: tests, target: self, charge: true, counter: agent-failure }
+      - { fault: readiness, target: self, charge: true, counter: agent-failure }
+    counters:
+      - { event: panel-round, per: visit, window: all, limit: 2 }                        # K-381, X-018 → PendingItem
+      - { event: input-read, per: visit, window: consecutive, limit: 5 }                 # K-379
+    effects:
+      - name: write-wiki                                     # K-380 one-time authorisation; K-227, K-383 refusal kinds
+                                                             # fix-4: a conclude that creates a PendingItem (panel-round Limit, detached
+                                                             # doc-confirm) leaves it out, since `confirm` names it (ENG §5.2 'conclude'):
+                                                             # one PendingItem, no early write, no refused second item
+        effector: { plugin: pkd/effector/wiki-write }
+        rule: { all: [ { plugin: pkd/rule/has-doc-change }, { not: { plugin: pkd/rule/reviewer-rejected } }, { any: [ { plugin: pkd/rule/action-is-confirm }, { not: { plugin: pkd/rule/needs-human-confirmation } } ] } ] }   # fix-1 P-5, K-381
+        from: { station: self, type: pkd.doc-change@1 }
+        expect: true                                         # stale base → re-read and rewrite (E3)
+        onFail:
+          default: escalate                                  # K-383: Hold(failure), resume reruns the station
+          byReason: { needs-confirmation: refuse, check-red: refuse, review-rejected: refuse, rounds-at-limit: refuse, no-authorization: escalate, patch-refused: escalate }
+      - name: record-confirm                                 # K-382
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: docs, entry: confirmed } }
+        when: onAct                                          # G-09: PendingItem action only
+        onFail: retry
+      - name: record-discard
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: docs, entry: discarded } }
+        when: onAct
+        onFail: retry
+      - name: record-review-rejected                         # P4-PKD-C, K-382, F-231: a doc-review rejection is recorded, so a later
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: docs, entry: review-rejected, gate: doc-review } }   # confirm is refused;
+        onFail: retry                                        # writes only when the conclusion carries doc-review reds
+      - name: request-redraft                                # K-382, F-231: SAT's doc session consumes `redraft-requested` entries (STO read,
+        effector: { plugin: pkd/effector/ledger-write, params: { ledger: docs, entry: redraft-requested } }   # A-10 closed, fix-3);
+        when: onAct                                          # not an Effector into SAT: SAT → PH exists, so EXT.drain → PH → SAT would be a cycle
+        onFail: retry
+    ledgers:
+      - name: docs                                           # K-382: confirm, discard, expiry; keyed by repo
+        key: [repo, page, ticket]
+        read: { plugin: core/source/ledger, params: { name: docs } }
+        write: { plugin: pkd/effector/ledger-write, params: { ledger: docs } }
+        writers: []
+        edit: { evidence: inApp, signers: ['accountRole:Developer'], actions: { comment: {} } }
+        holdsPendingItems: true
+    pendingItems:                                            # K-381, K-382, F-231
+      ledger: docs
+      actions:
+        - { name: confirm, admit: [ { not: { plugin: pkd/rule/reviewer-rejected } } ], act: [write-wiki, record-confirm] }
+        - { name: redraft, act: [request-redraft] }
+        - { name: discard, act: [record-discard] }
+      deadline: { after: P30D, onExpire: dispose, dispose: dropPendingItem }   # never released (K-184)
+      workspace: reclaimOnCreate
+  - { id: done,    role: done,    owner: ['accountRole:Admin'], phases: [ { name: end, rank: 1, gates: [] } ] }   # entered → Run done(success); never runs
+  - { id: aborted, role: aborted, owner: ['accountRole:Admin'], phases: [ { name: end, rank: 1, gates: [] } ] }   # ticket cancelled → done(abort)
+transitions:
+  - { from: spec,   signal: accepted, to: plan }
+  - { from: plan,   signal: accepted, when: { plugin: pkd/rule/is-plan-lead }, to: plan-lead }     # K-282 lead
+  - { from: plan,   signal: accepted, to: implement }
+  - { from: plan-lead, signal: plan-member-moved, when: { plugin: pkd/rule/plan-all-members-terminal }, to: done }   # otherwise recorded, lead stays (G-18)
+  - { from: implement, signal: accepted, to: qa }
+  - { from: qa,     signal: accepted, to: review }
+  - { from: review, signal: human-approved, to: release-gate }                                     # K-364, F-211
+  - { from: review, signal: ci-code-red, to: implement, reopen: { units: faulted }, charge: { counter: downstream-sendback } }   # K-360, F-207 (G-06)
+  - { from: release-gate, signal: accepted, to: release }                                          # Repeat body contiguity
+  - { from: docs,   signal: accepted, to: done }
+  - { from: '*',    signal: ticket-cancelled, to: aborted }
+  # manual advance (K-198 via HAC; admit in manualIntervention.advance)
+  - { from: spec,      signal: human-advanced, to: plan }
+  - { from: plan,      signal: human-advanced, to: implement }
+  - { from: implement, signal: human-advanced, to: qa }
+  - { from: qa,        signal: human-advanced, to: review }
+  - { from: review,    signal: human-advanced, to: release-gate }                                  # K-364 manual advance
+  - { from: release-gate, signal: human-advanced, to: release }
+  - { from: release,   signal: human-advanced, to: docs }
+  - { from: docs,      signal: human-advanced, to: done }
+repeats:
+  - id: ladder                                               # K-365, F-213
+    over: { plugin: pkd/source/ladder }
+    body: [release-gate, release]
+    progress: { ledger: release, key: [repo, mergeSha] }
+    exitSignal: level-passed
+    next: docs
+    onFail: { then: escalate }                               # X-019: no compensate; E10 + L6 → Hold(failure)
+manualIntervention:
+  policy:
+    evidence: inApp
+    signers: ['accountRole:Operator', 'accountRole:Admin']
+    actions: { resume: {}, sendback: {}, comment: {} }
+  advance: { admit: [ { plugin: pkd/rule/advance-allowed } ] }   # F-209: sensitive paths block manual advance past S4
+  kill: {}
+  stop: {}
+  repin: { accountRoles: [Admin] }
+  sendback: {}                                               # K-362: human-chosen visited target
+  fanout: members                                            # K-357: lead actions apply to all members
+holdRelease:
+  targets:
+    - { reason: limit,    counter: downstream-sendback, target: sendbackTarget }   # L5: qa at Limit → implement
+    - { reason: decision, counter: downstream-sendback, target: sendbackTarget }   # review at Limit
+    - { reason: limit,    counter: readiness-sendback, target: sendbackTarget }
+    - { reason: failure,  effect: write-wiki, atStation: docs, target: { station: docs } }   # K-383: resume reruns the whole station (G-20)
+  policies:
+    failure:  { evidence: inApp, signers: ['accountRole:Operator', 'accountRole:Admin'], actions: { resume: {}, sendback: {}, comment: {} } }
+    limit:    { evidence: inApp, signers: ['accountRole:Developer', 'accountRole:Operator'], actions: { resume: {}, accept: {}, sendback: {}, comment: {} } }
+    awaiting: { evidence: externalFact, signers: ['accountRole:Operator'], actions: { resume: {}, sendback: {}, comment: {} } }   # K-166 unclear: sendback or resume
+    question: { evidence: inApp, signers: ['accountRole:Developer'], actions: { resume: {}, comment: {} } }
+    stopped:  { evidence: inApp, signers: ['accountRole:Operator', 'accountRole:Admin'], actions: { resume: {} } }
+  deadline:
+    awaiting: { after: P1D, onExpire: remind }               # K-167, K-369: remind only
+    failure:  { after: P1D, onExpire: remind }
+    decision: { after: P1D, onExpire: remind }
+    question: { after: P2D, onExpire: remind }

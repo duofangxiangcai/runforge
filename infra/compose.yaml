@@ -1,0 +1,18 @@
+# Workbench infra on a deployment host (example.com). Run from /srv/workbench/redesign-ai/infra.
+# Postgres is the only memory of the new backend (design D-01); data lives on /srv/workbench/data.
+# Credentials come from pg.env (0600, configured by the deployer, never synced back).
+name: workbench
+services:
+  postgres:
+    image: ${PG_IMAGE:-pgvector/pgvector:pg17}
+    container_name: workbench-pg
+    restart: unless-stopped
+    env_file: pg.env
+    ports:
+      - '127.0.0.1:15433:5432'
+    volumes:
+      - /var/lib/postgresql:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 10s
+      retries: 5

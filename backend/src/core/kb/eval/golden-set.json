@@ -1,0 +1,331 @@
+[
+  {
+    "id": "ontopic-account-paypal",
+    "query": "how does the account service handle PayPal payments for subscriptions",
+    "lang": "en",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/account/paypal"]
+  },
+  {
+    "id": "ontopic-iban-validator",
+    "query": "is there a shared service that validates IBAN numbers",
+    "lang": "en",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/utils/iban-validator"]
+  },
+  {
+    "id": "ontopic-bank-idor-fix",
+    "query": "how was the bank account ownership check vulnerability root-caused and fixed",
+    "lang": "en",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/sampleapp/fixes/v2-bank-idor-root"]
+  },
+  {
+    "id": "ontopic-reach-b2c-auth",
+    "query": "how does the REACH-B2C storefront handle login sessions and authorization",
+    "lang": "en",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/reach-b2c/spec/foundation/07-authentication-and-authorization"]
+  },
+  {
+    "id": "ontopic-ci-base-images",
+    "query": "which base docker images does the Paradise build pipeline start from",
+    "lang": "en",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/ci-build/base-images"]
+  },
+  {
+    "id": "ontopic-gitlab-security-standard",
+    "query": "what security review is required before merging a change that touches auth or payment code",
+    "lang": "en",
+    "category": "on-topic",
+    "relevantDocIds": ["gitlab:root/ai-first-development/specification/security"]
+  },
+  {
+    "id": "ontopic-gitlab-testing-standard",
+    "query": "what coverage and mutation testing gates apply to new code",
+    "lang": "en",
+    "category": "on-topic",
+    "relevantDocIds": ["gitlab:root/ai-first-development/specification/testing"]
+  },
+  {
+    "id": "ontopic-sepabox-mandate-de",
+    "query": "wie ist das Mandatsmodell für SEPA-Lastschriften aufgebaut",
+    "lang": "de",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/sepabox/mandate-model"]
+  },
+  {
+    "id": "ontopic-psa-rest-conventions-de",
+    "query": "nach welchen REST-Konventionen sind die PSA-Services aufgebaut",
+    "lang": "de",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/psa/rest-conventions"]
+  },
+  {
+    "id": "ontopic-helm-versionierung-de",
+    "query": "wie werden Helm-Charts über Branches und Sprints hinweg versioniert",
+    "lang": "de",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/helm/versionierung"]
+  },
+  {
+    "id": "ontopic-message-service-de",
+    "query": "welcher Dienst kümmert sich im Paradise-System um den Nachrichtenversand",
+    "lang": "de",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/message"]
+  },
+  {
+    "id": "ontopic-marketing-modul-de",
+    "query": "was macht das Marketing-Modul im Paradise-Umfeld",
+    "lang": "de",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/marketing"]
+  },
+  {
+    "id": "ontopic-ppa-system-de",
+    "query": "wofür wird das PPA-System eingesetzt",
+    "lang": "de",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/ppa-system"]
+  },
+  {
+    "id": "ontopic-debitoren-domain-de",
+    "query": "wie ist die Debitorenbuchhaltung fachlich und datenbankseitig modelliert",
+    "lang": "de",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/account/debitoren-domain"]
+  },
+  {
+    "id": "ontopic-zugferd-invoicing-zh",
+    "query": "德国电子发票标准 ZUGFeRD 是什么",
+    "lang": "zh",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/zugferd/zugferd"]
+  },
+  {
+    "id": "ontopic-user-patch-idor-zh",
+    "query": "用户信息 PATCH 接口的匿名合并补丁漏洞是怎么修复的",
+    "lang": "zh",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/sampleapp/fixes/n-idor-1-user-patch-id.zh"]
+  },
+  {
+    "id": "ontopic-person-master-data-zh",
+    "query": "人员主数据模块是怎么设计的",
+    "lang": "zh",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/person"]
+  },
+  {
+    "id": "ontopic-document-service-zh",
+    "query": "文档服务模块是做什么用的",
+    "lang": "zh",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/document"]
+  },
+  {
+    "id": "ontopic-sampleapp-platform-zh",
+    "query": "SampleApp 这个订阅平台的整体架构是怎样的",
+    "lang": "zh",
+    "category": "on-topic",
+    "relevantDocIds": ["pk:projects/sampleapp/sampleapp"]
+  },
+  {
+    "id": "ontopic-gitlab-observability-zh",
+    "query": "新上线一个服务需要接入哪些可观测性信号",
+    "lang": "zh",
+    "category": "on-topic",
+    "relevantDocIds": ["gitlab:root/ai-first-development/specification/observability"]
+  },
+  {
+    "id": "ontopic-erpnext-integration-zh",
+    "query": "ERPNext 和 Helpdesk 之间的集成是怎么配置的",
+    "lang": "zh",
+    "category": "on-topic",
+    "relevantDocIds": ["erpnext:lm0f87jjrt"]
+  },
+  {
+    "id": "exact-kc-cli",
+    "query": "kc-cli",
+    "lang": "en",
+    "category": "exact-term",
+    "relevantDocIds": ["pk:projects/kube-cockpit/kube-cockpit"]
+  },
+  {
+    "id": "exact-git-flow",
+    "query": "Git Flow",
+    "lang": "en",
+    "category": "exact-term",
+    "relevantDocIds": ["gitlab:root/ai-first-development/specification/README"]
+  },
+  {
+    "id": "exact-frappe-helpdesk-kb-title",
+    "query": "Knowledge Base in Frappe Helpdesk",
+    "lang": "en",
+    "category": "exact-term",
+    "relevantDocIds": ["erpnext:llsopm8fot"]
+  },
+  {
+    "id": "exact-connector-core-de",
+    "query": "was bedeutet connector-core in der Logistic-Doku",
+    "lang": "de",
+    "category": "exact-term",
+    "relevantDocIds": ["pk:projects/logistic/logistic"]
+  },
+  {
+    "id": "exact-psauserstoragespi-de",
+    "query": "was macht PSAUserStorageSPI genau",
+    "lang": "de",
+    "category": "exact-term",
+    "relevantDocIds": ["pk:projects/access/psauserstoragespi", "pk:projects/ci-build/base-images"]
+  },
+  {
+    "id": "exact-example-messageid-de",
+    "query": "wofür steht die Tabelle WB_MESSAGEID",
+    "lang": "de",
+    "category": "exact-term",
+    "relevantDocIds": [
+      "pk:projects/paradise/db/messages",
+      "pk:projects/paradise/paradise",
+      "pk:projects/paradise/build-release"
+    ]
+  },
+  {
+    "id": "exact-commit-dcc2189e-de",
+    "query": "was wurde im Commit dcc2189e gefixt",
+    "lang": "de",
+    "category": "exact-term",
+    "relevantDocIds": [
+      "pk:projects/sampleapp/fixes/d2-ret-changetype-guard-return",
+      "pk:projects/sampleapp/sampleapp-vulnerabilities"
+    ]
+  },
+  {
+    "id": "exact-hash-indexes-zh",
+    "query": "GitLab 数据库指南里 hash_indexes 这一条讲的是什么",
+    "lang": "zh",
+    "category": "exact-term",
+    "relevantDocIds": [
+      "gitlab:root/ai-first-development/specification/templates/gitlab-database-guidelines/hash_indexes",
+      "gitlab:root/ai-first-development/specification/templates/gitlab-database-guidelines/_index"
+    ]
+  },
+  {
+    "id": "exact-psa-additionaldata-zh",
+    "query": "psa-additionaldata 这个组件是干什么的",
+    "lang": "zh",
+    "category": "exact-term",
+    "relevantDocIds": [
+      "pk:projects/utils/psa-additionaldata",
+      "pk:projects/utils/iban-validator",
+      "pk:projects/utils/utils"
+    ]
+  },
+  {
+    "id": "offtopic-pizza-recipe",
+    "query": "how to bake a margherita pizza at home",
+    "lang": "en",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-weather-api",
+    "query": "weather forecast api integration for a mobile app",
+    "lang": "en",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-sushi-restaurants",
+    "query": "best sushi restaurants nearby",
+    "lang": "en",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-chess-openings",
+    "query": "chess opening theory for beginners",
+    "lang": "en",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-python-venv",
+    "query": "python virtual environment tutorial for a new project",
+    "lang": "en",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-coffee-brewing",
+    "query": "coffee brewing methods comparison for home baristas",
+    "lang": "en",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-apfelstrudel-rezept",
+    "query": "Rezept für einen klassischen Apfelstrudel",
+    "lang": "de",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-fahrradtour-alpen",
+    "query": "wie plane ich eine mehrtägige Fahrradtour durch die Alpen",
+    "lang": "de",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-aktienmarkt-prognose",
+    "query": "Aktienmarkt-Prognosen für das nächste Jahr",
+    "lang": "de",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-steuererklaerung-fristen",
+    "query": "Fristen für die Steuererklärung in Deutschland",
+    "lang": "de",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-sommerurlaub-planung",
+    "query": "Reiseplanung für den Sommerurlaub mit der Familie",
+    "lang": "de",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-chocolate-cake-zh",
+    "query": "巧克力蛋糕怎么做",
+    "lang": "zh",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-train-schedule-zh",
+    "query": "北京到上海的高铁时刻表",
+    "lang": "zh",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-home-renovation-zh",
+    "query": "家庭装修预算应该怎么做",
+    "lang": "zh",
+    "category": "off-topic",
+    "relevantDocIds": []
+  },
+  {
+    "id": "offtopic-fitness-plan-zh",
+    "query": "适合新手的健身计划安排",
+    "lang": "zh",
+    "category": "off-topic",
+    "relevantDocIds": []
+  }
+]

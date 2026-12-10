@@ -1,0 +1,59 @@
+{
+  "name": "workbench-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Runforge web UI (Vue 3, Vite, Element Plus)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/duofangxiangcai/runforge.git"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 5173",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint .",
+    "format": "prettier --write \"{src,tools}/**/*.{vue,ts,js,mjs,json,css,scss}\" \"*.{ts,js}\" \"tsconfig*.json\"",
+    "format:check": "prettier --check \"{src,tools}/**/*.{vue,ts,js,mjs,json,css,scss}\" \"*.{ts,js}\" \"tsconfig*.json\""
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "dayjs": "^1.11.23",
+    "dompurify": "^3.4.15",
+    "element-plus": "^2.14.1",
+    "marked": "^18.0.5",
+    "mermaid": "^12.2.0",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.44",
+    "vue-i18n": "^11.1.0",
+    "vue-router": "^5.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "@vitest/coverage-v8": "^5.0.5",
+    "@vue/test-utils": "^2.4.11",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.11.1",
+    "globals": "^15.14.0",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.4.2",
+    "typescript": "~5.6.3",
+    "typescript-eslint": "^8.18.2",
+    "vite": "^7.0.0",
+    "vitest": "^5.0.5",
+    "vue-tsc": "^2.2.0"
+  }
+}

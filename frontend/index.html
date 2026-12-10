@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>Example Workbench</title>
+    <script>
+      // Applies the saved theme before the app bundle loads, so a dark-mode user never sees a light
+      // first frame. Mirrors src/stores/theme.ts (same storage key, same class, light unless dark
+      // or system-and-dark was chosen), which takes over once the app is up; theme.spec.ts runs
+      // this script against the store.
+      ;(function () {
+        try {
+          const stored = localStorage.getItem('workbench.theme')
+          const dark =
+            stored === 'dark' ||
+            (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) {
+            document.documentElement.classList.add('dark')
+            document.documentElement.style.colorScheme = 'dark'
+          }
+        } catch (err) {
+          // The page stays light until the store has loaded and applies the choice itself.
+          console.warn('Could not apply the saved theme early', err)
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Vue replaces this on mount; it is what a visitor sees when the bundle never runs. -->
+      <noscript>This application requires JavaScript. Please enable it and reload the page.</noscript>
+    </div>
+    <script
+      type="module"
+      src="/src/main.ts"
+    ></script>
+  </body>
+</html>

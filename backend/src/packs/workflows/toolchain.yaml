@@ -1,0 +1,193 @@
+schemaVersion: 1
+name: toolchain
+description: Produce a toolchain image and runtime binding for a repository that has none.
+ticket: { kind: synthetic }                                  # F-236: synthetic ticket ref (K-268)
+owner: ['accountRole:Admin']
+start:
+  by: human                                                  # F-236: only a human can start it
+  admit:
+    - { plugin: pkt/rule/repo-without-binding }              # K-384, F-237 repository eligibility (tag repoBinding:absent)
+  repoBinding: absent                                        # fix-4 (WFR V-74): allowed only because this is a built-in source
+  accountRoles: [Admin, Operator]
+  entry: triage
+dispatchHold:
+  toggle: { accountRoles: [Admin, Operator] }
+config:                                                      # K-388, F-242: one approval point per station, off by default (G-17)
+  - { key: approval.triage, type: boolean, default: false, description: "human approval of the runtime-command profile" }
+  - { key: approval.author, type: boolean, default: false, description: "human approval of the image declaration" }
+  - { key: approval.config, type: boolean, default: false, description: "human approval before the runtime binding is written" }
+stationRoles:                                                # no ticketProjection anywhere (Q-009: 0 projection Effects)
+  - { name: triage, traits: { entry: true } }
+  - { name: author, traits: {} }
+  - { name: config, traits: {} }
+  - { name: done,   traits: { terminal: success } }
+signals: []
+effects:                                                     # fix-1 P-13, V-66: level-4 clarification for every dispatching station
+  - name: clarification-notify                               # synthetic ticket: no ticket comment; the station owner is asked
+    effector: { plugin: pkd/effector/notify, params: { template: clarification, audience: [stationOwner] } }
+    when: { onHold: question }
+    onFail: ignore
+stations:
+  - id: triage
+    role: triage
+    owner: ['accountRole:Admin']
+    runtimeProfile: toolchain-bootstrap
+    guardrail: author-default
+    inputs:
+      - { name: evidence, source: { plugin: pkt/source/repo-evidence }, required: true }   # F-238
+      - { name: profile, source: { plugin: pkd/source/artifact, params: { station: self, type: pkt.toolchain-profile@1 } } }   # wiring: runtime-commands judges the compiled profile
+      - { name: last-failure, source: { plugin: core/source/last-failure } }
+    phases:
+      - name: triage
+        rank: 1
+        worker: { agent: toolchain-triage, fanout: single }
+        mode: stopAtFirstRed
+        onAbsent: { default: red }
+        gates:
+          - id: runtime-commands                             # K-385, F-238: all eight, never fail-closed
+            kind: check
+            check: { plugin: { plugin: pkt/check/runtime-commands }, runsIn: backend }
+          - id: approval                                     # K-388, F-242: one optional approval point, off by default
+            kind: human
+            when: { plugin: pkt/rule/approval-enabled, params: { key: approval.triage } }
+            human:
+              evidence: inApp
+              signers: ['accountRole:Admin']
+              boundTo: { station: self, type: pkt.toolchain-profile@1 }
+              actions: { accept: {}, sendback: {}, rejudge: {} }
+              deadline: { after: P1D, onExpire: remind }
+    outputs:
+      - { type: pkt.toolchain-profile@1, compiler: { plugin: pkt/compiler/toolchain-profile } }
+    locator: { plugin: pkt/locator/by-fault }
+    routing:
+      - { fault: profile, target: self, charge: true, counter: agent-failure }   # V-71 (fix-2 P3)
+      - { fault: image, target: self, charge: true, counter: agent-failure }   # V-71 (fix-2 P3)
+      - { fault: binding, target: self, charge: true, counter: agent-failure }   # V-71 (fix-2 P3)
+    counters:
+      - { event: agent-failure, per: unit, window: consecutive, resetOn: [accepted, humanDecision], skip: [infra], limit: 3 }   # missing command: red and retried
+
+  - id: author
+    role: author
+    owner: ['accountRole:Admin']
+    runtimeProfile: toolchain-bootstrap
+    guardrail: author-default
+    inputs:
+      - { name: profile, source: { plugin: pkd/source/artifact, params: { station: triage, type: pkt.toolchain-profile@1 } }, required: true }
+      - { name: last-failure, source: { plugin: core/source/last-failure } }
+      - { name: ci, source: { plugin: pkd/source/ci-cause, params: { of: toolchainMr, requireConclusive: true } }, required: true, phase: ci }   # fix-1 P-7, K-386: read after open-toolchain-mr (onPhase author); not conclusive → Hold(awaiting), resume at phase ci
+      - { name: mr, source: { plugin: pkd/source/mr-state, params: { of: toolchainMr } }, phase: ci }
+    phases:
+      - name: author
+        rank: 1
+        worker: { agent: toolchain-author, fanout: single }
+        mode: stopAtFirstRed
+        onAbsent: { default: red }
+        gates:
+          - { id: image-declaration, kind: check, check: { plugin: { plugin: pkt/check/image-declaration }, runsIn: backend } }
+          - id: approval                                     # K-388
+            kind: human
+            when: { plugin: pkt/rule/approval-enabled, params: { key: approval.author } }
+            human:
+              evidence: inApp
+              signers: ['accountRole:Admin']
+              boundTo: { station: self, type: pkt.image-declaration@1 }
+              actions: { accept: {}, sendback: {}, rejudge: {} }
+              deadline: { after: P1D, onExpire: remind }
+      - name: ci                                             # K-386, F-239: Trivy + image contract green (CiCause)
+        rank: 2
+        onAbsent: { default: red }                           # the CI wait comes from ci-cause:ci-not-conclusive, not onAbsent hold (I-1)
+        gates:
+          - { id: toolchain-ci, kind: check, check: { plugin: { plugin: pkt/check/toolchain-ci }, runsIn: backend } }
+    outputs:
+      - { type: pkt.image-declaration@1, compiler: { plugin: pkt/compiler/image-declaration } }
+    locator: { plugin: pkt/locator/by-fault }
+    routing:
+      - { fault: profile, target: triage, reopen: { artifacts: [pkt.toolchain-profile@1] }, charge: false }
+      - { fault: image, target: self, charge: true, counter: agent-failure }   # V-71 (fix-2 P3)
+      - { fault: binding, target: self, charge: true, counter: agent-failure }   # V-71 (fix-2 P3)
+    counters:
+      - { event: agent-failure, per: unit, window: consecutive, resetOn: [accepted, humanDecision], skip: [infra], limit: 3 }
+    effects:
+      - name: open-toolchain-mr                              # K-386: MR before CI is read
+        effector: { plugin: pkt/effector/open-mr }
+        when: { onPhase: author }
+        from: { station: self, type: pkt.image-declaration@1 }
+        onFail: escalate
+      - name: merge-toolchain-mr                             # merged only after the ci phase passed (K-386)
+        effector: { plugin: pkt/effector/merge-mr }
+        from: { station: self, type: pkt.image-declaration@1 }
+        onFail: escalate
+
+  - id: config                                               # no Worker: resolved visits true, backendOnly dispatch (G-19)
+    role: config
+    owner: ['accountRole:Admin']
+    inputs:
+      - { name: profile, source: { plugin: pkd/source/artifact, params: { station: triage, type: pkt.toolchain-profile@1 } }, required: true }
+      - { name: binding-ci, source: { plugin: pkd/source/ci-cause, params: { of: bindingMr, requireConclusive: true } }, required: true, phase: binding-mr }   # fix-3 (toolchain step 8)
+      - { name: binding, source: { plugin: pkt/source/runtime-binding }, required: true, phase: bind }   # fix-1 P-8, K-387: read after write + merge; not active → Hold(awaiting) at bind
+    phases:
+      - name: approve
+        rank: 0
+        gates:
+          - id: approval                                     # K-388
+            kind: human
+            when: { plugin: pkt/rule/approval-enabled, params: { key: approval.config } }
+            human:
+              evidence: inApp
+              signers: ['accountRole:Admin']
+              boundTo: { station: triage, type: pkt.toolchain-profile@1 }
+              actions: { accept: {}, sendback: {} }
+              deadline: { after: P1D, onExpire: remind }
+      - name: binding-mr                                     # fix-3 (toolchain step 8): the binding MR's pipeline is green, then it is merged
+        rank: 1
+        gates:
+          - { id: binding-mr-ci, kind: check, check: { plugin: { plugin: pkd/check/ci-verdict }, runsIn: backend } }
+      - name: bind
+        rank: 2
+        gates:
+          - { id: binding-active, kind: check, check: { plugin: { plugin: pkt/check/binding-active }, runsIn: backend } }
+    locator: { plugin: pkt/locator/by-fault }
+    routing:
+      - { fault: profile, target: triage, charge: false }
+      - { fault: image, target: author, charge: false }
+      - { fault: binding, target: self, charge: true, counter: agent-failure }   # V-71 (fix-2 P3)
+    effects:
+      - name: write-runtime-binding                          # K-387, F-241: config-repo MR with expect
+        effector: { plugin: pkt/effector/write-binding }
+        when: { onPhase: approve }
+        from: { station: triage, type: pkt.toolchain-profile@1 }
+        expect: true
+        onFail: escalate
+      - name: merge-binding-mr                               # fix-3 (toolchain step 8): nothing outside the model merges the binding MR
+        effector: { plugin: pkt/effector/merge-mr, params: { of: bindingMr } }
+        when: { onPhase: binding-mr }                        # enqueued by ENG phasePassed (fix-1 R12); bind reads the binding after it
+        from: { station: triage, type: pkt.toolchain-profile@1 }
+        onFail: escalate                                     # Hold(failure){effect}; resume = redoEffect (fix-1 R3)
+    deadline: { after: P1D, onExpire: remind }               # F-241 reminder Deadline
+
+  - { id: done, role: done, owner: ['accountRole:Admin'], phases: [ { name: end, rank: 1, gates: [] } ] }
+transitions:
+  - { from: triage, signal: accepted, to: author }
+  - { from: author, signal: accepted, to: config }
+  - { from: config, signal: accepted, to: done }
+  - { from: triage, signal: human-advanced, to: author }
+  - { from: author, signal: human-advanced, to: config }
+  - { from: config, signal: human-advanced, to: done }
+manualIntervention:
+  policy:
+    evidence: inApp
+    signers: ['accountRole:Admin', 'accountRole:Operator']
+    actions: { resume: {}, sendback: {}, comment: {} }
+  advance: {}
+  kill: {}
+  stop: {}
+  repin: { accountRoles: [Admin] }
+  sendback: {}
+holdRelease:
+  policies:
+    failure:  { evidence: inApp, signers: ['accountRole:Admin', 'accountRole:Operator'], actions: { resume: {}, sendback: {}, comment: {} } }
+    awaiting: { evidence: externalFact, signers: ['accountRole:Admin', 'accountRole:Operator'], actions: { resume: {}, comment: {} } }   # W5: a human may also resume
+    limit:    { evidence: inApp, signers: ['accountRole:Admin'], actions: { resume: {}, sendback: {}, comment: {} } }
+  deadline:
+    awaiting: { after: P1D, onExpire: remind }
+    failure:  { after: P1D, onExpire: remind }

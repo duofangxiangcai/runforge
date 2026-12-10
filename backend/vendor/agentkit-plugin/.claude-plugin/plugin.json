@@ -1,0 +1,8 @@
+{
+  "name": "agentkit",
+  "description": "Session machinery for developer sessions: memory hooks, skills, subagents, and checks that give a guideline teeth. Carries no rule text.",
+  "version": "0.5.1",
+  "author": {
+    "name": "contributors"
+  }
+}

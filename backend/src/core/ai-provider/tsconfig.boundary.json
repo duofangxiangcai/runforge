@@ -1,0 +1,22 @@
+{
+  // The module's boundary compile (design I-14, R-113): the module without its REST face, the
+  // transport package and the allowlisted core directories it imports. core/model-http-legacy/ is
+  // not in it, so a module file reaching into the legacy file fails to compile.
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "incremental": false, "baseUrl": "../../.." },
+  "include": [
+    "./**/*.ts",
+    "../model-http/**/*.ts",
+    "../db/**/*.ts",
+    "../crypto/**/*.ts",
+    "../secrets/**/*.ts",
+    "../governance/**/*.ts",
+    "../http/**/*.ts",
+    "../audit/**/*.ts",
+    "../security/**/*.ts",
+    "../util/**/*.ts",
+    "../net/**/*.ts",
+    "../registry/**/*.ts"
+  ],
+  "exclude": ["./api/**", "../../../node_modules", "**/*.spec.ts"]
+}

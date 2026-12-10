@@ -1,0 +1,161 @@
+# workbench in k3s: single replica, Recreate. NOT applied yet (the deployment host runs the backend
+# on the host via infra/run-local.sh). Namespace workbench is assumed.
+#
+# Images: pinned by tag through two placeholders, never :latest. Render, then apply:
+#   BACKEND_TAG=<tag> FRONTEND_TAG=<tag> envsubst '$BACKEND_TAG $FRONTEND_TAG' < infra/k8s/workbench.yaml | kubectl apply -f -
+# A tag is what backend/docker/runner/build.sh-style builds print (date + content hash); for an immutable
+# deploy write the digest instead: registry.example.com:8443/workbench/backend@sha256:<digest>.
+#
+# Prereqs in the namespace:
+#   - Secret harbor-robot (dockerconfigjson; copy from ns ai-workbench), used by these Pods and named by
+#     CAP_IMAGE_PULL_SECRET for the Workspace Pods.
+#   - Secret wb-backend-env: the backend .env keys (envFrom). Keys (see backend/.env.example):
+#       required:  DB_HOST DB_PORT DB_USER DB_PASSWORD DB_NAME DB_SCHEMA
+#                  CONNECTOR_SECRET_KEY TERMINAL_SECRET_KEY MGW_PSEUDONYM_KEY
+#                  GITLAB_BASE_URL WORKFLOW_GITLAB_TOKEN EXT_GITLAB_WRITE_TOKEN EXT_GITLAB_BOT_NAME
+#                  WORKFLOW_WEBHOOK_SECRET WORKFLOW_ERPNEXT_WEBHOOK_SECRET JIRA_WEBHOOK_SECRET
+#                  CAP_REGISTRIES RUNNER_BUNDLE_REF   (the backend refuses to start without these two)
+#                  HARNESS_OPENCODE_API_KEY / ANTHROPIC_API_KEY (the model routes MGW seeds)
+#       optional:  CAP_* VEX_* MGW_* ENG_* LA_* JDG_* SAT_* CIO_* TOOLCHAIN_IMAGE_* HARNESS_CONFIG_*
+#                  EXT_ARGOCD_* EXT_WIKIS EXT_WIKI_TOKEN EXT_REGISTRY_* OIDC_* LOG_*
+#     Set here in the Deployment, not in the Secret: PORT, STO_*, EXT_K8S_NAMESPACE, CAP_IMAGE_PULL_SECRET.
+#     Leave EXT_K8S_KUBECONFIG unset in-cluster: EXT then uses the Pod's ServiceAccount token
+#     (KUBERNETES_SERVICE_HOST + /var/run/secrets/kubernetes.io/serviceaccount), bound to the Role below.
+#     CAP_BACKEND_BASE_URL defaults to http://wb-backend.workbench.svc:3001/api, the Service below.
+#     Outside the cluster EXT_K8S_KUBECONFIG names a 0600 kubeconfig instead (deployer-configured).
+#
+# Validate without applying: kubectl apply --dry-run=client --validate=false -f infra/k8s/workbench.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: wb-backend, namespace: workbench }
+---
+# What EXT's ClusterPort does for CAP in its own namespace (edges/ext/ports/cluster/cluster.port.ts):
+# create/get/list/delete of Workspace Pods, their credential Secrets, NetworkPolicies,
+# CiliumNetworkPolicies and dependency-cache PVCs; exec into and read logs of Pods; events and metrics.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: wb-backend, namespace: workbench }
+rules:
+  - apiGroups: [""]
+    resources: [pods, secrets, persistentvolumeclaims, configmaps]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+  - apiGroups: [""]
+    resources: [pods/log, events]
+    verbs: [get, list]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [create, get, list, delete]
+  - apiGroups: [cilium.io]
+    resources: [ciliumnetworkpolicies]
+    verbs: [create, get, list, delete]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: wb-backend, namespace: workbench }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: wb-backend }
+subjects: [{ kind: ServiceAccount, name: wb-backend, namespace: workbench }]
+---
+# CAP's host budget (ClusterPort.nodeCapacity) reads node allocatable and every non-terminal Pod's
+# requests across namespaces: read-only, cluster scope.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: workbench-capacity-read }
+rules:
+  - apiGroups: [""]
+    resources: [nodes, pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: workbench-capacity-read }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: workbench-capacity-read }
+subjects: [{ kind: ServiceAccount, name: wb-backend, namespace: workbench }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: wb-artifacts, namespace: workbench }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: { requests: { storage: 8Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: wb-backup, namespace: workbench }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: { requests: { storage: 4Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wb-backend, namespace: workbench }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: wb-backend } }
+  template:
+    metadata: { labels: { app: wb-backend } }
+    spec:
+      serviceAccountName: wb-backend
+      imagePullSecrets: [{ name: harbor-robot }]
+      containers:
+        - name: backend
+          image: registry.example.com:8443/workbench/backend:${BACKEND_TAG}
+          ports: [{ containerPort: 3001 }]
+          env:
+            - { name: PORT, value: "3001" }
+            # The container has no host-mounted disk: the artifact store and its disk-pressure check both sit on the
+            # wb-artifacts volume, backups on wb-backup.
+            - { name: STO_ROOT, value: /data/artifacts }
+            - { name: STO_SSD_PATH, value: /data/artifacts }
+            - { name: STO_BACKUP_DIR, value: /data/backup }
+            - { name: EXT_K8S_NAMESPACE, value: workbench }
+            - { name: CAP_IMAGE_PULL_SECRET, value: harbor-robot }
+          envFrom: [{ secretRef: { name: wb-backend-env } }]
+          volumeMounts:
+            - { name: artifacts, mountPath: /data/artifacts }
+            - { name: backup, mountPath: /data/backup }
+          readinessProbe: { tcpSocket: { port: 3001 }, periodSeconds: 10 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 2Gi } }
+      volumes:
+        - { name: artifacts, persistentVolumeClaim: { claimName: wb-artifacts } }
+        - { name: backup, persistentVolumeClaim: { claimName: wb-backup } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: wb-backend, namespace: workbench }
+spec:
+  selector: { app: wb-backend }
+  ports: [{ port: 3001, targetPort: 3001 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wb-frontend, namespace: workbench }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: wb-frontend } }
+  template:
+    metadata: { labels: { app: wb-frontend } }
+    spec:
+      imagePullSecrets: [{ name: harbor-robot }]
+      containers:
+        - name: frontend
+          image: registry.example.com:8443/workbench/frontend:${FRONTEND_TAG}
+          ports: [{ containerPort: 80 }]
+          readinessProbe: { tcpSocket: { port: 80 }, periodSeconds: 10 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: wb-frontend, namespace: workbench }
+spec:
+  selector: { app: wb-frontend }
+  ports: [{ port: 80, targetPort: 80 }]

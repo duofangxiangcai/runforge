@@ -1,0 +1,36 @@
+{
+  "note": "Baseline for frontend/tools/async-guard/sweep.spec.ts. Per-file counts of the two async-lifetime defects still present in frontend/src/{components,harness,stores,views} and frontend/src/<feature>/components: 'stale-result' is an async result applied to reactive state with nothing checking that its request is still the current one, and 'unsurfaced-failure' is a Pinia store action that awaits a real dependency and lets a rejection escape with no catch, no settle()/surfaced(), and no `async-guard: caller-surfaces` marker. The gate is shrink-only: a file missing from a rule's map may have no violation of it at all, and a file listed here may not go above its number. These counts are what the P1 family-3/family-4 conversion left behind, not a target -- converting a site means REMOVING it here, which the third assertion per rule enforces. Regenerate after a conversion with UPDATE_ASYNC_GUARD_BASELINE=1 npx vitest run tools/async-guard/sweep.spec.ts; raising a number is a deliberate edit that needs a reason in the commit message. Redesign reset (BE-VIEWS, 2026-11-29): copied from ai-workbench and re-taken from the redesign-ai tree after P5. Raised on purpose for the P5 pages that rewrote the old ones (TicketDeskRuns, LedgersView, ManualTasksView, PendingItemsView, RunView, ActionDialog, DocsDraftPreview, RunActions: 1 stale-result each); entries of deleted files dropped. The original rollout ledger is a private planning note and is not part of this repository.",
+  "rules": {
+    "stale-result": {
+      "src/components/ConnectorCard.vue": 1,
+      "src/pipeline/components/TicketDeskRuns.vue": 1,
+      "src/stores/agents.ts": 4,
+      "src/stores/aiProviders.ts": 1,
+      "src/stores/auth.ts": 1,
+      "src/stores/kb.ts": 8,
+      "src/stores/mr.ts": 2,
+      "src/stores/notifications.ts": 2,
+      "src/stores/projects.ts": 2,
+      "src/stores/relay.ts": 5,
+      "src/stores/terminal.ts": 1,
+      "src/stores/workflow.ts": 2,
+      "src/views/LedgersView.vue": 1,
+      "src/views/LoginView.vue": 1,
+      "src/views/ManualTasksView.vue": 1,
+      "src/views/NotificationBroadcastView.vue": 1,
+      "src/views/NotificationPreferencesView.vue": 3,
+      "src/views/PendingItemsView.vue": 1,
+      "src/views/RunView.vue": 1,
+      "src/views/UsersView.vue": 3,
+      "src/workflow/components/ActionDialog.vue": 1,
+      "src/workflow/components/DocsDraftPreview.vue": 1,
+      "src/workflow/components/RunActions.vue": 1
+    },
+    "unsurfaced-failure": {
+      "src/stores/aiProviders.ts": 7,
+      "src/stores/auth.ts": 1,
+      "src/stores/kb.ts": 1,
+      "src/stores/relay.ts": 3
+    }
+  }
+}

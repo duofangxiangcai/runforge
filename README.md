@@ -1,0 +1,115 @@
+# Runforge
+
+**Runforge** is an AI-First research and development workbench. It coordinates people, agents and tooling around a *Run*: requirements, evidence, reviews and decisions stay in one place and are driven through configurable workflow stations. The backend is organised as a family of components with explicit contracts — WFR (workflow runs), ENG (engine), VEX (visit executor), JDG (judgement panels) and others — each with an offline path so the whole stack runs locally without internal services.
+
+This is the open-source edition. It depends only on public npm packages and a local Postgres: **no private registry, internal host, or access token is required**.
+
+## Repository layout
+
+```
+.
+├── backend/    NestJS (TypeScript) API — own package.json + lockfile
+├── frontend/   Vue 3 + Vite + TypeScript SPA (Element Plus) — own package.json + lockfile
+├── infra/      Compose file for the local Postgres and related scripts
+├── docs/       Runbooks and specifications
+├── config/     Harness configuration helpers
+├── ops/        Operational helper scripts
+├── package.json  Repo-level tooling only — not an npm workspace root
+└── .nvmrc      Node version pin
+```
+
+The root `package.json` holds only shared tooling (knip); it is deliberately **not** an npm workspace. `backend/` and `frontend/` are independent packages with their own lockfiles.
+
+## Prerequisites
+
+- **Node.js 22.18+** and npm 10+. `.nvmrc` pins `22.18.0` (run `nvm use` if you use nvm).
+- **Docker** (or any local Postgres 16+; a pgvector image is used by the compose file).
+- **Public npm only.** No `~/.npmrc` entries for private registries and no tokens are needed.
+
+## Install
+
+Run all three installs from the repository root, in this order:
+
+```bash
+npm ci                          # root tooling (knip)
+cd backend  && npm ci && cd ..
+cd frontend && npm ci && cd ..
+```
+
+`npm ci` installs exactly from the committed lockfiles. Use `npm install` only when you intend to change a lockfile.
+
+## Database and configuration
+
+A pgvector-enabled Postgres is defined in [`infra/compose.yaml`](infra/compose.yaml):
+
+```bash
+docker compose -f infra/compose.yaml up -d
+cp backend/.env.example backend/.env
+```
+
+The example's `DB_*` values target a local Postgres on `localhost:5432` (schema `app`, user/password `postgres`). If your compose file exposes a different port or credentials, edit `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` in `backend/.env` to match it. An empty database is enough — the backend creates its schema and tables at startup.
+
+Everything else in `.env` is optional and off by default. Leave `ANTHROPIC_API_KEY` empty to use the built-in template answer generator. `TERMINAL_SECRET_KEY` and `CONNECTOR_SECRET_KEY` are optional: unset disables stored terminal/connector credentials (those requests answer 503), while a malformed value refuses to start. To enable either, use the output of:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Never commit `backend/.env`; see [`SECURITY.md`](SECURITY.md).
+
+## Run
+
+Use two terminals from the repository root:
+
+```bash
+cd backend && npm run start:dev    # API at http://localhost:3001, routes under /api
+cd frontend && npm run dev         # SPA at http://localhost:5173, proxies /api -> :3001
+```
+
+| Service | URL |
+| --- | --- |
+| Frontend dev server | http://localhost:5173 |
+| Backend API | http://localhost:3001/api |
+
+## Tests and checks
+
+```bash
+cd backend && npm run test:cov
+cd frontend && npm run test:cov
+```
+
+Some backend suites need Postgres. With no test database configured they **skip themselves rather than fail**, so a green run does not prove those paths were exercised. Set the `WORKFLOW_PG_*` / `KB_PG_*` variables in `backend/.env` and run `npm run test:db` to include them.
+
+Static and hygiene checks (no database needed):
+
+```bash
+npm run knip                            # repo root: unused exports/files
+cd backend  && npm run lint:check && npm run typecheck && npm run format:check
+cd frontend && npm run lint:check && npm run typecheck && npm run format:check
+```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full development flow. Changes are summarised in [`CHANGELOG.md`](CHANGELOG.md); the license is [MIT](LICENSE).
+
+## Unified login (Keycloak)
+
+The backend supports optional single sign-on via OpenID Connect (OIDC) against a Keycloak broker. Configure a realm that federates your identity provider on Keycloak's side, so this application does not own a provider app registration.
+
+1. **Configure env vars** in `backend/.env`:
+
+   | Variable | Description |
+   | --- | --- |
+   | `SEED_DEMO_ACCOUNTS` | Must be exactly `true` to seed demo accounts into an empty `auth_user` table. **Defaults to off** — never enable it in production |
+   | `LOCAL_LOGIN_ENABLED` | Password sign-in (`POST /api/auth/login`). Defaults to on; set `false` in production to sign in through SSO only. `false` without `OIDC_ENABLED=true` fails at boot |
+   | `OIDC_ENABLED` | Must be `true` to expose the SSO routes and button. When `false`, all SSO routes refuse |
+   | `OIDC_ISSUER_URL` | The realm issuer, e.g. `https://keycloak.example.com/realms/<realm>` |
+   | `OIDC_CLIENT_ID` | The Keycloak client id, e.g. `workbench` |
+   | `OIDC_CLIENT_SECRET` | Backend-only client secret; inject from your secret manager at deploy time, never ship it to the browser |
+   | `OIDC_REDIRECT_URI` | Must exactly match a redirect URI registered on the client, e.g. `http://localhost:5173/api/auth/oidc/callback` |
+   | `OIDC_IDP_HINT` | Optional. The federated IdP alias, to skip Keycloak's chooser screen |
+   | `OIDC_ALLOW_INSECURE_HTTP` | Set `true` only for a local/test Keycloak served over plain `http`; **never in production** |
+   | `OIDC_ALLOWED_DOMAINS` | A `domain:side` list, e.g. `example.com:DE,example.cn:CN` — both the admission gate and the source of the `side` (CN/DE) derivation |
+
+2. **Access control**: sign-in is allowed only when the email domain matches `OIDC_ALLOWED_DOMAINS`; the same table derives the user's `side`. Tenant boundaries belong to the realm, not to this application.
+3. **Role derivation**: an SSO user's role comes from their Keycloak group membership via a `group → role` mapping maintained by an Admin on the Users page. It is recomputed at every sign-in; there is no per-account role editor for SSO accounts.
+4. **Auto-provisioning**: users passing the domain allow-list are provisioned automatically. A user matching no mapped group receives the lowest-privilege `Viewer` role rather than being rejected.
+5. **Login UI**: when `OIDC_ENABLED=true` the login page shows an SSO button. When `false`, the routes themselves refuse (not just the hidden button), so a disabled instance leaks nothing and local login is unaffected.

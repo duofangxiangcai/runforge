@@ -1,0 +1,48 @@
+{
+  "extends": "./tsconfig.json",
+  // `rootDir` is pinned, not inferred. Without it tsc derives the root from the widest common
+  // directory of the program — and `scripts/kb-eval-run.ts` widens it to the package root, so the
+  // entrypoint lands at `dist/src/main.js` while the Dockerfile CMD and `start:prod` both say
+  // `dist/main.js`. The image then builds green and dies on start. `scripts/` is excluded for the
+  // same reason: it runs through ts-node from source (`npm run kb:eval`), never from dist.
+  // The incremental info must live **inside** `dist/`. `tsconfig.json` has `incremental: true` on,
+  // and `nest-cli.json`'s `deleteOutDir` only deletes `dist/` — it never reaches the
+  // `tsconfig.build.tsbuildinfo` that lands in the package root by default. So every `nest start`
+  // goes: delete the artifact → tsc reads incremental info saying "these files were already
+  // emitted" → **writes zero bytes** → runs `dist/main` → MODULE_NOT_FOUND.
+  //
+  // Measured two forms of this, same root cause: when the artifact is **partially** deleted, the
+  // missing modules never get regenerated (`Found 0 errors` is honest — the types really are fine,
+  // it just doesn't emit anything); when the artifact is deleted **entirely**, `dist/main.js`
+  // simply doesn't exist. The former is more insidious — the compiler reports green, the process
+  // starts, and it only blows up once some request reaches that module.
+  //
+  // Once it's inside `dist/`, the invariant "the incremental info never outlives the artifact it
+  // describes" is guaranteed by **file location**, not by someone remembering to delete one extra
+  // file when clearing dist. Incremental compilation is preserved as before (watch-mode speed is
+  // unaffected).
+  "compilerOptions": {
+    "rootDir": "src",
+    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo"
+  },
+  // Dev-time entrypoints run through ts-node from source, never from dist: the per-component
+  // `*.selfcheck.ts` (`npm run selfcheck`), and the MGW dev helpers `seed-dev-routes.ts` /
+  // `e2e-stub-upstream.ts` (HANDOFF.md runs both with `npx ts-node --transpile-only`). No runtime module
+  // imports any of them.
+  "exclude": [
+    "node_modules",
+    "dist",
+    "scripts",
+    "**/*spec.ts",
+    "**/*.selfcheck.ts",
+    "src/runtime/mgw/seed-dev-routes.ts",
+    "src/runtime/mgw/e2e-stub-upstream.ts",
+    "**/__fixtures__/**",
+    // Test-only helpers (src/core/testing/posix.ts) reference the ambient jest globals, so a
+    // compiled copy in dist/ would throw a ReferenceError on import while sitting next to real
+    // modules. Excluded for the same reason as the specs themselves.
+    "src/core/testing/**",
+    // `*.testing.ts` files are fixtures for specs; no production module imports one.
+    "**/*.testing.ts"
+  ]
+}

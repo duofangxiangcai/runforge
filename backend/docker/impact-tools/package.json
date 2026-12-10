@@ -1,0 +1,10 @@
+{
+  "name": "harness-impact-tools",
+  "private": true,
+  "description": "Station 4's impact producer for the runner image: dependency-cruiser with the TypeScript and Vue parsers it reads sources through. Installed with npm ci from the committed lockfile, so transitive versions are pinned too.",
+  "dependencies": {
+    "@vue/compiler-sfc": "3.5.35",
+    "dependency-cruiser": "16.10.4",
+    "typescript": "5.9.3"
+  }
+}

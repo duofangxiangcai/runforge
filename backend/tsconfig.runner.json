@@ -1,0 +1,12 @@
+{
+  // The runner image's program (RNR, "packaged on its own"): only src/runner/rnr/main.ts and what it
+  // imports (AGT adapters, MGW countUsage, the contract), never the Nest backend. runner.Dockerfile builds this.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "./dist-runner",
+    "incremental": false,
+    "declaration": false
+  },
+  "files": ["src/runner/rnr/main.ts"]
+}

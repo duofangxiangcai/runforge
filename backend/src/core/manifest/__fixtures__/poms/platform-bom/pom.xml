@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- workbench-demo/platform-bom: a bill of materials imported by the core library. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>de.example.platform</groupId>
+  <artifactId>platform-bom</artifactId>
+  <version>4.1.0</version>
+  <packaging>pom</packaging>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>de.example.psa</groupId>
+        <artifactId>psa-order-client</artifactId>
+        <version>5.15.3</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>

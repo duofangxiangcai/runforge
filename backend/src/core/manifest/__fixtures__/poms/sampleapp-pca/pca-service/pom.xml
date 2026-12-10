@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>de.example.sampleapp</groupId>
+    <artifactId>sampleapp-pca-parent</artifactId>
+    <version>7.10.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>pca-service</artifactId>
+  <dependencies>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>pca-model</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>de.example.psa</groupId>
+      <artifactId>psa-customer-client</artifactId>
+    </dependency>
+  </dependencies>
+</project>

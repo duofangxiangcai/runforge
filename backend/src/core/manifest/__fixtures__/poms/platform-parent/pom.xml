@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- workbench-demo/platform-parent: the shared parent; pins the platform service client versions. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.3.4</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>de.example.platform</groupId>
+  <artifactId>platform-parent</artifactId>
+  <version>4.1.0</version>
+  <packaging>pom</packaging>
+
+  <properties>
+    <java.version>17</java.version>
+    <psa.client.version>5.15.3</psa.client.version>
+    <platform.bom.version>4.1.0</platform.bom.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>de.example.psa</groupId>
+        <artifactId>psa-customer-client</artifactId>
+        <version>${psa.client.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <scm>
+    <url>https://git.example.invalid/workbench-demo/platform-parent?view=tree&amp;ref=main</url>
+    <connection>scm:git:https://git.example.invalid/workbench-demo/platform-parent.git</connection>
+  </scm>
+</project>

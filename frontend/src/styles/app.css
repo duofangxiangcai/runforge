@@ -1,0 +1,142 @@
+/* App-level styles. Theme tokens live in theme.css; component styling uses Element Plus variables. */
+@import './theme.css';
+@import './shell.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  color: var(--el-text-color-primary, #1e293b);
+  background: var(--el-bg-color-page, #f5f7fb);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Edge fade on a scroll box while content is hidden past that edge, set by `useScrollEdges`. */
+.wb-scroll-fade-x,
+.wb-scroll-fade-y {
+  --wb-fade-before: #000;
+  --wb-fade-after: #000;
+
+  mask-image: linear-gradient(
+    to var(--wb-fade-direction),
+    var(--wb-fade-before),
+    #000 3rem,
+    #000 calc(100% - 3rem),
+    var(--wb-fade-after)
+  );
+}
+
+.wb-scroll-fade-x {
+  --wb-fade-direction: right;
+}
+
+.wb-scroll-fade-y {
+  --wb-fade-direction: bottom;
+}
+
+:is(.wb-scroll-fade-x, .wb-scroll-fade-y).is-more-before {
+  --wb-fade-before: transparent;
+}
+
+:is(.wb-scroll-fade-x, .wb-scroll-fade-y).is-more-after {
+  --wb-fade-after: transparent;
+}
+
+/* Element Plus puts 12px before every button following another; a row with its own gap opts out. */
+.wb-button-row > .el-button + .el-button {
+  margin-left: 0;
+}
+
+/* A hint under a form field takes a line of its own instead of squeezing the input. */
+.el-form-item__content:has(> .wb-field-hint) {
+  flex-wrap: wrap;
+}
+
+.wb-field-hint {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+}
+
+.wb-block {
+  width: 100%;
+}
+
+/* Shared page chrome, used by PageHeader.vue and the per-page helpers. */
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+.page-head__title {
+  margin: 0;
+}
+
+.page-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.page-head__actions > .el-button {
+  flex-shrink: 0;
+}
+
+.subtitle {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  color: var(--el-text-color-secondary);
+  max-width: 70ch;
+}
+
+.muted {
+  color: var(--el-text-color-secondary);
+  font-size: 0.85rem;
+}
+
+.page-section {
+  margin-bottom: 1rem;
+  border-radius: var(--el-border-radius-base);
+}
+
+/* el-card's body collapses inside an auto-height grid cell; size it to its content here. */
+.settings__card {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings__card .el-card__body {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+/* Sticky detail head on scrolling dialog bodies (run transcript, History detail). */
+.wb-dialog-sticky-head {
+  --wb-dialog-body-pad: 20px;
+  position: sticky;
+  top: calc(-1 * var(--wb-dialog-body-pad));
+  z-index: 1;
+  margin-top: calc(-1 * var(--wb-dialog-body-pad));
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  background: var(--el-bg-color);
+}
