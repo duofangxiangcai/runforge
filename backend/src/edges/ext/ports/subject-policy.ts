@@ -18,7 +18,11 @@ const TABLE: Record<string, SubjectPolicy> = {
   'gitlab-write': { timeoutMs: 30_000, retry: STD },
   'gitlab-git': {
     timeoutMs: 60_000,
-    retry: { maxRetries: 2, on429: STD.on429, backoff: { firstMs: 10_000, factor: 2, jitter: false } },
+    retry: {
+      maxRetries: 2,
+      on429: STD.on429,
+      backoff: { firstMs: 10_000, factor: 2, jitter: false },
+    },
   },
   'ticket:erpnext': { timeoutMs: 15_000, retry: STD },
   'ticket:jira': { timeoutMs: 15_000, retry: STD },

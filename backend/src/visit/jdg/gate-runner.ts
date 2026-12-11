@@ -68,7 +68,13 @@ const OUTPUTS_TOTAL_MAX = 4 * 1024 * 1024
 type Eval =
   | { kind: 'verdict'; v: StoredVerdict; escalate?: { why: string } }
   | { kind: 'failure'; reason: ReasonRef; evidence: Evidence }
-  | { kind: 'inputFailed'; fact: string; reason: ReasonRef; persistence: 'transient' | 'permanent'; evidence: Evidence }
+  | {
+      kind: 'inputFailed'
+      fact: string
+      reason: ReasonRef
+      persistence: 'transient' | 'permanent'
+      evidence: Evidence
+    }
 
 const ref = (element: `core/${string}`, name: string): ReasonRef => ({ element, name })
 
@@ -109,19 +115,31 @@ export class GateRunner {
         source: `${req.station}/${req.phase.name}`,
         category: 'empty-chain',
         fault: 'environment',
-        reproduction: { kind: 'steps', steps: ['The phase declares no gates.', 'Declare at least one gate.'] },
+        reproduction: {
+          kind: 'steps',
+          steps: ['The phase declares no gates.', 'Declare at least one gate.'],
+        },
         title: 'empty-chain',
         detail: 'The gate chain is empty; an empty chain never passes (K-143).',
       })
-      return { kind: 'red', verdicts, reds: [{ gateId: '-', finding: f, unit: req.unit }], advisory: [], facts: [], charges: [] }
+      return {
+        kind: 'red',
+        verdicts,
+        reds: [{ gateId: '-', finding: f, unit: req.unit }],
+        advisory: [],
+        facts: [],
+        charges: [],
+      }
     }
-    if (req.run.id && req.overrides.length > 0) await store.upsertOverrides(req.run.id, req.entryKey, req.overrides)
+    if (req.run.id && req.overrides.length > 0)
+      await store.upsertOverrides(req.run.id, req.entryKey, req.overrides)
     const ov = req.run.id ? await store.overrides(req.run.id, req.entryKey) : []
     // The override that covers a Finding: same ref and, where recorded, same severity (JDG.md §12 "越过放行持久化":
     // the same ref reworded or on another line stays overridden). contentHash is kept with the override for audit
     // only; a wording change never revives an overridden red.
     const coveredBy = (f: Finding): string | null =>
-      ov.find((o) => o.findingRef === f.ref && (o.severity === null || o.severity === f.severity))?.actionRecordId ?? null
+      ov.find((o) => o.findingRef === f.ref && (o.severity === null || o.severity === f.severity))
+        ?.actionRecordId ?? null
 
     const reds: RedOut[] = []
     const advisory: Finding[] = []
@@ -134,7 +152,14 @@ export class GateRunner {
       if (gate.when) {
         const w = this.evalWhen(gate.when, facts)
         if (typeof w === 'object') {
-          if ('error' in w) return { kind: 'failure', verdicts, gateId: gate.id, reason: w.error, evidence: w.detail }
+          if ('error' in w)
+            return {
+              kind: 'failure',
+              verdicts,
+              gateId: gate.id,
+              reason: w.error,
+              evidence: w.detail,
+            }
           return {
             kind: 'inputFailed',
             gateId: gate.id,
@@ -153,8 +178,8 @@ export class GateRunner {
       let v: StoredVerdict
       if (gate.kind === 'human') {
         const decided =
-          req.humanDecisions.find((h) => h.gateId === gate.id && h.outcome === 'accepted')?.actionRecordId ??
-          (await store.humanVerdict(req.retryChainId, gate.id))
+          req.humanDecisions.find((h) => h.gateId === gate.id && h.outcome === 'accepted')
+            ?.actionRecordId ?? (await store.humanVerdict(req.retryChainId, gate.id))
         if (!decided) {
           return {
             kind: 'awaitHuman',
@@ -167,8 +192,16 @@ export class GateRunner {
         v = this.verdict(gate, null, null, 'passed', [], [], false)
         v.human = { actionRecordId: decided }
         if (!req.humanDecisions.some((h) => h.gateId === gate.id)) v.reused = true
-        else await store.putUnkeyed({ ...v, runId: req.run.id, chainId: req.retryChainId, attemptId: req.attemptId })
-        await store.audit(req.attemptId, req.run.id, gate.id, v.reused ? 'reused' : 'ran', { human: decided })
+        else
+          await store.putUnkeyed({
+            ...v,
+            runId: req.run.id,
+            chainId: req.retryChainId,
+            attemptId: req.attemptId,
+          })
+        await store.audit(req.attemptId, req.run.id, gate.id, v.reused ? 'reused' : 'ran', {
+          human: decided,
+        })
       } else if (gate.kind === 'panel') {
         const fp = panelFingerprint(gate)
         const key = req.fresh ? null : gateKey(gate, fp, null, this.keyCtx(req))
@@ -190,7 +223,13 @@ export class GateRunner {
           if (p.kind === 'pending') return { kind: 'pending', charges: p.charges }
           if (p.kind === 'deferred') return p
           if (p.kind === 'failure') {
-            return { kind: 'failure', verdicts, gateId: gate.id, reason: p.reason, evidence: { message: p.message } }
+            return {
+              kind: 'failure',
+              verdicts,
+              gateId: gate.id,
+              reason: p.reason,
+              evidence: { message: p.message },
+            }
           }
           if (p.kind === 'inputFailed') {
             return {
@@ -204,7 +243,9 @@ export class GateRunner {
           }
           if (p.kind === 'escalate') {
             if (p.why === 'lane-no-verdict-at-limit') {
-              await store.audit(req.attemptId, req.run.id, gate.id, 'onAbsentApplied', { notRun: 'no-verdict' })
+              await store.audit(req.attemptId, req.run.id, gate.id, 'onAbsentApplied', {
+                notRun: 'no-verdict',
+              })
             }
             return { kind: 'escalate', verdicts, gateId: gate.id, why: p.why, findings: p.findings }
           }
@@ -214,7 +255,14 @@ export class GateRunner {
         }
       } else if (gate.kind === 'check') {
         const e = await this.runCheck(gate, req, facts)
-        if (e.kind === 'failure') return { kind: 'failure', verdicts, gateId: gate.id, reason: e.reason, evidence: e.evidence }
+        if (e.kind === 'failure')
+          return {
+            kind: 'failure',
+            verdicts,
+            gateId: gate.id,
+            reason: e.reason,
+            evidence: e.evidence,
+          }
         if (e.kind === 'inputFailed') {
           return {
             kind: 'inputFailed',
@@ -228,7 +276,13 @@ export class GateRunner {
         v = e.v
         if (e.escalate) {
           verdicts.push(v)
-          return { kind: 'escalate', verdicts, gateId: gate.id, why: 'check-escalate', findings: v.findings } // K-147
+          return {
+            kind: 'escalate',
+            verdicts,
+            gateId: gate.id,
+            why: 'check-escalate',
+            findings: v.findings,
+          } // K-147
         }
       } else {
         throw new Error(`JDG: unknown gate kind ${(gate as { kind: string }).kind}`)
@@ -238,10 +292,19 @@ export class GateRunner {
       if (v.outcome === 'notRun') {
         const reason = v.notRun ?? 'no-verdict'
         const mode = gate.onAbsent.byReason?.[reason] ?? gate.onAbsent.default // X-017
-        await store.audit(req.attemptId, req.run.id, gate.id, 'onAbsentApplied', { notRun: reason, mode })
+        await store.audit(req.attemptId, req.run.id, gate.id, 'onAbsentApplied', {
+          notRun: reason,
+          mode,
+        })
         if (mode === 'notRun') continue // recorded, never passed
         if (mode === 'hold' && gate.onAbsent.hold) {
-          return { kind: 'hold', verdicts, gateId: gate.id, awaits: gate.onAbsent.hold.awaits, deadline: gate.onAbsent.hold }
+          return {
+            kind: 'hold',
+            verdicts,
+            gateId: gate.id,
+            awaits: gate.onAbsent.hold.awaits,
+            deadline: gate.onAbsent.hold,
+          }
         }
         return {
           kind: 'absent',
@@ -255,13 +318,19 @@ export class GateRunner {
       if (v.outcome === 'red') {
         const overridden = v.findings.filter((f) => coveredBy(f) !== null)
         if (overridden.length > 0) {
-          v.overridden = overridden.map((f) => ({ findingRef: f.ref, actionRecordId: coveredBy(f)! }))
+          v.overridden = overridden.map((f) => ({
+            findingRef: f.ref,
+            actionRecordId: coveredBy(f)!,
+          }))
           v.findings = v.findings.filter((f) => coveredBy(f) === null)
-          await store.audit(req.attemptId, req.run.id, gate.id, 'overridden', { refs: overridden.map((f) => f.ref) })
+          await store.audit(req.attemptId, req.run.id, gate.id, 'overridden', {
+            refs: overridden.map((f) => f.ref),
+          })
         }
         const gating = v.findings.filter(isBlocking)
         if (gating.length > 0) {
-          if (v.force === 'advisory') advisory.push(...v.findings) // K-154, K-155
+          if (v.force === 'advisory')
+            advisory.push(...v.findings) // K-154, K-155
           else {
             reds.push(...gating.map((f) => ({ gateId: gate.id, finding: f, unit: req.unit })))
             if (req.phase.mode === 'stopAtFirstRed') break // K-149
@@ -283,7 +352,11 @@ export class GateRunner {
     const c = gate.check!
     const entry = host.entry(c.plugin)
     if (!entry || entry.slot !== 'Check') {
-      return { kind: 'failure', reason: ref('core/plugin-host', 'plugin-missing'), evidence: { message: `${c.plugin} is not a catalogued Check` } }
+      return {
+        kind: 'failure',
+        reason: ref('core/plugin-host', 'plugin-missing'),
+        evidence: { message: `${c.plugin} is not a catalogued Check` },
+      }
     }
     const manifest = entry.plugin.manifest as CheckManifest
     const fp = entry.fingerprint
@@ -298,7 +371,13 @@ export class GateRunner {
     for (const b of c.facts) {
       const fv = await host.invokeSource(b.plugin, this.sourceRequest(req, b), this.views(req))
       if (fv.state === 'failed') {
-        return { kind: 'inputFailed', fact: fv.type, reason: fv.reason, persistence: fv.persistence, evidence: fv.detail }
+        return {
+          kind: 'inputFailed',
+          fact: fv.type,
+          reason: fv.reason,
+          persistence: fv.persistence,
+          evidence: fv.detail,
+        }
       }
       f = extend(f, [fv])
     }
@@ -306,7 +385,13 @@ export class GateRunner {
     if (c.runsIn === 'workspace') {
       rec = req.workspaceRecords.find((r) => r.gateId === gate.id && r.side === 'change')
       if (!rec) {
-        return this.finishEarly({ kind: 'notRun', reason: 'no-verdict', detail: { message: 'no command record' } }, gate, req, fp, key) // C6
+        return this.finishEarly(
+          { kind: 'notRun', reason: 'no-verdict', detail: { message: 'no command record' } },
+          gate,
+          req,
+          fp,
+          key,
+        ) // C6
       }
       if (rec.skipped === 'reused') return this.finishEarly({ kind: 'reused' }, gate, req, fp, key)
       const bad = this.recordProblem(rec, req)
@@ -335,7 +420,8 @@ export class GateRunner {
         flipped = findings.filter((x) => onBase.has(x.ref)).map((x) => x.ref)
         findings = regressions
         passed = !regressions.some(isBlocking)
-        if (flipped.length > 0) await store.audit(req.attemptId, req.run.id, gate.id, 'flipped', { refs: flipped })
+        if (flipped.length > 0)
+          await store.audit(req.attemptId, req.run.id, gate.id, 'flipped', { refs: flipped })
       }
     }
     if (manifest.incremental && out.res.evidenceByBlob && req.run.id) {
@@ -343,7 +429,14 @@ export class GateRunner {
       await store.putBlobEvidence(scope, req.run.id, gate.id, fp, out.res.evidenceByBlob)
     }
     if (rec?.rerun && passed) {
-      outFacts = [...outFacts, { state: 'content', type: FLAKE_FACT, value: { gateId: gate.id, firstExitCode: rec.rerun.firstExitCode } }]
+      outFacts = [
+        ...outFacts,
+        {
+          state: 'content',
+          type: FLAKE_FACT,
+          value: { gateId: gate.id, firstExitCode: rec.rerun.firstExitCode },
+        },
+      ]
     }
     const v = this.verdict(gate, fp, key, passed ? 'passed' : 'red', findings, outFacts, false)
     v.flipped = flipped
@@ -356,12 +449,19 @@ export class GateRunner {
     if (rec.oom) {
       return {
         kind: 'failure',
-        reason: ref('core/workspace', rec.oomResizable === false ? 'oom-at-ceiling' : 'oom-resizable'),
+        reason: ref(
+          'core/workspace',
+          rec.oomResizable === false ? 'oom-at-ceiling' : 'oom-resizable',
+        ),
         evidence: { message: `gate command ${rec.profileKey} was OOM-killed` },
       } // K-162
     }
     if (rec.evicted) {
-      return { kind: 'failure', reason: ref('core/workspace', 'evicted'), evidence: { message: `gate command ${rec.profileKey} was evicted` } }
+      return {
+        kind: 'failure',
+        reason: ref('core/workspace', 'evicted'),
+        evidence: { message: `gate command ${rec.profileKey} was evicted` },
+      }
     }
     if (rec.configRef !== req.targetRef) {
       // D-13.4: the config must come from the target ref, never from the worktree the Agent wrote.
@@ -380,7 +480,16 @@ export class GateRunner {
     facts: FactBag,
     treeHash: string,
   ):
-    | { kind: 'ok'; res: { passed: boolean; findings: Finding[]; facts: FactValue[]; escalate?: { why: string }; evidenceByBlob?: Record<string, JsonValue> } }
+    | {
+        kind: 'ok'
+        res: {
+          passed: boolean
+          findings: Finding[]
+          facts: FactValue[]
+          escalate?: { why: string }
+          evidenceByBlob?: Record<string, JsonValue>
+        }
+      }
     | { kind: 'notRun'; reason: NotRunReason; detail: Evidence }
     | { kind: 'failure'; reason: ReasonRef; detail: Evidence } {
     const c = gate.check!
@@ -401,7 +510,11 @@ export class GateRunner {
     if (out.kind === 'notRun') return { kind: 'notRun', reason: out.reason, detail: out.detail }
     // K-213: a gating red needs a reproduction (PH enforces makeFinding; a breach is the Check's).
     if (!out.passed && out.findings.some((x) => isBlocking(x) && !x.reproduction)) {
-      return { kind: 'notRun', reason: 'unparsable', detail: { message: 'gating Finding without reproduction' } }
+      return {
+        kind: 'notRun',
+        reason: 'unparsable',
+        detail: { message: 'gating Finding without reproduction' },
+      }
     }
     return { kind: 'ok', res: out }
   }
@@ -418,7 +531,11 @@ export class GateRunner {
       // Preflight hit: the runner skipped the command; a miss here (row deleted since) is no-verdict.
       const row = key ? await this.d.store.getVerdict(key) : null
       if (row) return { kind: 'verdict', v: this.fromRow(row, gate, true) }
-      out = { kind: 'notRun', reason: 'no-verdict', detail: { message: 'command skipped as reused, no stored Verdict' } }
+      out = {
+        kind: 'notRun',
+        reason: 'no-verdict',
+        detail: { message: 'command skipped as reused, no stored Verdict' },
+      }
     }
     const v = this.verdict(gate, fp, key, 'notRun', [], [], false)
     v.notRun = out.reason
@@ -454,7 +571,10 @@ export class GateRunner {
       v =
         out.kind === 'verdict'
           ? this.verdict(gate, fp, key, out.passed ? 'passed' : 'red', out.findings, [], false)
-          : { ...this.verdict(gate, fp, key, 'notRun', [], [], false), notRun: out.kind === 'notRun' ? out.reason : 'undecided' }
+          : {
+              ...this.verdict(gate, fp, key, 'notRun', [], [], false),
+              notRun: out.kind === 'notRun' ? out.reason : 'undecided',
+            }
     }
     await this.persist(v, gate, req, gate.check!.plugin, 'baseline', argv, req.tree.baseline)
     return v
@@ -469,11 +589,19 @@ export class GateRunner {
       if (this.d.readArtifact && total < OUTPUTS_TOTAL_MAX) {
         const got = await this.d.readArtifact(o.artifactRef)
         if (got.kind === 'content') {
-          content = await readCapped((got as { stream: Readable }).stream, Math.min(OUTPUT_MAX, OUTPUTS_TOTAL_MAX - total))
+          content = await readCapped(
+            (got as { stream: Readable }).stream,
+            Math.min(OUTPUT_MAX, OUTPUTS_TOTAL_MAX - total),
+          )
           total += Buffer.byteLength(content)
         }
       }
-      outputs.push({ path: o.path, artifactRef: o.artifactRef, bytes: o.bytes, ...(content !== undefined ? { content } : {}) })
+      outputs.push({
+        path: o.path,
+        artifactRef: o.artifactRef,
+        bytes: o.bytes,
+        ...(content !== undefined ? { content } : {}),
+      })
     }
     return {
       state: 'content',
@@ -521,7 +649,11 @@ export class GateRunner {
     return { error: r.reason, detail: r.detail }
   }
 
-  private argvFor(gate: GateDecl, m: CheckManifest, profile: RuntimeProfileView | null): string[] | null {
+  private argvFor(
+    gate: GateDecl,
+    m: CheckManifest,
+    profile: RuntimeProfileView | null,
+  ): string[] | null {
     if (gate.check?.runsIn !== 'workspace') return null
     const k = gate.check.command ?? m.command?.profileKey
     return (k && profile?.commands[k]) || null
@@ -579,7 +711,17 @@ export class GateRunner {
     facts: FactValue[],
     reused: boolean,
   ): StoredVerdict {
-    return { gateId: gate.id, pluginFingerprint: fp, verdictKey: key, outcome, findings, facts, force: this.force(gate), reused, flipped: [] }
+    return {
+      gateId: gate.id,
+      pluginFingerprint: fp,
+      verdictKey: key,
+      outcome,
+      findings,
+      facts,
+      force: this.force(gate),
+      reused,
+      flipped: [],
+    }
   }
 
   private fromRow(row: VerdictRow, gate: GateDecl, reused: boolean): StoredVerdict {
@@ -609,33 +751,41 @@ export class GateRunner {
     const { store } = this.d
     // A notRun is never keyed: the next Attempt on the same tree must run the gate again.
     if (v.verdictKey && req.run.id && gate.treeScope !== 'none' && v.outcome !== 'notRun') {
-      const stored = await store.putVerdict({
-        key: v.verdictKey,
-        runId: req.run.id,
-        planId: req.run.planId,
-        gateId: gate.id,
-        pluginId,
-        pluginFingerprint: v.pluginFingerprint,
-        commandProfile: argv ? (gate.check?.command ?? null) : null,
-        image: req.image,
-        treeHash: treeHashFor(gate.treeScope, tree),
-        treeScope: gate.treeScope,
-        side,
-        peerHeads: req.peerHeads,
-        outcome: v.outcome,
-        notRun: v.notRun ?? null,
-        findings: v.findings,
-        facts: v.facts,
-        flipped: v.flipped,
-        producedBy: req.attemptId,
-      }, req.fresh)
+      const stored = await store.putVerdict(
+        {
+          key: v.verdictKey,
+          runId: req.run.id,
+          planId: req.run.planId,
+          gateId: gate.id,
+          pluginId,
+          pluginFingerprint: v.pluginFingerprint,
+          commandProfile: argv ? (gate.check?.command ?? null) : null,
+          image: req.image,
+          treeHash: treeHashFor(gate.treeScope, tree),
+          treeScope: gate.treeScope,
+          side,
+          peerHeads: req.peerHeads,
+          outcome: v.outcome,
+          notRun: v.notRun ?? null,
+          findings: v.findings,
+          facts: v.facts,
+          flipped: v.flipped,
+          producedBy: req.attemptId,
+        },
+        req.fresh,
+      )
       // The first insert wins (JDG §5): a concurrent equal key answers with the stored Verdict.
       v.outcome = stored.outcome
       v.findings = stored.findings
       v.facts = stored.facts
       v.flipped = stored.flipped
     } else {
-      await store.putUnkeyed({ ...v, runId: req.run.id, chainId: req.retryChainId, attemptId: req.attemptId })
+      await store.putUnkeyed({
+        ...v,
+        runId: req.run.id,
+        chainId: req.retryChainId,
+        attemptId: req.attemptId,
+      })
     }
     await store.audit(req.attemptId, req.run.id, gate.id, 'ran', {
       side,
@@ -648,39 +798,71 @@ export class GateRunner {
 
   // ---------------------------------------------------------------- validate / disclose / preflight
 
-  validateChain(phase: { gates: GateDecl[]; mode: string }, profile: RuntimeProfileView | null): ValidationIssue[] {
+  validateChain(
+    phase: { gates: GateDecl[]; mode: string },
+    profile: RuntimeProfileView | null,
+  ): ValidationIssue[] {
     const out: ValidationIssue[] = []
-    if (phase.gates.length === 0) out.push({ gateId: '-', code: 'empty-chain', message: 'the phase declares no gates (K-143)' })
+    if (phase.gates.length === 0)
+      out.push({ gateId: '-', code: 'empty-chain', message: 'the phase declares no gates (K-143)' })
     for (const g of phase.gates) {
       if (phase.mode === 'collectAll' && g.kind !== 'check') {
-        out.push({ gateId: g.id, code: 'collectall-non-check', message: 'collectAll allows check gates only (K-149)' })
+        out.push({
+          gateId: g.id,
+          code: 'collectall-non-check',
+          message: 'collectAll allows check gates only (K-149)',
+        })
       }
       const modes = [g.onAbsent.default, ...Object.values(g.onAbsent.byReason ?? {})]
       if (modes.includes('hold') && !g.onAbsent.hold?.awaits) {
-        out.push({ gateId: g.id, code: 'onabsent-hold-without-awaits', message: 'onAbsent hold needs an awaited fact (I-1)' })
+        out.push({
+          gateId: g.id,
+          code: 'onabsent-hold-without-awaits',
+          message: 'onAbsent hold needs an awaited fact (I-1)',
+        })
       }
       for (const r of Object.keys(g.onAbsent.byReason ?? {})) {
         if (!(NOT_RUN_REASONS as string[]).includes(r)) {
-          out.push({ gateId: g.id, code: 'onabsent-hold-without-awaits', message: `unknown notRun reason ${r}` })
+          out.push({
+            gateId: g.id,
+            code: 'onabsent-hold-without-awaits',
+            message: `unknown notRun reason ${r}`,
+          })
         }
       }
       if (g.kind !== 'check' || !g.check) continue
       const m = this.d.host.entry(g.check.plugin)?.plugin.manifest as CheckManifest | undefined
       if (!m || m.slot !== 'Check') {
-        out.push({ gateId: g.id, code: 'command-missing', message: `${g.check.plugin} is not a catalogued Check` })
+        out.push({
+          gateId: g.id,
+          code: 'command-missing',
+          message: `${g.check.plugin} is not a catalogued Check`,
+        })
         continue
       }
       if (!m.runsIn.includes(g.check.runsIn)) {
-        out.push({ gateId: g.id, code: 'runs-in-mismatch', message: `${g.check.plugin} cannot run in ${g.check.runsIn}` })
+        out.push({
+          gateId: g.id,
+          code: 'runs-in-mismatch',
+          message: `${g.check.plugin} cannot run in ${g.check.runsIn}`,
+        })
       }
       if (g.check.runsIn === 'workspace') {
         const k = g.check.command ?? m.command?.profileKey
         if (!k || !profile?.commands[k]?.length) {
-          out.push({ gateId: g.id, code: 'command-missing', message: `runtime profile ${profile?.profileKey ?? '?'} has no command ${k ?? '?'}` })
+          out.push({
+            gateId: g.id,
+            code: 'command-missing',
+            message: `runtime profile ${profile?.profileKey ?? '?'} has no command ${k ?? '?'}`,
+          })
         }
       }
       if (m.evidence === 'opinion' && g.force === 'gating') {
-        out.push({ gateId: g.id, code: 'opinion-gating', message: 'an opinion-only gate is forced advisory (K-155)' })
+        out.push({
+          gateId: g.id,
+          code: 'opinion-gating',
+          message: 'an opinion-only gate is forced advisory (K-155)',
+        })
       }
     }
     return out
@@ -715,7 +897,12 @@ export class GateRunner {
     profile?: RuntimeProfileView | null
   }): Promise<{ reused: string[]; baselineReused: string[] }> {
     if (req.fresh) return { reused: [], baselineReused: [] }
-    const ctx: KeyContext = { run: { id: req.runId, planId: req.planId }, tree: req.tree, peerHeads: req.peerHeads, image: req.image }
+    const ctx: KeyContext = {
+      run: { id: req.runId, planId: req.planId },
+      tree: req.tree,
+      peerHeads: req.peerHeads,
+      image: req.image,
+    }
     const change = new Map<string, string>()
     const base = new Map<string, string>()
     for (const g of req.phase.gates) {
@@ -750,10 +937,21 @@ export class GateRunner {
           const rows = await this.d.store.lateVerdicts(q.runId, q.station, q.gate)
           return {
             kind: 'content' as const,
-            value: rows.map((r) => ({ station: q.station, gate: q.gate, lane: r.lane, entryKey: r.entryKey, verdict: r.verdict as JsonValue, arrivedAt: r.arrivedAt })),
+            value: rows.map((r) => ({
+              station: q.station,
+              gate: q.gate,
+              lane: r.lane,
+              entryKey: r.entryKey,
+              verdict: r.verdict as JsonValue,
+              arrivedAt: r.arrivedAt,
+            })),
           }
         } catch (err) {
-          return { kind: 'failed' as const, reason: 'core/external:transient', evidence: { message: err instanceof Error ? err.message : String(err) } }
+          return {
+            kind: 'failed' as const,
+            reason: 'core/external:transient',
+            evidence: { message: err instanceof Error ? err.message : String(err) },
+          }
         }
       },
     }

@@ -34,7 +34,8 @@ const epoch = (v: unknown): number | null => {
   const t = typeof v === 'number' ? v : Date.parse(v)
   return Number.isFinite(t) ? t : null
 }
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 ? v : typeof v === 'number' ? String(v) : undefined)
+const str = (v: unknown): string | undefined =>
+  typeof v === 'string' && v.length > 0 ? v : typeof v === 'number' ? String(v) : undefined
 
 // Object identity and version, read off the payload the way the old trigger controller did.
 export function objectOf(source: WebhookSource, b: Record<string, unknown>): ObjectId {
@@ -43,18 +44,30 @@ export function objectOf(source: WebhookSource, b: Record<string, unknown>): Obj
     const project = str((b.project as Record<string, unknown> | undefined)?.path_with_namespace)
     const attrs = (b.object_attributes ?? {}) as Record<string, unknown>
     const id = kind === 'merge_request' ? str(attrs.iid) : str(attrs.id)
-    const ref = kind === 'merge_request' ? `mr:${project ?? '?'}/${id ?? '?'}` : `${kind}:${project ?? '?'}/${id ?? '?'}`
+    const ref =
+      kind === 'merge_request'
+        ? `mr:${project ?? '?'}/${id ?? '?'}`
+        : `${kind}:${project ?? '?'}/${id ?? '?'}`
     // Only an MR hook carries the updated_at that versions it; others are never "older".
-    return { ref, seq: kind === 'merge_request' ? epoch(attrs.updated_at) : null, match: project ? { repo: project } : {} }
+    return {
+      ref,
+      seq: kind === 'merge_request' ? epoch(attrs.updated_at) : null,
+      match: project ? { repo: project } : {},
+    }
   }
   if (source === 'erpnext') {
     const name = str(b.name)
-    return { ref: `ticket:${name ?? '?'}`, seq: epoch(b.modified), match: name ? { ticket: name } : {} }
+    return {
+      ref: `ticket:${name ?? '?'}`,
+      seq: epoch(b.modified),
+      match: name ? { ticket: name } : {},
+    }
   }
   if (source === 'jira') {
     const issue = (b.issue ?? {}) as Record<string, unknown>
     const key = str(issue.key)
-    const updated = epoch((issue.fields as Record<string, unknown> | undefined)?.updated) ?? epoch(b.timestamp)
+    const updated =
+      epoch((issue.fields as Record<string, unknown> | undefined)?.updated) ?? epoch(b.timestamp)
     return { ref: `ticket:${key ?? '?'}`, seq: updated, match: key ? { ticket: key } : {} }
   }
   const project = str((b.project as Record<string, unknown> | undefined)?.path_with_namespace)
@@ -65,7 +78,9 @@ export function objectOf(source: WebhookSource, b: Record<string, unknown>): Obj
 function parseBody(raw: Buffer): { ok: true; body: Record<string, unknown> } | { ok: false } {
   try {
     const v = JSON.parse(raw.toString('utf8')) as unknown
-    return v && typeof v === 'object' && !Array.isArray(v) ? { ok: true, body: v as Record<string, unknown> } : { ok: false }
+    return v && typeof v === 'object' && !Array.isArray(v)
+      ? { ok: true, body: v as Record<string, unknown> }
+      : { ok: false }
   } catch {
     return { ok: false }
   }
@@ -90,7 +105,8 @@ export async function ingestWebhook(
         `select max_seq from webhook_hw where source = $1 and object_ref = $2 for update`,
         [source, obj.ref],
       )
-      if (hw.rows[0] && Number(hw.rows[0].max_seq) >= obj.seq) return { status: 200 as const, reason: 'older-or-equal delivery' }
+      if (hw.rows[0] && Number(hw.rows[0].max_seq) >= obj.seq)
+        return { status: 200 as const, reason: 'older-or-equal delivery' }
     }
     const ins = await tx.query<{ id: string }>(
       `insert into webhook_inbox (source, dedupe_key, object_ref, object_seq, payload)

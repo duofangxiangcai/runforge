@@ -235,7 +235,12 @@ describe('KbWriteModule declares the whole write path', () => {
   // than binding any of it a second time.
   it('is imported by KbApiModule, which declares none of the write path itself', () => {
     // StoModule + HacModule: station 6's held drafts are docs PendingItems acted on through HAC.
-    expect(Reflect.getMetadata('imports', KbApiModule)).toEqual([KbModule, KbWriteModule, StoModule, HacModule])
+    expect(Reflect.getMetadata('imports', KbApiModule)).toEqual([
+      KbModule,
+      KbWriteModule,
+      StoModule,
+      HacModule,
+    ])
     expect(Reflect.getMetadata('providers', KbApiModule)).toEqual([FreshnessScanDriver])
   })
 
@@ -408,7 +413,10 @@ describe('KbWriteModule, one general wiki for the gate and the backstop', () => 
   )
 
   it('trims the configured wiki, so a stray newline does not name a wiki nothing matches', () => {
-    const resolve = container({ ...WIKI_ENV, KB_WRITE_GENERAL_WIKI: '  workbench-demo/general-wiki\n' })
+    const resolve = container({
+      ...WIKI_ENV,
+      KB_WRITE_GENERAL_WIKI: '  workbench-demo/general-wiki\n',
+    })
     expect((resolve(WRITE_GATE_OPTIONS) as WriteGateOptions).generalWiki).toBe(
       'workbench-demo/general-wiki',
     )

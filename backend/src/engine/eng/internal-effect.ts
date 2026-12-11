@@ -31,26 +31,42 @@ export function ledgerWritePort(a: {
   return {
     async write(w) {
       if (w.ledger === PLAN_LEDGER) {
-        if (a.effectName !== a.v.multiRepo?.createdBy) throw new Error(`Effect ${a.effectName} is not multiRepo.createdBy; the Plan is written only by it (EI-14)`)
-        return writePlan(a.tx, { run: a.run, v: a.v, multiRepo: a.multiRepo, payload: w.payload as never, expect: w.expect })
+        if (a.effectName !== a.v.multiRepo?.createdBy)
+          throw new Error(
+            `Effect ${a.effectName} is not multiRepo.createdBy; the Plan is written only by it (EI-14)`,
+          )
+        return writePlan(a.tx, {
+          run: a.run,
+          v: a.v,
+          multiRepo: a.multiRepo,
+          payload: w.payload as never,
+          expect: w.expect,
+        })
       }
       const reserved = w.ledger === REPO_SET_LEDGER
       if (reserved && a.effectName !== a.v.multiRepo?.repoSetBy) {
-        throw new Error(`Effect ${a.effectName} is not multiRepo.repoSetBy; the repository set is written only by it (K-281)`)
+        throw new Error(
+          `Effect ${a.effectName} is not multiRepo.repoSetBy; the repository set is written only by it (K-281)`,
+        )
       }
       const decl = a.v.stations.flatMap((s) => s.ledgers ?? []).find((l) => l.name === w.ledger)
-      if (!decl && !reserved) throw new Error(`ledger ${w.ledger} is not declared in ${a.v.ref.name}@${a.v.ref.version}`)
+      if (!decl && !reserved)
+        throw new Error(`ledger ${w.ledger} is not declared in ${a.v.ref.name}@${a.v.ref.version}`)
       const cols = decl?.key ?? DEFAULT_KEY
       const key = cols
         .map((c) => {
           const v = c === 'repo' ? a.run.repo : c === 'ticket' ? a.run.ticket_ref : w.keyParts[c]
-          if (v === undefined || v === '') throw new Error(`ledger ${w.ledger}: key column ${c} has no value`)
+          if (v === undefined || v === '')
+            throw new Error(`ledger ${w.ledger}: key column ${c} has no value`)
           return v
         })
         .join('/')
       let expect: number | 'absent'
       if (w.expect === null) {
-        const { rows } = await a.tx.query<{ version: number }>(`select version from ledger_entry where ledger = $1 and key = $2`, [w.ledger, key])
+        const { rows } = await a.tx.query<{ version: number }>(
+          `select version from ledger_entry where ledger = $1 and key = $2`,
+          [w.ledger, key],
+        )
         expect = rows[0]?.version ?? 'absent'
       } else expect = w.expect === 'absent' ? 'absent' : Number(w.expect)
       const r = await a.ledger.writeLedger(a.tx, {
@@ -65,7 +81,11 @@ export function ledgerWritePort(a: {
         runId: a.run.id,
         ticketRef: a.run.ticket_ref,
       })
-      if (r.outcome === 'version-mismatch') return { outcome: 'version-mismatch', current: r.current ? { version: r.current.version } : null }
+      if (r.outcome === 'version-mismatch')
+        return {
+          outcome: 'version-mismatch',
+          current: r.current ? { version: r.current.version } : null,
+        }
       if (reserved) {
         const repos = (w.payload as { repos?: unknown })?.repos
         if (Array.isArray(repos)) await syncPlanRepos(a.tx, a.run.id, repos.map(String))
@@ -90,13 +110,35 @@ export async function runInternalEffect(a: {
   params?: Record<string, unknown>
   conclusion?: EffectRequest['conclusion']
 }): Promise<void> {
-  const idem = idemKeyOf({ subjectKind: 'run', subjectId: a.run.id, entryKey: a.entryKey, effectName: a.effect.name, artifactHash: a.artifactHash })
-  const port = ledgerWritePort({ ledger: a.ledger, tx: a.tx, v: a.v, run: a.run, effectName: a.effect.name, idemKey: idem,
-    writerStation: a.writerStation, multiRepo: a.multiRepo })
-  const { rows } = await a.tx.query<{ t: string }>(`select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as t`)
+  const idem = idemKeyOf({
+    subjectKind: 'run',
+    subjectId: a.run.id,
+    entryKey: a.entryKey,
+    effectName: a.effect.name,
+    artifactHash: a.artifactHash,
+  })
+  const port = ledgerWritePort({
+    ledger: a.ledger,
+    tx: a.tx,
+    v: a.v,
+    run: a.run,
+    effectName: a.effect.name,
+    idemKey: idem,
+    writerStation: a.writerStation,
+    multiRepo: a.multiRepo,
+  })
+  const { rows } = await a.tx.query<{ t: string }>(
+    `select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as t`,
+  )
   const call = (expectVersion: string | null) => {
     const req: EffectRequest = {
-      meta: { runId: a.run.id, entryKey: a.entryKey, attemptId: null, correlationId: `${a.run.id}/${a.entryKey}`, now: rows[0].t },
+      meta: {
+        runId: a.run.id,
+        entryKey: a.entryKey,
+        attemptId: null,
+        correlationId: `${a.run.id}/${a.entryKey}`,
+        now: rows[0].t,
+      },
       idempotencyKey: idem,
       subject: { runId: a.run.id, planId: a.run.plan_id },
       entryKey: a.entryKey,
@@ -107,7 +149,10 @@ export async function runInternalEffect(a: {
       deadline: new Date(Date.parse(rows[0].t) + 5000).toISOString(),
       signal: AbortSignal.timeout(5000),
     }
-    return a.ph.invokeEffector(a.effect.effector.plugin as PluginId, req, { ledgerWrite: port, ledgerRead: a.ledger.ledgerReadView() })
+    return a.ph.invokeEffector(a.effect.effector.plugin as PluginId, req, {
+      ledgerWrite: port,
+      ledgerRead: a.ledger.ledgerReadView(),
+    })
   }
   let out = await call(null)
   // fix-2 I-20 / K-374: recompute against the returned version once in the same tx; a second mismatch aborts uncounted.
@@ -116,18 +161,30 @@ export async function runInternalEffect(a: {
     if (out.kind === 'expectMismatch') throw new InTxVersionMismatch(a.effect.name)
   }
   if (out.kind === 'done') return
-  const msg = out.kind === 'refused' ? out.message : out.kind === 'unknown' ? out.detail.message : `${out.reason}: ${out.detail.message}`
+  const msg =
+    out.kind === 'refused'
+      ? out.message
+      : out.kind === 'unknown'
+        ? out.detail.message
+        : `${out.reason}: ${out.detail.message}`
   throw new InTxEffectFailed(a.effect.name, msg)
 }
 
 /** The `from` Artifact body an internal Effect writes from (EffectRequest.artifact), by Run and hash. */
-export async function loadArtifact(tx: Queryable, store: ArtifactStore, runId: string, type: string, hash: string)
-  : Promise<{ hash: string; type: string; body: JsonValue } | null> {
+export async function loadArtifact(
+  tx: Queryable,
+  store: ArtifactStore,
+  runId: string,
+  type: string,
+  hash: string,
+): Promise<{ hash: string; type: string; body: JsonValue } | null> {
   const { rows } = await tx.query<{ id: string }>(
     `select a.id from artifact a
       where a.sha256 = $2 and a.state = 'stored'
         and (a.run_id = $1 or a.run_id = (select p.lead_run_id from plan p join run r on r.plan_id = p.id where r.id = $1))
-      order by (a.type = $3) desc, a.created_at desc limit 1`, [runId, hash, type])
+      order by (a.type = $3) desc, a.created_at desc limit 1`,
+    [runId, hash, type],
+  )
   if (!rows[0]) return null
   const got = await store.get(rows[0].id)
   if (got.kind !== 'content') return null

@@ -14,8 +14,15 @@ import { HOUR_MS } from '../../core/util/duration'
 // a POST to the backend, and the model "ask" step is replaced by R7 `unclear`.
 
 export type CioHealth = {
-  raise(subject: string, cause: 'read-failed' | 'credential-rejected' | 'ci-cause-stale', evidence: Record<string, unknown>): Promise<unknown>
-  recover(subject: string, cause: 'read-failed' | 'credential-rejected' | 'ci-cause-stale'): Promise<unknown>
+  raise(
+    subject: string,
+    cause: 'read-failed' | 'credential-rejected' | 'ci-cause-stale',
+    evidence: Record<string, unknown>,
+  ): Promise<unknown>
+  recover(
+    subject: string,
+    cause: 'read-failed' | 'credential-rejected' | 'ci-cause-stale',
+  ): Promise<unknown>
 }
 
 export interface TickResult {
@@ -54,9 +61,13 @@ export class CiObserver {
 
   async projects(): Promise<string[]> {
     const set = new Set(this.cfg.projects)
-    const reg = await this.pool.query<{ ok: boolean }>(`select to_regclass('project_repository') is not null as ok`)
+    const reg = await this.pool.query<{ ok: boolean }>(
+      `select to_regclass('project_repository') is not null as ok`,
+    )
     if (reg.rows[0]?.ok) {
-      const { rows } = await this.pool.query<{ repo: string }>(`select distinct repo from project_repository where role = 'write'`)
+      const { rows } = await this.pool.query<{ repo: string }>(
+        `select distinct repo from project_repository where role = 'write'`,
+      )
       for (const r of rows) set.add(r.repo)
     }
     return [...set].sort()
@@ -64,9 +75,13 @@ export class CiObserver {
 
   /** CIO is shed with the satellites (O §6.5 step 1): CAP's shed level >= 1 pauses the tick. */
   async shed(): Promise<boolean> {
-    const v = await this.pool.query<{ ok: boolean }>(`select to_regclass('v_shed_level') is not null as ok`)
+    const v = await this.pool.query<{ ok: boolean }>(
+      `select to_regclass('v_shed_level') is not null as ok`,
+    )
     if (!v.rows[0]?.ok) return false
-    const { rows } = await this.pool.query<{ level: number }>(`select level from v_shed_level limit 1`)
+    const { rows } = await this.pool.query<{ level: number }>(
+      `select level from v_shed_level limit 1`,
+    )
     return (rows[0]?.level ?? 0) >= 1
   }
 
@@ -122,15 +137,19 @@ export class CiObserver {
     }
     // Advance only to the oldest pipeline still undecided (CIO §4 tick).
     const next = oldestOpen ? new Date(Date.parse(oldestOpen) - 1000).toISOString() : newest
-    if (next && next > wm) await this.pool.query(
-      `insert into cio_watermark (project, at) values ($1, $2) on conflict (project) do update set at = excluded.at`,
-      [project, next],
-    )
+    if (next && next > wm)
+      await this.pool.query(
+        `insert into cio_watermark (project, at) values ($1, $2) on conflict (project) do update set at = excluded.at`,
+        [project, next],
+      )
     return out
   }
 
   /** One pipeline: attribute, versioned write, rerun when the winner of the write says retry. */
-  async observe(project: string, p: PipelineFacts): Promise<{ written: boolean; reruns: number; settled: boolean }> {
+  async observe(
+    project: string,
+    p: PipelineFacts,
+  ): Promise<{ written: boolean; reruns: number; settled: boolean }> {
     if (!FINISHED.has(p.status)) {
       this.undecided.delete(p.id)
       return { written: false, reruns: 0, settled: false }
@@ -144,21 +163,37 @@ export class CiObserver {
     // A branch pipeline is attributed to the open MR of that source branch when there is one, so a
     // caller that knows only the MR (or its branch) finds the conclusion (PKT merge-mr).
     const mrIid = mrIidOfRef(p.ref) ?? (await this.openMrOf(project, p.ref))
-    const sourceBranch = mrIidOfRef(p.ref) !== undefined ? await this.sourceBranchOf(project, mrIid!) : p.ref
+    const sourceBranch =
+      mrIidOfRef(p.ref) !== undefined ? await this.sourceBranchOf(project, mrIid!) : p.ref
     let baseline: ReadonlySet<string> | null | undefined
     const decide = async (cur: Row | null): Promise<{ a: Attribution; reruns: number }> => {
       const reruns = cur?.reruns ?? 0
-      const input = { pipeline: p, jobs, reruns, maxReruns: this.cfg.maxRerunsPerJob, testStages: this.cfg.testStages, baselineFailed: null as ReadonlySet<string> | null }
+      const input = {
+        pipeline: p,
+        jobs,
+        reruns,
+        maxReruns: this.cfg.maxRerunsPerJob,
+        testStages: this.cfg.testStages,
+        baselineFailed: null as ReadonlySet<string> | null,
+      }
       let a = attribute(input) as Attribution
-      if ((a.cause === 'code' || a.cause === 'unclear') && mrIid !== undefined && a.evidence.failedJobs.length > 0) {
+      if (
+        (a.cause === 'code' || a.cause === 'unclear') &&
+        mrIid !== undefined &&
+        a.evidence.failedJobs.length > 0
+      ) {
         if (baseline === undefined) baseline = await this.baseline(project, mrIid)
         if (baseline) a = attribute({ ...input, baselineFailed: baseline }) as Attribution
       }
       // The same failed attempt seen again while its rerun is pending: no second rerun (dedupe).
-      if (a.cause === 'retry' && cur?.cause === 'retry' && sameIds(cur.evidence, a.evidence)) return { a: { cause: 'retry', evidence: cur.evidence }, reruns }
+      if (a.cause === 'retry' && cur?.cause === 'retry' && sameIds(cur.evidence, a.evidence))
+        return { a: { cause: 'retry', evidence: cur.evidence }, reruns }
       return { a, reruns: a.cause === 'retry' ? reruns + 1 : reruns }
     }
-    const w = await this.write({ pipelineId: p.id, project, sha: p.sha, ref: p.ref, mrIid, sourceBranch }, decide)
+    const w = await this.write(
+      { pipelineId: p.id, project, sha: p.sha, ref: p.ref, mrIid, sourceBranch },
+      decide,
+    )
     if (w.result === 'lost') {
       if (!this.undecided.has(p.id)) this.undecided.set(p.id, this.now())
       return { written: false, reruns: 0, settled: false }
@@ -175,11 +210,16 @@ export class CiObserver {
           correlation: {},
         })
         if (res.kind === 'applied') reruns++
-        else this.log.warn(`retryJob refused project=${project} pipelineId=${p.id} job=${j.id}: ${res.kind}`)
+        else
+          this.log.warn(
+            `retryJob refused project=${project} pipelineId=${p.id} job=${j.id}: ${res.kind}`,
+          )
       }
     }
     if (w.result !== 'unchanged') {
-      this.log.log(`decided project=${project} pipelineId=${p.id} mrIid=${mrIid ?? ''} cause=${w.cause} rule=${w.evidence.rule}`)
+      this.log.log(
+        `decided project=${project} pipelineId=${p.id} mrIid=${mrIid ?? ''} cause=${w.cause} rule=${w.evidence.rule}`,
+      )
     }
     return { written: w.result !== 'unchanged', reruns, settled: w.cause !== 'retry' }
   }
@@ -189,7 +229,14 @@ export class CiObserver {
    * recompute, at most 3 tries in this tick, else left to the next tick ('lost').
    */
   async write(
-    key: { pipelineId: number; project: string; sha: string; ref: string; mrIid?: number; sourceBranch?: string | null },
+    key: {
+      pipelineId: number
+      project: string
+      sha: string
+      ref: string
+      mrIid?: number
+      sourceBranch?: string | null
+    },
     decide: (cur: Row | null) => Promise<{ a: Attribution; reruns: number }>,
   ): Promise<{ result: WriteResult; cause?: CiCause; evidence: CiEvidence; reruns: number }> {
     for (let i = 0; i < 3; i++) {
@@ -203,21 +250,47 @@ export class CiObserver {
         const ins = await this.pool.query(
           `insert into ci_cause (pipeline_id, project, sha, ref, mr_iid, cause, evidence, reruns, source_branch)
            values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (pipeline_id) do nothing`,
-          [key.pipelineId, key.project, key.sha, key.ref, key.mrIid ?? null, a.cause, JSON.stringify(a.evidence), reruns, key.sourceBranch ?? null],
+          [
+            key.pipelineId,
+            key.project,
+            key.sha,
+            key.ref,
+            key.mrIid ?? null,
+            a.cause,
+            JSON.stringify(a.evidence),
+            reruns,
+            key.sourceBranch ?? null,
+          ],
         )
-        if (ins.rowCount === 1) return { result: 'inserted', cause: a.cause, evidence: a.evidence, reruns }
+        if (ins.rowCount === 1)
+          return { result: 'inserted', cause: a.cause, evidence: a.evidence, reruns }
         continue
       }
-      if (cur.cause === a.cause && cur.reruns === reruns && sameIds(cur.evidence, a.evidence) && cur.evidence.rule === a.evidence.rule) {
+      if (
+        cur.cause === a.cause &&
+        cur.reruns === reruns &&
+        sameIds(cur.evidence, a.evidence) &&
+        cur.evidence.rule === a.evidence.rule
+      ) {
         return { result: 'unchanged', cause: cur.cause, evidence: cur.evidence, reruns }
       }
       const upd = await this.pool.query(
         `update ci_cause set cause = $2, evidence = $3, reruns = $4, sha = $5, decided_at = now(), version = version + 1,
                 source_branch = coalesce($7, source_branch), mr_iid = coalesce($8, mr_iid)
           where pipeline_id = $1 and version = $6`,
-        [key.pipelineId, a.cause, JSON.stringify(a.evidence), reruns, key.sha, cur.version, key.sourceBranch ?? null, key.mrIid ?? null],
+        [
+          key.pipelineId,
+          a.cause,
+          JSON.stringify(a.evidence),
+          reruns,
+          key.sha,
+          cur.version,
+          key.sourceBranch ?? null,
+          key.mrIid ?? null,
+        ],
       )
-      if (upd.rowCount === 1) return { result: 'updated', cause: a.cause, evidence: a.evidence, reruns }
+      if (upd.rowCount === 1)
+        return { result: 'updated', cause: a.cause, evidence: a.evidence, reruns }
     }
     return { result: 'lost', evidence: { failedJobs: [], rule: 'lost' }, reruns: 0 }
   }
@@ -266,15 +339,18 @@ export class CiObserver {
       `select to_char(at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at from cio_watermark where project = $1`,
       [project],
     )
-    return (rows[0]?.at ?? new Date(this.now() - this.cfg.firstWatermarkHours * HOUR_MS).toISOString()) as DbTime
+    return (rows[0]?.at ??
+      new Date(this.now() - this.cfg.firstWatermarkHours * HOUR_MS).toISOString()) as DbTime
   }
 
   private async readFailed(project: string, reason: string, error: string): Promise<void> {
     const n = (this.failures.get(project) ?? 0) + 1
     this.failures.set(project, n)
     this.log.warn(`readPipelines failed project=${project} (${n}x): ${reason} ${error}`)
-    if (reason === 'core/external:credential-rejected') await this.health.raise(`cio:${project}`, 'credential-rejected', { reason, error })
-    else if (n >= 3) await this.health.raise(`cio:${project}`, 'read-failed', { reason, error, consecutive: n })
+    if (reason === 'core/external:credential-rejected')
+      await this.health.raise(`cio:${project}`, 'credential-rejected', { reason, error })
+    else if (n >= 3)
+      await this.health.raise(`cio:${project}`, 'read-failed', { reason, error, consecutive: n })
   }
 
   private async readOk(project: string): Promise<void> {
@@ -293,7 +369,11 @@ export class CiObserver {
       [this.cfg.staleAfterMin],
     )
     const stale = old || (rows[0]?.n ?? 0) > 0
-    if (stale) await this.health.raise('cio', 'ci-cause-stale', { undecided: this.undecided.size, pendingReruns: rows[0]?.n ?? 0 })
+    if (stale)
+      await this.health.raise('cio', 'ci-cause-stale', {
+        undecided: this.undecided.size,
+        pendingReruns: rows[0]?.n ?? 0,
+      })
     else await this.health.recover('cio', 'ci-cause-stale')
     return stale
   }

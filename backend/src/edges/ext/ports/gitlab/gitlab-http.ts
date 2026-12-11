@@ -1,4 +1,8 @@
-import type { GitLabHttpClient, GitLabQuery, GitLabRawResponse } from '../../../../core/gitlab/gitlab-http-client'
+import type {
+  GitLabHttpClient,
+  GitLabQuery,
+  GitLabRawResponse,
+} from '../../../../core/gitlab/gitlab-http-client'
 import { mask } from '../mask'
 import type { RawResponse } from '../types'
 
@@ -41,7 +45,12 @@ export function ok(h: Http): boolean {
 }
 
 export function fail(h: Http): RawResponse<never> {
-  return { ok: false, status: h.status, error: refusalReason(h.status, h.text), ...(h.retryAfterS !== undefined ? { retryAfterS: h.retryAfterS } : {}) }
+  return {
+    ok: false,
+    status: h.status,
+    error: refusalReason(h.status, h.text),
+    ...(h.retryAfterS !== undefined ? { retryAfterS: h.retryAfterS } : {}),
+  }
 }
 
 // GitLab's reason for a refusal as a person can read it (old real-gitlab port `refusalReason`).

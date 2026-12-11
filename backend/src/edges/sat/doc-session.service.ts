@@ -24,7 +24,9 @@ import { sha256Hex } from '../../core/util/sha256'
 // redraftTick (fix-1 I-10, K-382): reads `redraft-requested` entries of the configured ledger (STO
 // LedgerStore.read), each consumed once (doc_session.ledger_key unique, keyed by entry version).
 
-export type StartResult = { id: string } | { kind: 'unavailable'; why: 'switch-off' | 'shed' | 'gateway-refused' }
+export type StartResult =
+  | { id: string }
+  | { kind: 'unavailable'; why: 'switch-off' | 'shed' | 'gateway-refused' }
 
 interface SessionRow {
   id: string
@@ -34,7 +36,13 @@ interface SessionRow {
   turns: number
 }
 
-type Chain = { gates: GateDecl[]; mode: 'stopAtFirstRed' | 'collectAll'; station: string; phase: string; effector: { plugin: string; params?: JsonValue } }
+type Chain = {
+  gates: GateDecl[]
+  mode: 'stopAtFirstRed' | 'collectAll'
+  station: string
+  phase: string
+  effector: { plugin: string; params?: JsonValue }
+}
 
 export const DOC_SYSTEM = [
   'You revise one wiki page on request. You get the current page and the request.',
@@ -58,7 +66,12 @@ export class DocSessionService {
     private readonly cfg: Pick<SatConfig, 'docSession' | 'redraft'>,
   ) {}
 
-  async start(req: { page: string; intent: string; by: Principal; ledgerKey?: string }): Promise<StartResult> {
+  async start(req: {
+    page: string
+    intent: string
+    by: Principal
+    ledgerKey?: string
+  }): Promise<StartResult> {
     const g = await this.switches.gate('doc-session')
     if (!g.open) return { kind: 'unavailable', why: g.why }
     const { rows } = await this.pool.query<{ id: string }>(
@@ -67,7 +80,10 @@ export class DocSessionService {
       [req.page, req.intent, req.by, req.ledgerKey ?? null],
     )
     if (!rows[0]) {
-      const ex = await this.pool.query<{ id: string }>(`select id from doc_session where ledger_key = $1`, [req.ledgerKey])
+      const ex = await this.pool.query<{ id: string }>(
+        `select id from doc_session where ledger_key = $1`,
+        [req.ledgerKey],
+      )
       return { id: ex.rows[0].id }
     }
     return { id: rows[0].id }
@@ -79,20 +95,33 @@ export class DocSessionService {
    * and names the page for a person to check.
    */
   async recover(): Promise<void> {
-    await this.pool.query(`update doc_session set state = 'drafting' where state = 'gating' and ended_at is null`)
-    const { rows } = await this.pool.query<SessionRow & { draft: string | null; base_revision: string | null }>(
+    await this.pool.query(
+      `update doc_session set state = 'drafting' where state = 'gating' and ended_at is null`,
+    )
+    const { rows } = await this.pool.query<
+      SessionRow & { draft: string | null; base_revision: string | null }
+    >(
       `select id, page, intent, by_principal, turns, draft, base_revision from doc_session where state = 'writing' and ended_at is null`,
     )
     for (const s of rows) {
       const check = `interrupted while writing; check page ${s.page} by hand`
       try {
-        const chain = this.ph && s.draft !== null && s.base_revision !== null ? await this.chain() : 'no draft or plugin host'
+        const chain =
+          this.ph && s.draft !== null && s.base_revision !== null
+            ? await this.chain()
+            : 'no draft or plugin host'
         if (typeof chain === 'string' || !this.ph) {
           await this.end(s.id, 'unavailable', `${check} (${chain})`)
           continue
         }
         // turns was raised with the draft, so the write's key is the current turns (run(): turns + 1 of the claimed row)
-        const effect = this.writeEffect({ ...s, turns: s.turns - 1 }, chain, s.draft!, s.base_revision!, new AbortController().signal)
+        const effect = this.writeEffect(
+          { ...s, turns: s.turns - 1 },
+          chain,
+          s.draft!,
+          s.base_revision!,
+          new AbortController().signal,
+        )
         const c = await this.ph.confirmEffect(chain.effector.plugin as PluginId, effect)
         if (c.kind === 'applied') await this.end(s.id, 'written', c.externalRef)
         else await this.end(s.id, 'unavailable', `${check} (write not confirmed: ${c.kind})`)
@@ -103,18 +132,36 @@ export class DocSessionService {
   }
 
   /** The wiki write of a session's draft (`expect` = the base revision, E3); one key per turn. */
-  private writeEffect(s: SessionRow, chain: Chain, draft: string, baseRevision: string, signal: AbortSignal): EffectRequest {
+  private writeEffect(
+    s: SessionRow,
+    chain: Chain,
+    draft: string,
+    baseRevision: string,
+    signal: AbortSignal,
+  ): EffectRequest {
     const entryKey = `doc-session:${s.id}`
     const hash = `sha256:${sha256Hex(draft)}`
     const body: JsonValue = { page: s.page, content: draft, baseRevision, intent: s.intent }
     return {
-      meta: { runId: null, entryKey, attemptId: s.id, correlationId: entryKey, now: new Date().toISOString() as never },
+      meta: {
+        runId: null,
+        entryKey,
+        attemptId: s.id,
+        correlationId: entryKey,
+        now: new Date().toISOString() as never,
+      },
       idempotencyKey: `doc-session:${s.id}:${s.turns + 1}`,
       subject: { runId: null, planId: null },
       entryKey,
       conclusion: null,
       artifact: { hash, type: 'doc-session.draft' as never, body },
-      params: { ...(chain.effector.params && typeof chain.effector.params === 'object' ? (chain.effector.params as Record<string, JsonValue>) : {}), page: s.page, by: s.by_principal },
+      params: {
+        ...(chain.effector.params && typeof chain.effector.params === 'object'
+          ? (chain.effector.params as Record<string, JsonValue>)
+          : {}),
+        page: s.page,
+        by: s.by_principal,
+      },
       expectVersion: baseRevision,
       deadline: new Date(Date.now() + 15 * 60_000).toISOString() as never,
       signal,
@@ -144,7 +191,12 @@ export class DocSessionService {
     const chain = await this.chain()
     if (typeof chain === 'string') return this.end(s.id, 'unavailable', chain)
     const page = await this.wiki.read(s.page, { correlation: {}, fresh: true })
-    if (page.kind !== 'content') return this.end(s.id, 'unavailable', page.kind === 'failed' ? page.reason : `page ${page.why}`)
+    if (page.kind !== 'content')
+      return this.end(
+        s.id,
+        'unavailable',
+        page.kind === 'failed' ? page.reason : `page ${page.why}`,
+      )
     // drafting
     const r = await satModel(this.gw, 'doc-session', {
       system: DOC_SYSTEM,
@@ -154,11 +206,20 @@ export class DocSessionService {
     })
     if (!r.ok) return this.end(s.id, 'unavailable', `gateway-refused:${r.refusal}`)
     const draft = r.text.trim()
-    if (!draft || draft.startsWith('GIVE-UP')) return this.end(s.id, 'gave-up', draft.slice(0, 500) || 'empty draft')
-    await this.pool.query(`update doc_session set draft = $2, base_revision = $3, turns = turns + 1 where id = $1`, [s.id, draft, page.value.revision])
+    if (!draft || draft.startsWith('GIVE-UP'))
+      return this.end(s.id, 'gave-up', draft.slice(0, 500) || 'empty draft')
+    await this.pool.query(
+      `update doc_session set draft = $2, base_revision = $3, turns = turns + 1 where id = $1`,
+      [s.id, draft, page.value.revision],
+    )
     // gating: the docs station's draft-phase chain, no Run (JDG run.id = null)
     const hash = `sha256:${sha256Hex(draft)}`
-    const body: JsonValue = { page: s.page, content: draft, baseRevision: page.value.revision, intent: s.intent }
+    const body: JsonValue = {
+      page: s.page,
+      content: draft,
+      baseRevision: page.value.revision,
+      intent: s.intent,
+    }
     if (!this.jdg) return this.end(s.id, 'unavailable', 'gate runner unavailable')
     const ac = new AbortController()
     const req: ChainRequest = {
@@ -173,7 +234,10 @@ export class DocSessionService {
       tree: { whole: hash, codeNoCi: hash, baseline: null },
       peerHeads: [],
       image: '',
-      deliverable: { bundleRef: '', artifacts: [{ type: 'doc-session.draft', version: s.turns + 1, hash, body }] },
+      deliverable: {
+        bundleRef: '',
+        artifacts: [{ type: 'doc-session.draft', version: s.turns + 1, hash, body }],
+      },
       workspaceRecords: [],
       rejections: [],
       openQuestions: [],
@@ -187,10 +251,17 @@ export class DocSessionService {
       correlationId: `doc-session:${s.id}`,
     }
     const res = await this.jdg.runChain(req)
-    const first = 'verdicts' in res ? (res.verdicts[0] as { verdictKey?: unknown; id?: unknown } | undefined) : undefined
+    const first =
+      'verdicts' in res
+        ? (res.verdicts[0] as { verdictKey?: unknown; id?: unknown } | undefined)
+        : undefined
     const auditId = first ? String(first.verdictKey ?? first.id ?? '') || null : null
-    await this.pool.query(`update doc_session set gate_audit_id = $2 where id = $1`, [s.id, auditId])
-    if (res.kind === 'red') return this.end(s.id, 'refused', `gate chain red: ${res.reds.length} red gate(s)`)
+    await this.pool.query(`update doc_session set gate_audit_id = $2 where id = $1`, [
+      s.id,
+      auditId,
+    ])
+    if (res.kind === 'red')
+      return this.end(s.id, 'refused', `gate chain red: ${res.reds.length} red gate(s)`)
     if (res.kind !== 'green') return this.end(s.id, 'unavailable', `gate chain ${res.kind}`)
     // writing: the wiki Effector, expect = the base revision (E3)
     if (!this.ph) return this.end(s.id, 'unavailable', 'plugin host unavailable')
@@ -209,7 +280,9 @@ export class DocSessionService {
     if (w.kind === 'refused') return this.end(s.id, 'refused', w.message)
     if (w.kind === 'unknown') {
       const c = await this.ph.confirmEffect(chain.effector.plugin as PluginId, effect)
-      return c.kind === 'applied' ? this.end(s.id, 'written', c.externalRef) : this.end(s.id, 'unavailable', `write unconfirmed (${c.kind})`)
+      return c.kind === 'applied'
+        ? this.end(s.id, 'written', c.externalRef)
+        : this.end(s.id, 'unavailable', `write unconfirmed (${c.kind})`)
     }
     return this.end(s.id, 'unavailable', `write failed: ${JSON.stringify(w)}`)
   }
@@ -218,12 +291,18 @@ export class DocSessionService {
   async chain(): Promise<Chain | string> {
     const spec = this.cfg.docSession.chain
     const effectName = this.cfg.docSession.writeEffect
-    if (!spec || !effectName) return 'not-deployed: SAT_DOC_SESSION_CHAIN / SAT_DOC_SESSION_WRITE_EFFECT unset'
+    if (!spec || !effectName)
+      return 'not-deployed: SAT_DOC_SESSION_CHAIN / SAT_DOC_SESSION_WRITE_EFFECT unset'
     const [workflow, station, phase] = spec.split(':')
-    const { rows } = await this.pool.query<{ resolved: { stations: Array<{ id: string; phases: Array<{ name: string; mode?: string; gates: GateDecl[] }>; effects: Array<{ name: string; effector: { plugin: string; params?: JsonValue } }> }> } }>(
-      `select resolved from workflow_version where name = $1 and state = 'active'`,
-      [workflow],
-    )
+    const { rows } = await this.pool.query<{
+      resolved: {
+        stations: Array<{
+          id: string
+          phases: Array<{ name: string; mode?: string; gates: GateDecl[] }>
+          effects: Array<{ name: string; effector: { plugin: string; params?: JsonValue } }>
+        }>
+      }
+    }>(`select resolved from workflow_version where name = $1 and state = 'active'`, [workflow])
     const st = rows[0]?.resolved.stations.find((x) => x.id === station)
     const ph = st?.phases.find((p) => p.name === phase)
     const eff = st?.effects.find((e) => e.name === effectName)
@@ -238,7 +317,11 @@ export class DocSessionService {
     }
   }
 
-  private async end(id: string, outcome: 'written' | 'unavailable' | 'gave-up' | 'refused', why: string): Promise<void> {
+  private async end(
+    id: string,
+    outcome: 'written' | 'unavailable' | 'gave-up' | 'refused',
+    why: string,
+  ): Promise<void> {
     await this.pool.query(
       `update doc_session set state = $2, outcome = $2, why = $3, ended_at = now() where id = $1`,
       [id, outcome, why.slice(0, 2000)],
@@ -256,10 +339,14 @@ export class DocSessionService {
     let n = 0
     for (const e of r.entries) {
       const p = e.payload as Record<string, unknown> | string | null
-      const isRedraft = p === this.cfg.redraft.entry || (typeof p === 'object' && p !== null && p.entry === this.cfg.redraft.entry)
+      const isRedraft =
+        p === this.cfg.redraft.entry ||
+        (typeof p === 'object' && p !== null && p.entry === this.cfg.redraft.entry)
       if (!isRedraft) continue
       const ledgerKey = `${ledger}:${e.key}@v${e.version}`
-      const done = await this.pool.query(`select 1 from doc_session where ledger_key = $1`, [ledgerKey])
+      const done = await this.pool.query(`select 1 from doc_session where ledger_key = $1`, [
+        ledgerKey,
+      ])
       if (done.rowCount) continue
       // The ledger key joins repo/page/ticket with '/', which a page path also contains: the page is
       // taken only from the entry payload; an entry without one cannot be redrafted and is logged.
@@ -268,12 +355,15 @@ export class DocSessionService {
         this.log.warn(`redraft entry ${ledgerKey} names no page; skipped`)
         continue
       }
-      const intent = typeof p === 'object' && p && typeof p.intent === 'string' ? p.intent : 'Redraft the page against its latest revision.'
-      const by = typeof p === 'object' && p && typeof p.actor === 'string' ? p.actor : 'system:sat-redraft'
+      const intent =
+        typeof p === 'object' && p && typeof p.intent === 'string'
+          ? p.intent
+          : 'Redraft the page against its latest revision.'
+      const by =
+        typeof p === 'object' && p && typeof p.actor === 'string' ? p.actor : 'system:sat-redraft'
       const s = await this.start({ page, intent, by, ledgerKey })
       if ('id' in s) n++
     }
     return n
   }
 }
-

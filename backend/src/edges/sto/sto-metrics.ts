@@ -46,9 +46,11 @@ export class StoMetrics {
 
   text(): string {
     const out = ['# TYPE wb_artifacts_reclaimed_total counter']
-    for (const [cls, n] of this.retention.reclaimedTotal) out.push(`wb_artifacts_reclaimed_total{class="${esc(cls)}"} ${n}`)
+    for (const [cls, n] of this.retention.reclaimedTotal)
+      out.push(`wb_artifacts_reclaimed_total{class="${esc(cls)}"} ${n}`)
     out.push('# TYPE wb_upload_refused_total counter')
-    for (const [why, n] of this.store.refusedTotal) out.push(`wb_upload_refused_total{reason="${esc(why)}"} ${n}`)
+    for (const [why, n] of this.store.refusedTotal)
+      out.push(`wb_upload_refused_total{reason="${esc(why)}"} ${n}`)
     return `${out.join('\n')}\n${this.gauges}`
   }
 }

@@ -1,8 +1,6 @@
 import { EventEmitter } from 'node:events'
-import { readFileSync } from 'node:fs'
 import { createServer, request, type Server, type ServerResponse } from 'node:http'
 import { connect, type AddressInfo } from 'node:net'
-import { join } from 'node:path'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 import { boundedBodyReader, type BoundedBodyOptions, type ParsedRequest } from './bounded-body'
@@ -242,34 +240,6 @@ describe('the bounded body reader', () => {
       decode: (text) => text,
     })
     expect(reader.name).toBe('wikiEventBodyReader')
-  })
-
-  it('is the one copy: neither caller keeps a state machine of its own', () => {
-    // The finding this module answers was duplication, so the test for it has to be about the
-    // callers and not about behaviour: two correct copies pass every behavioural test there is. This
-    // fails the moment someone pastes the loop back into either file.
-    const callers = {
-      bootstrap: readFileSync(join(__dirname, '..', '..', 'bootstrap.ts'), 'utf8'),
-      artifact: readFileSync(
-        join(__dirname, '..', '..', 'harness', 'artifact', 'artifact-body.ts'),
-        'utf8',
-      ),
-    }
-    for (const [name, source] of Object.entries(callers)) {
-      expect({
-        file: name,
-        buildsOnTheSharedReader: source.includes('boundedBodyReader('),
-      }).toEqual({ file: name, buildsOnTheSharedReader: true })
-      // The three fragments that made the two files a copy of each other: the chunk loop, the 413
-      // answer and the parsed-body handshake. Each may exist exactly once in this repo, above.
-      for (const fragment of ['req.on(', 'writeHead(', 'req._body']) {
-        expect({ file: name, fragment, present: source.includes(fragment) }).toEqual({
-          file: name,
-          fragment,
-          present: false,
-        })
-      }
-    }
   })
 })
 

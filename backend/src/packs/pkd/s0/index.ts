@@ -7,4 +7,11 @@ import { S0_EFFECTORS } from './effectors'
 import { PKD_BY_FAULT, S0_RULES } from './rules'
 import { S0_SOURCES } from './sources'
 
-export const S0_PLUGINS: AnyPlugin[] = [...S0_SOURCES, SPEC_BUNDLE_COMPILER, ...S0_CHECKS, ...S0_RULES, PKD_BY_FAULT, ...S0_EFFECTORS]
+export const S0_PLUGINS: AnyPlugin[] = [
+  ...S0_SOURCES,
+  SPEC_BUNDLE_COMPILER,
+  ...S0_CHECKS,
+  ...S0_RULES,
+  PKD_BY_FAULT,
+  ...S0_EFFECTORS,
+]

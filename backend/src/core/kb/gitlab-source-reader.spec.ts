@@ -126,13 +126,18 @@ describe('parseGitLabKbConfig', () => {
 
   it('parses KB_GITLAB_PROJECTS into multiple projects (trimmed, blanks dropped)', () => {
     const parsed = parseGitLabKbConfig(
-      env({ KB_GITLAB_PROJECT: undefined, KB_GITLAB_PROJECTS: 'workbench-demo/a , workbench-demo/b ,, workbench-demo/c' }),
+      env({
+        KB_GITLAB_PROJECT: undefined,
+        KB_GITLAB_PROJECTS: 'workbench-demo/a , workbench-demo/b ,, workbench-demo/c',
+      }),
     )
     expect(parsed?.projects).toEqual(['workbench-demo/a', 'workbench-demo/b', 'workbench-demo/c'])
   })
 
   it('prefers KB_GITLAB_PROJECTS over the singular KB_GITLAB_PROJECT', () => {
-    const parsed = parseGitLabKbConfig(env({ KB_GITLAB_PROJECTS: 'workbench-demo/x,workbench-demo/y' }))
+    const parsed = parseGitLabKbConfig(
+      env({ KB_GITLAB_PROJECTS: 'workbench-demo/x,workbench-demo/y' }),
+    )
     expect(parsed?.projects).toEqual(['workbench-demo/x', 'workbench-demo/y'])
   })
 
@@ -211,20 +216,23 @@ describe('parseGitLabKbConfig: per-project settings', () => {
 
   it('carries no per-project settings when none are configured', () => {
     expect(
-      parseGitLabKbConfig(env({ KB_GITLAB_PROJECTS: 'workbench-demo/a,workbench-demo/b' }))?.projectSettings,
+      parseGitLabKbConfig(env({ KB_GITLAB_PROJECTS: 'workbench-demo/a,workbench-demo/b' }))
+        ?.projectSettings,
     ).toBeUndefined()
   })
 
   it('refuses an @ with no branch after it', () => {
     expect(() => parseGitLabKbConfig(env({ KB_GITLAB_PROJECTS: 'workbench-demo/a@' }))).toThrow(
-      /KB_GITLAB_PROJECTS.*example\/a@/,
+      /KB_GITLAB_PROJECTS.*workbench-demo\/a@/,
     )
   })
 
   it('refuses a project listed twice, whose documents would collide on one id', () => {
     expect(() =>
-      parseGitLabKbConfig(env({ KB_GITLAB_PROJECTS: 'workbench-demo/a@main, workbench-demo/a@develop' })),
-    ).toThrow(/example\/a.*twice/)
+      parseGitLabKbConfig(
+        env({ KB_GITLAB_PROJECTS: 'workbench-demo/a@main, workbench-demo/a@develop' }),
+      ),
+    ).toThrow(/workbench-demo\/a.*twice/)
   })
 
   it('reads a per-project branch and language, and the declaration from project=path entries', () => {
@@ -255,12 +263,17 @@ describe('parseGitLabKbConfig: per-project settings', () => {
           KB_GITLAB_PROJECT_SETTINGS: '{"workbench-demo/a":{"excludePaths":["docs/plans/**"]}}',
         }),
       ),
-    ).toThrow(/example\/a.*excludePaths.*"example\/a=<path>".*KB_GITLAB_EXCLUDE_PATHS/)
+    ).toThrow(
+      /workbench-demo\/a.*excludePaths.*"workbench-demo\/a=<path>".*KB_GITLAB_EXCLUDE_PATHS/,
+    )
   })
 
   it('leaves the declaration shared when the entry names only a language', () => {
     const parsed = parseGitLabKbConfig(
-      env({ KB_GITLAB_PROJECTS: 'workbench-demo/a', KB_GITLAB_PROJECT_SETTINGS: '{"workbench-demo/a":{"lang":"zh"}}' }),
+      env({
+        KB_GITLAB_PROJECTS: 'workbench-demo/a',
+        KB_GITLAB_PROJECT_SETTINGS: '{"workbench-demo/a":{"lang":"zh"}}',
+      }),
     )
     expect(parsed?.projectSettings).toEqual({ 'workbench-demo/a': { lang: 'zh' } })
   })
@@ -268,29 +281,40 @@ describe('parseGitLabKbConfig: per-project settings', () => {
   it.each([
     ['not JSON', '{nope', /KB_GITLAB_PROJECT_SETTINGS/],
     ['an array', '[]', /KB_GITLAB_PROJECT_SETTINGS.*object/],
-    ['a project that is not listed', '{"workbench-demo/zz":{"lang":"de"}}', /example\/zz.*KB_GITLAB_PROJECTS/],
-    ['an unknown field', '{"workbench-demo/a":{"exclude":["x/"]}}', /example\/a.*exclude/],
+    [
+      'a project that is not listed',
+      '{"workbench-demo/zz":{"lang":"de"}}',
+      /workbench-demo\/zz.*KB_GITLAB_PROJECTS/,
+    ],
+    ['an unknown field', '{"workbench-demo/a":{"exclude":["x/"]}}', /workbench-demo\/a.*exclude/],
     [
       'a path list, which moved to project=path entries',
       '{"workbench-demo/a":{"ingestPaths":["d/"]}}',
       /ingestPaths/,
     ],
-    ['an entry that is not an object', '{"workbench-demo/a":"docs/"}', /example\/a/],
+    ['an entry that is not an object', '{"workbench-demo/a":"docs/"}', /workbench-demo\/a/],
     ['an unknown language', '{"workbench-demo/a":{"lang":"deutsch"}}', /lang/],
     // `String(value)` used to accept the first and silently ignore the second.
-    ['a language in an array', '{"workbench-demo/a":{"lang":["de"]}}', /example\/a.*lang/],
-    ['an empty language', '{"workbench-demo/a":{"lang":""}}', /example\/a.*lang/],
-    ['a language that is not a string', '{"workbench-demo/a":{"lang":7}}', /example\/a.*lang/],
+    ['a language in an array', '{"workbench-demo/a":{"lang":["de"]}}', /workbench-demo\/a.*lang/],
+    ['an empty language', '{"workbench-demo/a":{"lang":""}}', /workbench-demo\/a.*lang/],
+    [
+      'a language that is not a string',
+      '{"workbench-demo/a":{"lang":7}}',
+      /workbench-demo\/a.*lang/,
+    ],
   ])('refuses %s at boot rather than ingesting the wrong set', (_label, raw, message) => {
     expect(() =>
-      parseGitLabKbConfig(env({ KB_GITLAB_PROJECTS: 'workbench-demo/a', KB_GITLAB_PROJECT_SETTINGS: raw })),
+      parseGitLabKbConfig(
+        env({ KB_GITLAB_PROJECTS: 'workbench-demo/a', KB_GITLAB_PROJECT_SETTINGS: raw }),
+      ),
     ).toThrow(message)
   })
 
   it('treats a blank KB_GITLAB_PROJECT_SETTINGS as unset', () => {
     expect(
-      parseGitLabKbConfig(env({ KB_GITLAB_PROJECTS: 'workbench-demo/a', KB_GITLAB_PROJECT_SETTINGS: '  ' }))
-        ?.projectSettings,
+      parseGitLabKbConfig(
+        env({ KB_GITLAB_PROJECTS: 'workbench-demo/a', KB_GITLAB_PROJECT_SETTINGS: '  ' }),
+      )?.projectSettings,
     ).toBeUndefined()
   })
 })
@@ -391,7 +415,9 @@ describe('GitLabSourceReader', () => {
     }
     const docs = await drain(new GitLabSourceReader(cfg, fn))
 
-    expect(docs.map((d) => d.id)).toEqual(['gitlab:workbench-demo/ai-first-development/docs/design/a'])
+    expect(docs.map((d) => d.id)).toEqual([
+      'gitlab:workbench-demo/ai-first-development/docs/design/a',
+    ])
     // The filter sits on the tree listing, not on the result, so an excluded page costs no API call
     // at all: neither its raw body nor its last-commit lookup is requested. Routes for both exist,
     // so a filter that only dropped the finished document would show up here.
@@ -407,7 +433,9 @@ describe('GitLabSourceReader', () => {
       declaration: { ingested: ['docs/**'], excluded: ['docs/plans/**'] },
     }
     const docs = await drain(new GitLabSourceReader(cfg, fn))
-    expect(docs.map((d) => d.id)).toEqual(['gitlab:workbench-demo/ai-first-development/docs/design/a'])
+    expect(docs.map((d) => d.id)).toEqual([
+      'gitlab:workbench-demo/ai-first-development/docs/design/a',
+    ])
   })
 
   it('applies each project its own boundary, and the shared one only to projects without', async () => {
@@ -428,7 +456,9 @@ describe('GitLabSourceReader', () => {
       ...config,
       projects: ['workbench-demo/repo-a', 'workbench-demo/repo-b'],
       declaration: { ingested: [], excluded: ['docs/design/**'] },
-      projectDeclarations: { 'workbench-demo/repo-a': { ingested: ['docs/design/**'], excluded: [] } },
+      projectDeclarations: {
+        'workbench-demo/repo-a': { ingested: ['docs/design/**'], excluded: [] },
+      },
     }
     const docs = await drain(new GitLabSourceReader(cfg, fakeFetch(routes).fn))
     expect(docs.map((d) => d.id).sort()).toEqual([
@@ -443,7 +473,10 @@ describe('GitLabSourceReader', () => {
       ...routesFor({ 'README.md': '# Repo A' }, 'sha-a', apiFor('workbench-demo/repo-a')),
       ...routesFor({ 'README.md': '# Repo B' }, 'sha-b', apiFor('workbench-demo/repo-b')),
     }
-    const cfg: GitLabKbConfig = { ...config, projects: ['workbench-demo/repo-a', 'workbench-demo/repo-b'] }
+    const cfg: GitLabKbConfig = {
+      ...config,
+      projects: ['workbench-demo/repo-a', 'workbench-demo/repo-b'],
+    }
     const docs = await drain(new GitLabSourceReader(cfg, fakeFetch(routes).fn))
 
     expect(docs.map((d) => d.id).sort()).toEqual([
@@ -464,7 +497,10 @@ describe('GitLabSourceReader', () => {
       ...routesFor({ 'README.md': '# Repo A' }, 'sha-a', apiFor('workbench-demo/repo-a')),
       ...routesFor({ 'README.md': '# Repo B' }, 'sha-b', apiFor('workbench-demo/repo-b')),
     }
-    const cfg: GitLabKbConfig = { ...config, projects: ['workbench-demo/repo-a', 'workbench-demo/repo-b'] }
+    const cfg: GitLabKbConfig = {
+      ...config,
+      projects: ['workbench-demo/repo-a', 'workbench-demo/repo-b'],
+    }
     const { fn, calls } = fakeFetch(routes)
     const reader = new GitLabSourceReader(cfg, fn)
     const first = await reader.pull()
@@ -490,7 +526,10 @@ describe('GitLabSourceReader', () => {
     const third = await reader.pull()
     expect(third.mode).toBe('full')
     const ids = (await drainPull(third)).map((c) => c.id).sort()
-    expect(ids).toEqual(['gitlab:workbench-demo/repo-a/README', 'gitlab:workbench-demo/repo-b/README'])
+    expect(ids).toEqual([
+      'gitlab:workbench-demo/repo-a/README',
+      'gitlab:workbench-demo/repo-b/README',
+    ])
   })
 
   it('follows x-next-page pagination of the repository tree', async () => {
@@ -722,7 +761,9 @@ describe('GitLabSourceReader with one path declaration across several projects',
     )
 
     expect(warn).not.toHaveBeenCalled()
-    expect(docs.map((d) => d.id)).toEqual(['gitlab:workbench-demo/ai-first-development/docs/design/a'])
+    expect(docs.map((d) => d.id)).toEqual([
+      'gitlab:workbench-demo/ai-first-development/docs/design/a',
+    ])
     warn.mockRestore()
   })
 
@@ -974,7 +1015,10 @@ describe('GitLabSourceReader isolates a project that cannot be read', () => {
   })
 
   it('does not hand a longer project path the shorter one`s failure', async () => {
-    const nested: GitLabKbConfig = { ...config, projects: ['workbench-demo/kb', 'workbench-demo/kb/sub'] }
+    const nested: GitLabKbConfig = {
+      ...config,
+      projects: ['workbench-demo/kb', 'workbench-demo/kb/sub'],
+    }
     const routes = {
       ...routesFor({ 'a.md': '# A' }, 'sha-a', apiFor('workbench-demo/kb')),
       ...routesFor({ 'b.md': '# B' }, 'sha-b', apiFor('workbench-demo/kb/sub')),

@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto'
 // core/util/sha256 and core/util/escape-regexp). Object guard: `isObj` in ./plugin.
 
 /** Lower-case hex SHA-256 of a string (utf8) or a Buffer. */
-export const sha256Hex = (input: string | Buffer): string => createHash('sha256').update(input).digest('hex')
+export const sha256Hex = (input: string | Buffer): string =>
+  createHash('sha256').update(input).digest('hex')
 
 /** `text` as a regular expression source that matches exactly it. */
 export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

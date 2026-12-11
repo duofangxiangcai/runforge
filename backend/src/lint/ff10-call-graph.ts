@@ -10,12 +10,26 @@ const SRC = join(__dirname, '..')
 
 // Directory prefix (under src/) -> component. engine/shell and core/ are infrastructure, not components.
 const COMPONENTS: Array<[string, string]> = [
-  ['engine/wfr', 'WFR'], ['engine/eng', 'ENG'], ['engine/la', 'LA'], ['engine/swp', 'SWP'], ['engine/hac', 'HAC'],
-  ['visit/vex', 'VEX'], ['visit/jdg', 'JDG'], ['visit/ph', 'PH'],
-  ['runtime/cap', 'CAP'], ['runtime/agt', 'AGT'], ['runtime/mgw', 'MGW'], ['runner/rnr', 'RNR'],
-  ['edges/ext/ports', 'PORTS'], ['edges/ext/drain', 'DRAIN'], ['edges/sto', 'STO'], ['edges/hlt', 'HLT'],
-  ['edges/cio', 'CIO'], ['edges/sat', 'SAT'],
-  ['packs/pkd', 'PKD'], ['packs/pkt', 'PKT'],
+  ['engine/wfr', 'WFR'],
+  ['engine/eng', 'ENG'],
+  ['engine/la', 'LA'],
+  ['engine/swp', 'SWP'],
+  ['engine/hac', 'HAC'],
+  ['visit/vex', 'VEX'],
+  ['visit/jdg', 'JDG'],
+  ['visit/ph', 'PH'],
+  ['runtime/cap', 'CAP'],
+  ['runtime/agt', 'AGT'],
+  ['runtime/mgw', 'MGW'],
+  ['runner/rnr', 'RNR'],
+  ['edges/ext/ports', 'PORTS'],
+  ['edges/ext/drain', 'DRAIN'],
+  ['edges/sto', 'STO'],
+  ['edges/hlt', 'HLT'],
+  ['edges/cio', 'CIO'],
+  ['edges/sat', 'SAT'],
+  ['packs/pkd', 'PKD'],
+  ['packs/pkt', 'PKT'],
 ]
 
 // integration §3.1 final synchronous edges.
@@ -41,8 +55,10 @@ const ALLOWED: Record<string, string[]> = {
   // adapter modules, MGW countUsage, STO's credential patterns) and its backend endpoints' guard (MGW
   // verifyScopedToken, integration R12), alert (HLT, VEX §9.13) and STO's verifier binding.
   RNR: ['AGT', 'MGW', 'STO', 'HLT'],
-  LA: [], HLT: [],
-  PKD: ['PH'], PKT: ['PH'],
+  LA: [],
+  HLT: [],
+  PKD: ['PH'],
+  PKT: ['PH'],
 }
 const ENG_CALLERS = new Set(['HAC', 'SWP', 'VEX'])
 
@@ -55,7 +71,8 @@ function componentOf(file: string): string | null {
 function resolveImport(from: string, spec: string): string | null {
   if (!spec.startsWith('.')) return null
   const base = resolve(dirname(from), spec)
-  for (const c of [base, `${base}.ts`, join(base, 'index.ts')]) if (existsSync(c) && statSync(c).isFile()) return c
+  for (const c of [base, `${base}.ts`, join(base, 'index.ts')])
+    if (existsSync(c) && statSync(c).isFile()) return c
   return base
 }
 
@@ -63,14 +80,22 @@ function resolveImport(from: string, spec: string): string | null {
 // `export * from`, dynamic `import('...')`, `require('...')`. Type-only forms are dropped.
 function valueImports(text: string): string[] {
   const out: string[] = []
-  const stmt = /(?:^|\n)\s*(import|export)\s+(type\s+)?([^'";]*?)\s*from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|require\(\s*['"]([^'"]+)['"]\s*\)/g
+  const stmt =
+    /(?:^|\n)\s*(import|export)\s+(type\s+)?([^'";]*?)\s*from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|require\(\s*['"]([^'"]+)['"]\s*\)/g
   let m: RegExpExecArray | null
   while ((m = stmt.exec(text))) {
     if (m[4]) {
       if (m[2]) continue // import type / export type
       const clause = m[3].trim()
       // `import { type A, type B } from` is type-only too
-      if (/^\{[^}]*\}$/.test(clause) && clause.slice(1, -1).split(',').every((x) => !x.trim() || /^type\s/.test(x.trim()))) continue
+      if (
+        /^\{[^}]*\}$/.test(clause) &&
+        clause
+          .slice(1, -1)
+          .split(',')
+          .every((x) => !x.trim() || /^type\s/.test(x.trim()))
+      )
+        continue
       out.push(m[4])
     } else out.push(m[5] ?? m[6] ?? m[7])
   }
@@ -93,14 +118,17 @@ function main(): void {
       const at = `${relative(SRC, file)} -> ${spec}`
       if (!from) {
         // Outside the components only the composition root may reach ENG (module registration).
-        if (to === 'ENG' && !/^(app\.module|main|bootstrap)\.ts$/.test(relative(SRC, file))) violations.push(`non-component imports ENG: ${at}`)
+        if (to === 'ENG' && !/^(app\.module|main|bootstrap)\.ts$/.test(relative(SRC, file)))
+          violations.push(`non-component imports ENG: ${at}`)
         continue
       }
       if (!edges.has(from)) edges.set(from, new Set())
       edges.get(from)?.add(to)
       where.set(`${from}->${to}`, at)
-      if (to === 'ENG' && !ENG_CALLERS.has(from)) violations.push(`${from} reaches the Run write path (only HAC, SWP, VEX may): ${at}`)
-      else if (!(ALLOWED[from] ?? []).includes(to)) violations.push(`edge ${from} -> ${to} is not in integration §3.1: ${at}`)
+      if (to === 'ENG' && !ENG_CALLERS.has(from))
+        violations.push(`${from} reaches the Run write path (only HAC, SWP, VEX may): ${at}`)
+      else if (!(ALLOWED[from] ?? []).includes(to))
+        violations.push(`edge ${from} -> ${to} is not in integration §3.1: ${at}`)
     }
   }
   // Cycle check (DFS, colours).
@@ -110,7 +138,10 @@ function main(): void {
     colour.set(n, 1)
     stack.push(n)
     for (const m of edges.get(n) ?? []) {
-      if (colour.get(m) === 1) violations.push(`cycle: ${[...stack.slice(stack.indexOf(m)), m].join(' -> ')} (${where.get(`${n}->${m}`)})`)
+      if (colour.get(m) === 1)
+        violations.push(
+          `cycle: ${[...stack.slice(stack.indexOf(m)), m].join(' -> ')} (${where.get(`${n}->${m}`)})`,
+        )
       else if (!colour.get(m)) dfs(m)
     }
     stack.pop()
@@ -123,7 +154,9 @@ function main(): void {
     process.exit(1)
   }
   const list = [...edges].map(([a, b]) => `${a} -> ${[...b].sort().join(', ')}`).sort()
-  console.log(`FF-10 OK: acyclic, every edge drawn, ENG reached only from ${[...ENG_CALLERS].join('/')}\n${list.join('\n')}`)
+  console.log(
+    `FF-10 OK: acyclic, every edge drawn, ENG reached only from ${[...ENG_CALLERS].join('/')}\n${list.join('\n')}`,
+  )
 }
 
 main()

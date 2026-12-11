@@ -60,6 +60,8 @@ export class HttpMetricsInterceptor implements NestInterceptor {
     const req = ctx.switchToHttp().getRequest<{ method?: string; route?: { path?: string } }>()
     const route = `${req.method ?? ''} ${req.route?.path ?? 'unmatched'}`
     const start = performance.now()
-    return next.handle().pipe(finalize(() => this.hlt.observeHttp(route, (performance.now() - start) / 1000)))
+    return next
+      .handle()
+      .pipe(finalize(() => this.hlt.observeHttp(route, (performance.now() - start) / 1000)))
   }
 }

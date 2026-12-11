@@ -16,15 +16,18 @@ export const TOOLCHAIN_IMAGE_REF = process.env.TOOLCHAIN_IMAGE_REF || 'develop'
 // CAP refuses to start when an explicit TOOLCHAIN_IMAGE_REGISTRY is outside that list (readCapConfig).
 export const TOOLCHAIN_IMAGE_REGISTRY =
   process.env.TOOLCHAIN_IMAGE_REGISTRY?.trim() ||
-  (process.env.CAP_REGISTRIES ?? '').split(',').map((s) => s.trim()).find(Boolean) ||
+  (process.env.CAP_REGISTRIES ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .find(Boolean) ||
   'harbor.local/platform'
 // ponytail: the binding pins `<name>:<TOOLCHAIN_IMAGE_TAG>` (the toolchain branch's moving tag): the
 // write-binding Effector has no port that sees the merge commit. Pin by merge sha once ENG hands the
 // merge-toolchain-mr outcome to the config station's Effects.
 export const TOOLCHAIN_IMAGE_TAG = process.env.TOOLCHAIN_IMAGE_TAG || TOOLCHAIN_IMAGE_REF
 
-export const imageRefOf = (name: string): string => `${TOOLCHAIN_IMAGE_REGISTRY}/${name}:${TOOLCHAIN_IMAGE_TAG}`
-
+export const imageRefOf = (name: string): string =>
+  `${TOOLCHAIN_IMAGE_REGISTRY}/${name}:${TOOLCHAIN_IMAGE_TAG}`
 
 /** A repository path as one [a-z0-9-] segment (`Bitbucket/PPA/Web` → `bitbucket-ppa-web`). */
 export function repoSlug(repo: string): string {
@@ -59,19 +62,31 @@ export interface BindingChangeSpec {
   repo: string
   profileId: string
   profile: ProfileFile
-  binding: { profiles: Record<string, { active: boolean; credentialAllow: unknown[] }>; runtime: { profileKey: string; active: boolean } }
+  binding: {
+    profiles: Record<string, { active: boolean; credentialAllow: unknown[] }>
+    runtime: { profileKey: string; active: boolean }
+  }
   title: string
 }
 
-export function bindingChangeOf(repo: string, profile: ToolchainProfile, imageRef: string): BindingChangeSpec {
+export function bindingChangeOf(
+  repo: string,
+  profile: ToolchainProfile,
+  imageRef: string,
+): BindingChangeSpec {
   const profileId = profileIdOf(repo, profile.image.name)
   // A shell command string runs as one argv (`sh -c`), as the old profiles did.
-  const commands = Object.fromEntries(RUNTIME_COMMAND_NAMES.map((k) => [k, ['sh', '-c', profile.commands[k] ?? '']]))
+  const commands = Object.fromEntries(
+    RUNTIME_COMMAND_NAMES.map((k) => [k, ['sh', '-c', profile.commands[k] ?? '']]),
+  )
   return {
     repo,
     profileId,
     profile: { commands, image: imageRef },
-    binding: { profiles: { [profileId]: { active: true, credentialAllow: [] } }, runtime: { profileKey: profileId, active: true } },
+    binding: {
+      profiles: { [profileId]: { active: true, credentialAllow: [] } },
+      runtime: { profileKey: profileId, active: true },
+    },
     title: `chore(harness): bind ${repo} to its toolchain runtime`,
   }
 }

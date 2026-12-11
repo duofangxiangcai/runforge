@@ -6,7 +6,10 @@ import { ZERO_USAGE } from './contract'
 // its last cumulative figure, never summed across the content-block lines that repeat it. The latest
 // event per message is kept, so the meter is O(messages).
 export class UsageCounter {
-  private readonly perMessage = new Map<string, { messageId: string; usage: TokenUsage; final: boolean }>()
+  private readonly perMessage = new Map<
+    string,
+    { messageId: string; usage: TokenUsage; final: boolean }
+  >()
   sessionReported: TokenUsage = { ...ZERO_USAGE }
 
   count(ev: UnifiedEvent): void {
@@ -20,7 +23,8 @@ export class UsageCounter {
         cacheWrite: s.cacheWrite + ev.usage.cacheWrite,
       }
     }
-    if (ev.type === 'usage-delta') this.perMessage.set(ev.messageId, { messageId: ev.messageId, usage: ev.usage, final: false })
+    if (ev.type === 'usage-delta')
+      this.perMessage.set(ev.messageId, { messageId: ev.messageId, usage: ev.usage, final: false })
   }
 
   get metered(): TokenUsage {

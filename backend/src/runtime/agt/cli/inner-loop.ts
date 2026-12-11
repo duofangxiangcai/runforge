@@ -29,7 +29,7 @@ const READ_ONLY = {
   list: 'allow',
 }
 
-const REQUEST_NOTE = "the request as you received it"
+const REQUEST_NOTE = 'the request as you received it'
 
 const coordinatorPrompt = (): string =>
   `You coordinate this work. You write nothing yourself.
@@ -98,7 +98,8 @@ export function innerLoopAgents(
   lanes: readonly InnerReviewLane[] = [],
 ): Record<string, unknown> {
   if (shape === 'panel-lanes') {
-    if (lanes.length === 0) throw new Error('the inner loop runs lane reviewers, and the launch carried none')
+    if (lanes.length === 0)
+      throw new Error('the inner loop runs lane reviewers, and the launch carried none')
     return {
       [COORDINATOR_AGENT]: {
         mode: 'primary',

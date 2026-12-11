@@ -23,7 +23,12 @@ const MI = 2 ** 20
 
 // D-13.9 / P4: subtracted BEFORE overcommit. `node` null = unreadable.
 export function allowanceOf(
-  node: { allocCpuMilli: number; allocMemBytes: number; nonOwnCpuMilli: number; nonOwnMemBytes: number } | null,
+  node: {
+    allocCpuMilli: number
+    allocMemBytes: number
+    nonOwnCpuMilli: number
+    nonOwnMemBytes: number
+  } | null,
   cfg: CapConfig,
 ): Allowance {
   const hb = cfg.hostBudget
@@ -37,15 +42,30 @@ export function allowanceOf(
     hb.reserveMi.os -
     hb.reserveMi.k3s
   const cpuMilli =
-    node.allocCpuMilli - node.nonOwnCpuMilli - hb.otherTenants.reduce((s, t) => s + t.cpuMilli, 0) - g.reduce((s, x) => s + x.cpuMilli, 0)
-  return { cpuMilli: Math.max(0, Math.floor(cpuMilli)), memMi: Math.max(0, Math.floor(memMi)), fallback: false }
+    node.allocCpuMilli -
+    node.nonOwnCpuMilli -
+    hb.otherTenants.reduce((s, t) => s + t.cpuMilli, 0) -
+    g.reduce((s, x) => s + x.cpuMilli, 0)
+  return {
+    cpuMilli: Math.max(0, Math.floor(cpuMilli)),
+    memMi: Math.max(0, Math.floor(memMi)),
+    fallback: false,
+  }
 }
 
 // K-298: request = max(size × 0.5, learned p95 of this size); limit = size + step × enlargeStep ≤ cap.
-export function resourcesFor(cfg: CapConfig, size: Size, step: number, p95Mi: number | null): Resources {
+export function resourcesFor(
+  cfg: CapConfig,
+  size: Size,
+  step: number,
+  p95Mi: number | null,
+): Resources {
   const s = cfg.sizes[size]
   const memLimitMi = Math.min(s.memMi + Math.max(0, step) * cfg.sizes.enlargeStepMi, s.memCapMi)
-  const memRequestMi = Math.min(memLimitMi, Math.max(Math.ceil(s.memMi * 0.5), Math.ceil(p95Mi ?? 0)))
+  const memRequestMi = Math.min(
+    memLimitMi,
+    Math.max(Math.ceil(s.memMi * 0.5), Math.ceil(p95Mi ?? 0)),
+  )
   return {
     cpuRequestMilli: Math.ceil(s.cpuMilli / 2),
     cpuLimitMilli: s.cpuMilli,
@@ -66,7 +86,11 @@ export function fits(held: Held, r: Resources, a: Allowance, level: number): boo
 }
 
 export function addHeld(h: Held, r: Resources): Held {
-  return { cpuReq: h.cpuReq + r.cpuRequestMilli, memReq: h.memReq + r.memRequestMi, memLim: h.memLim + r.memLimitMi }
+  return {
+    cpuReq: h.cpuReq + r.cpuRequestMilli,
+    memReq: h.memReq + r.memRequestMi,
+    memLim: h.memLim + r.memLimitMi,
+  }
 }
 
 // The largest admissible Resources for an EMPTY pool (K-064, K-296). Null: not even the light size
@@ -115,9 +139,13 @@ export interface AdmitDecision {
 }
 
 // K-300 order: kind_rank, Runs holding nothing first, least recently admitted Run, enteredAt.
-export function orderCandidates(cands: readonly Candidate[], ctx: Pick<AdmitContext, 'runHeld' | 'runLastAdmittedMs'>): Candidate[] {
+export function orderCandidates(
+  cands: readonly Candidate[],
+  ctx: Pick<AdmitContext, 'runHeld' | 'runLastAdmittedMs'>,
+): Candidate[] {
   const held = (c: Candidate) => (c.runId ? (ctx.runHeld.get(c.runId) ?? 0) : 0)
-  const last = (c: Candidate) => (c.runId ? (ctx.runLastAdmittedMs.get(c.runId) ?? -Infinity) : -Infinity)
+  const last = (c: Candidate) =>
+    c.runId ? (ctx.runLastAdmittedMs.get(c.runId) ?? -Infinity) : -Infinity
   return [...cands].sort(
     (a, b) =>
       a.kindRank - b.kindRank ||
@@ -139,7 +167,11 @@ export function admitNext(cands: readonly Candidate[], ctx: AdmitContext): Admit
   const head = eligible
     .filter((c) => c.kind === 'attempt' && c.imageOk)
     .reduce<Candidate | null>((o, c) => (!o || c.enteredAtMs < o.enteredAtMs ? c : o), null)
-  if (head && ctx.nowMs - head.enteredAtMs > ctx.backfillLockMs && !fits(ctx.held, head.resources, ctx.allowance, ctx.level)) {
+  if (
+    head &&
+    ctx.nowMs - head.enteredAtMs > ctx.backfillLockMs &&
+    !fits(ctx.held, head.resources, ctx.allowance, ctx.level)
+  ) {
     // The queue is locked behind the head: no smaller request jumps it (K-300, Q-003).
     for (const c of eligible) causes.set(c.id, c === head ? 'capacity' : 'backfill-lock')
     return { admit: null, causes, busy }
@@ -174,14 +206,25 @@ export interface OvercommitState {
 }
 
 // `pressure` null = ratio/signals unreadable: treated as 1.00 (K-295).
-export function stepOvercommit(prev: OvercommitState, pressure: boolean | null, peakKnown: boolean, nowMs: number, cfg: CapConfig): OvercommitState {
+export function stepOvercommit(
+  prev: OvercommitState,
+  pressure: boolean | null,
+  peakKnown: boolean,
+  nowMs: number,
+  cfg: CapConfig,
+): OvercommitState {
   if (pressure !== false) {
-    return prev.state === 'off' && prev.level === 1 ? prev : { level: 1, state: 'off', changedAtMs: nowMs }
+    return prev.state === 'off' && prev.level === 1
+      ? prev
+      : { level: 1, state: 'off', changedAtMs: nowMs }
   }
   const every = cfg.overcommit.stepEveryMin * 60_000
   if (prev.state === 'capped' || nowMs - prev.changedAtMs < every) return prev
   if (prev.state === 'off' && !peakKnown) return prev
-  const level = Math.min(cfg.overcommit.cap, Math.round((prev.level + cfg.overcommit.step) * 100) / 100)
+  const level = Math.min(
+    cfg.overcommit.cap,
+    Math.round((prev.level + cfg.overcommit.step) * 100) / 100,
+  )
   return { level, state: level >= cfg.overcommit.cap ? 'capped' : 'stepping', changedAtMs: nowMs }
 }
 
@@ -198,16 +241,24 @@ export interface ShedState {
   sinceMs: number
 }
 
-export function nextShedLevel(prev: ShedState, s: ShedSignals, nowMs: number, cfg: CapConfig): ShedState {
+export function nextShedLevel(
+  prev: ShedState,
+  s: ShedSignals,
+  nowMs: number,
+  cfg: CapConfig,
+): ShedState {
   const ten = 10 * 60_000
   const ws = s.workingSetPct ?? 0
   const t1 = s.oldestAttemptWaitMin > cfg.shedding.queueAgeMin
-  const t2 = (prev.level >= 1 && t1 && nowMs - prev.sinceMs >= ten) || ws > cfg.shedding.ownPressure.workingSetPctOfAllowance
+  const t2 =
+    (prev.level >= 1 && t1 && nowMs - prev.sinceMs >= ten) ||
+    ws > cfg.shedding.ownPressure.workingSetPctOfAllowance
   const t3 = s.ownOomOrEvict10m >= cfg.shedding.ownPressure.oomOrEvictIn10Min || s.nodePressure
   const t4 = t3 && ws > 95
   const target = t4 ? 4 : t3 ? 3 : t2 ? 2 : t1 ? 1 : 0
   if (target > prev.level) return { level: target, sinceMs: nowMs }
-  if (target < prev.level && nowMs - prev.sinceMs >= ten) return { level: prev.level - 1, sinceMs: nowMs }
+  if (target < prev.level && nowMs - prev.sinceMs >= ten)
+    return { level: prev.level - 1, sinceMs: nowMs }
   return prev
 }
 
@@ -221,7 +272,10 @@ export interface OomInput {
   largestAdmissibleMemMi: number
 }
 
-export function proposeOom(i: OomInput, cfg: CapConfig): {
+export function proposeOom(
+  i: OomInput,
+  cfg: CapConfig,
+): {
   canEnlarge: boolean
   nextStep?: number
   nextMemLimitMi?: number
@@ -229,14 +283,27 @@ export function proposeOom(i: OomInput, cfg: CapConfig): {
   note: string
 } {
   if (i.memLimitMi === null) {
-    return { canEnlarge: false, reason: 'mem-unreadable', note: `OOM in container ${i.container}; its memory limit could not be read, size not raised` }
+    return {
+      canEnlarge: false,
+      reason: 'mem-unreadable',
+      note: `OOM in container ${i.container}; its memory limit could not be read, size not raised`,
+    }
   }
   const s = cfg.sizes[i.size]
   const ceiling = Math.min(s.memCapMi, i.largestAdmissibleMemMi)
   if (i.memLimitMi + cfg.sizes.enlargeStepMi > ceiling) {
-    return { canEnlarge: false, reason: 'at-cap', note: `OOM in container ${i.container} at ${i.memLimitMi} Mi, the ceiling (${ceiling} Mi)` }
+    return {
+      canEnlarge: false,
+      reason: 'at-cap',
+      note: `OOM in container ${i.container} at ${i.memLimitMi} Mi, the ceiling (${ceiling} Mi)`,
+    }
   }
   const nextStep = i.step + 1
   const nextMemLimitMi = Math.min(s.memMi + nextStep * cfg.sizes.enlargeStepMi, ceiling)
-  return { canEnlarge: true, nextStep, nextMemLimitMi, note: `raised to ${nextMemLimitMi} Mi after OOM in container ${i.container}` }
+  return {
+    canEnlarge: true,
+    nextStep,
+    nextMemLimitMi,
+    note: `raised to ${nextMemLimitMi} Mi after OOM in container ${i.container}`,
+  }
 }

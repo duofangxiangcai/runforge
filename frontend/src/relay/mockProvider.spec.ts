@@ -49,7 +49,7 @@ describe('MockRelayService', () => {
     })
     expect(created.status).toBe('Open')
     expect(created.id).toMatch(/^DECN-\d{4}$/)
-    expect(created.creator).toBe('becker') // requesting side owner for DE→CN
+    expect(created.creator).toBe('bob') // requesting side owner for DE→CN
   })
 
   it('rejects a stale optimistic-concurrency save', async () => {
@@ -225,7 +225,9 @@ describe('MockRelayService', () => {
       ['alice@example.com', 'carol@example.com'],
     )
 
-    expect(ticket.activity.map((a) => a.action)).toEqual(['assigned alice@example.com, carol@example.com'])
+    expect(ticket.activity.map((a) => a.action)).toEqual([
+      'assigned alice@example.com, carol@example.com',
+    ])
   })
 
   it('records a later roster change as one activity row', async () => {

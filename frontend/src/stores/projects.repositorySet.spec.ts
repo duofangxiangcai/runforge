@@ -141,7 +141,9 @@ describe('useProjectsStore, many repositories at once', () => {
         errors: [{ field: 'repo', reason: 'no' }],
       },
     ]
-    const fetchMock = vi.fn(async () => reply({ results, view: setView({ anchor: 'example/api' }) }))
+    const fetchMock = vi.fn(async () =>
+      reply({ results, view: setView({ anchor: 'example/api' }) }),
+    )
     globalThis.fetch = fetchMock as unknown as typeof fetch
     const store = useProjectsStore()
     const out = await store.bulkAddRepositories(4, {

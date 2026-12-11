@@ -99,10 +99,12 @@ describe('validateToolInput', () => {
   // `task` is enum-constrained and deliberately carries NO minLength: the enum already refuses '',
   // and declaring both would report one mistake under two different words.
   it('leaves an enum property to its enum, blank included', () => {
-    expect(validateToolInput('docs.route', { task: '', repo: 'workbench-demo/ai-workbench' })).toEqual([
-      expect.stringContaining('"task" must be one of'),
-    ])
-    expect(validateToolInput('docs.route', { task: '', repo: 'workbench-demo/ai-workbench' })).toHaveLength(1)
+    expect(
+      validateToolInput('docs.route', { task: '', repo: 'workbench-demo/ai-workbench' }),
+    ).toEqual([expect.stringContaining('"task" must be one of')])
+    expect(
+      validateToolInput('docs.route', { task: '', repo: 'workbench-demo/ai-workbench' }),
+    ).toHaveLength(1)
   })
 
   // The other deliberate half of the same decision: an OPTIONAL string whose service reads a falsy
@@ -163,12 +165,12 @@ describe('validateToolInput', () => {
   })
 
   it('holds docs.route to its closed task enum', () => {
-    expect(validateToolInput('docs.route', { task: 'commit', repo: 'workbench-demo/ai-workbench' })).toEqual(
-      [],
-    )
-    expect(validateToolInput('docs.route', { task: 'vibes', repo: 'workbench-demo/ai-workbench' })).toEqual([
-      expect.stringContaining('"task" must be one of'),
-    ])
+    expect(
+      validateToolInput('docs.route', { task: 'commit', repo: 'workbench-demo/ai-workbench' }),
+    ).toEqual([])
+    expect(
+      validateToolInput('docs.route', { task: 'vibes', repo: 'workbench-demo/ai-workbench' }),
+    ).toEqual([expect.stringContaining('"task" must be one of')])
     expect(validateToolInput('docs.route', { task: 'commit' })).toEqual([
       'docs.route: "repo" is required',
     ])

@@ -69,13 +69,16 @@ interface Target {
 }
 
 // Owning-Run id of a row (text; Run ids are uuid in ENG's tables and text elsewhere).
-const runLink = (t: Target): string | null => t.run_expr ?? (t.run_column ? `${q(t.run_column)}::text` : null)
+const runLink = (t: Target): string | null =>
+  t.run_expr ?? (t.run_column ? `${q(t.run_column)}::text` : null)
 
 // Targets that reach their Run through another table go first, the Run table itself last: a child is
 // always judged while its parent row still exists, so deleting parents first never strands a child.
 const order = (t: Target): number => (t.schema_table === 'run' ? 2 : t.run_expr ? 0 : 1)
 const byOrder = (a: Target, b: Target): number =>
-  order(a) - order(b) || a.data_class.localeCompare(b.data_class) || a.schema_table.localeCompare(b.schema_table)
+  order(a) - order(b) ||
+  a.data_class.localeCompare(b.data_class) ||
+  a.schema_table.localeCompare(b.schema_table)
 
 export interface EraseResult {
   id: string
@@ -104,7 +107,13 @@ export class Retention {
 
   /** Loop `sto.reclaim` (10 min). Resumable batches; refs always win (K-095). */
   async reclaimTick(): Promise<ReclaimReport> {
-    const report: ReclaimReport = { rows: {}, artifacts: {}, tombstones: 0, tmpFiles: 0, errors: [] }
+    const report: ReclaimReport = {
+      rows: {},
+      artifacts: {},
+      tombstones: 0,
+      tmpFiles: 0,
+      errors: [],
+    }
     const startedAt = new Date()
     const targets = (
       await this.pool.query<Target>(
@@ -120,7 +129,9 @@ export class Retention {
         }
         const cond = this.anchorCondition(t, runEnded)
         if (!cond || !(await this.has(t.schema_table))) continue
-        report.rows[t.schema_table] = (report.rows[t.schema_table] ?? 0) + (await this.batchedDelete(t.schema_table, cond, t.days, t.batch))
+        report.rows[t.schema_table] =
+          (report.rows[t.schema_table] ?? 0) +
+          (await this.batchedDelete(t.schema_table, cond, t.days, t.batch))
       } catch (err) {
         // A child row still pointing at this one (FK) clears on a later tick once the child goes.
         if (err instanceof DatabaseError && err.code === '23503') continue
@@ -138,17 +149,26 @@ export class Retention {
     }
     // W22: three failing ticks in a row raise (sto, reclaim-failing); never a Counter.
     if (report.errors.length > 0) {
-      if (++this.failingTicks >= 3) await this.hlt.raise('sto', 'reclaim-failing', { errors: report.errors.slice(0, 5) })
+      if (++this.failingTicks >= 3)
+        await this.hlt.raise('sto', 'reclaim-failing', { errors: report.errors.slice(0, 5) })
     } else {
       if (this.failingTicks >= 3) await this.hlt.recover('sto', 'reclaim-failing')
       this.failingTicks = 0
     }
-    for (const [cls, n] of Object.entries(report.artifacts)) this.reclaimedTotal.set(cls, (this.reclaimedTotal.get(cls) ?? 0) + n)
+    for (const [cls, n] of Object.entries(report.artifacts))
+      this.reclaimedTotal.set(cls, (this.reclaimedTotal.get(cls) ?? 0) + n)
     await this.pool
       .query(
         `insert into retention_run (kind, started_at, finished_at, rows, artifacts, tombstones, tmp_files, errors)
          values ('reclaim', $1, now(), $2, $3, $4, $5, $6)`,
-        [startedAt, report.rows, report.artifacts, report.tombstones, report.tmpFiles, JSON.stringify(report.errors)],
+        [
+          startedAt,
+          report.rows,
+          report.artifacts,
+          report.tombstones,
+          report.tmpFiles,
+          JSON.stringify(report.errors),
+        ],
       )
       .catch((err) => report.errors.push(`retention_run: ${errorMessage(err)}`))
     return report
@@ -160,7 +180,9 @@ export class Retention {
     switch (t.anchor) {
       case 'row-time':
       case 'computed': // pseudonym_map: expires_at is already the computed end of retention (days = 0)
-        return t.time_column ? `${q(t.time_column)} < now() - make_interval(days => $1)${guard}` : null
+        return t.time_column
+          ? `${q(t.time_column)} < now() - make_interval(days => $1)${guard}`
+          : null
       case 'done':
         return t.time_column
           ? `${q(t.time_column)} is not null and ${q(t.time_column)} < now() - make_interval(days => $1)${guard}`
@@ -177,7 +199,12 @@ export class Retention {
     }
   }
 
-  private async batchedDelete(table: string, cond: string, days: number, batch: number): Promise<number> {
+  private async batchedDelete(
+    table: string,
+    cond: string,
+    days: number,
+    batch: number,
+  ): Promise<number> {
     const started = Date.now()
     let total = 0
     for (;;) {
@@ -212,7 +239,10 @@ export class Retention {
         bytes += Number(r.size)
         taken.push(r.id)
       }
-      await client.query(`update artifact set state = 'reclaimed', reclaimed_at = now() where id = any($1)`, [taken])
+      await client.query(
+        `update artifact set state = 'reclaimed', reclaimed_at = now() where id = any($1)`,
+        [taken],
+      )
       await client.query('commit')
       return taken.length
     } catch (err) {
@@ -253,12 +283,20 @@ export class Retention {
    */
   async erase(ticketRef: string, by: string): Promise<EraseResult> {
     if (await this.has('run')) {
-      const { rowCount } = await this.pool.query(`select 1 from run where ticket_ref = $1 and state in ('active','held') limit 1`, [ticketRef])
+      const { rowCount } = await this.pool.query(
+        `select 1 from run where ticket_ref = $1 and state in ('active','held') limit 1`,
+        [ticketRef],
+      )
       if (rowCount) throw new Error('ticket has an open Run; cancel or finish it before erasing')
     }
     // The ticket's Run ids are fixed up front: the Run row is deleted last, but every pass must still reach children.
     const runIds = (await this.has('run'))
-      ? (await this.pool.query<{ id: string }>(`select id::text as id from run where ticket_ref = $1`, [ticketRef])).rows.map((r) => r.id)
+      ? (
+          await this.pool.query<{ id: string }>(
+            `select id::text as id from run where ticket_ref = $1`,
+            [ticketRef],
+          )
+        ).rows.map((r) => r.id)
       : []
     const ticketHash = sha256Hex(ticketRef)
     await this.pool.query(
@@ -296,7 +334,10 @@ export class Retention {
       if (!(await this.has(t.schema_table))) continue
       const where = this.eraseWhere(t)
       if (!where || t.erase_action === 'artifact') continue
-      const { rows } = await this.pool.query<{ n: string }>(`select count(*) as n from ${q(t.schema_table)} where ${where}`, [ticketRef, runIds])
+      const { rows } = await this.pool.query<{ n: string }>(
+        `select count(*) as n from ${q(t.schema_table)} where ${where}`,
+        [ticketRef, runIds],
+      )
       if (Number(rows[0].n) > 0) remaining[t.schema_table] = Number(rows[0].n)
     }
     const complete = Object.keys(remaining).length === 0
@@ -307,7 +348,13 @@ export class Retention {
         : `update erasure_record set classes = $2 where ticket_hash = $1 returning id, complete_after`,
       [ticketHash, JSON.stringify(classes)],
     )
-    return { id: rows[0].id, ticketHash, classes, remaining, completeAfter: rows[0].complete_after?.toISOString() ?? null }
+    return {
+      id: rows[0].id,
+      ticketHash,
+      classes,
+      remaining,
+      completeAfter: rows[0].complete_after?.toISOString() ?? null,
+    }
   }
 
   // The row filter of one erase target: the ticket column and/or the Run link (Runs of this ticket).
@@ -317,7 +364,9 @@ export class Retention {
     if (t.ticket_column) parts.push(`${q(t.ticket_column)} = $1`)
     const link = runLink(t)
     if (link) parts.push(`${link} = any($2::text[])`)
-    return parts.length ? `(${parts.join(' or ')}) and $1::text is not null and $2::text[] is not null` : null
+    return parts.length
+      ? `(${parts.join(' or ')}) and $1::text is not null and $2::text[] is not null`
+      : null
   }
 
   private async eraseTarget(t: Target, ticketRef: string, runIds: string[]): Promise<number> {
@@ -332,11 +381,21 @@ export class Retention {
       )
     }
     if (t.erase_action.startsWith('pseudonymise:')) {
-      const cols = t.erase_action.slice('pseudonymise:'.length).split(',').map((c) => q(c.trim()))
+      const cols = t.erase_action
+        .slice('pseudonymise:'.length)
+        .split(',')
+        .map((c) => q(c.trim()))
       // Not-yet-pseudonymised rows only, so a re-run neither re-hashes nor counts them again.
-      const fresh = cols.map((c) => `(${c} is not null and ${c}::text not like 'erased:%')`).join(' or ')
-      const set = cols.map((c) => `${c} = case when ${c} is null then null else 'erased:' || md5(${c}::text) end`).join(', ')
-      const { rowCount } = await this.pool.query(`update ${q(t.schema_table)} set ${set} where ${where} and (${fresh})`, [ticketRef, runIds])
+      const fresh = cols
+        .map((c) => `(${c} is not null and ${c}::text not like 'erased:%')`)
+        .join(' or ')
+      const set = cols
+        .map((c) => `${c} = case when ${c} is null then null else 'erased:' || md5(${c}::text) end`)
+        .join(', ')
+      const { rowCount } = await this.pool.query(
+        `update ${q(t.schema_table)} set ${set} where ${where} and (${fresh})`,
+        [ticketRef, runIds],
+      )
       return rowCount ?? 0
     }
     throw new Error(`unknown erase_action ${t.erase_action} on ${t.schema_table}`)
@@ -366,12 +425,19 @@ export class Retention {
       )
     }
     // Tombstones (reclaimed / lost) keep no trace of the ticket either.
-    await this.pool.query(`update artifact set name = 'erased', ticket_ref = null, meta = '{}'::jsonb where ticket_ref = $1 or run_id::text = any($2::text[])`, [ticketRef, runIds])
+    await this.pool.query(
+      `update artifact set name = 'erased', ticket_ref = null, meta = '{}'::jsonb where ticket_ref = $1 or run_id::text = any($2::text[])`,
+      [ticketRef, runIds],
+    )
     return rows.length
   }
 
   /** Loop `sto.disk` (30 s): one disk_sample, the shed/alert level ENG reads, HLT's disk alerts. */
-  async sampleDisk(): Promise<{ ssdUsedPct: number; artifactUsedPct: number; level: 'ok' | 'shed' | 'alert' }> {
+  async sampleDisk(): Promise<{
+    ssdUsedPct: number
+    artifactUsedPct: number
+    level: 'ok' | 'shed' | 'alert'
+  }> {
     const used = async (p: string) => {
       const s = await statfs(p)
       return s.blocks > 0 ? (100 * (s.blocks - s.bfree)) / s.blocks : 0
@@ -389,14 +455,20 @@ export class Retention {
       async (err) => {
         if (!this.ssdFallback) {
           this.ssdFallback = true
-          this.log.warn(`STO_SSD_PATH ${this.opts.ssdPath} unreadable (${errorMessage(err)}); disk pressure is read from the artifact root`)
-          await this.hlt.raise('sto:ssd-path', 'read-failed', { path: this.opts.ssdPath, error: errorMessage(err) })
+          this.log.warn(
+            `STO_SSD_PATH ${this.opts.ssdPath} unreadable (${errorMessage(err)}); disk pressure is read from the artifact root`,
+          )
+          await this.hlt.raise('sto:ssd-path', 'read-failed', {
+            path: this.opts.ssdPath,
+            error: errorMessage(err),
+          })
         }
         return used(this.store.root)
       },
     )
     const artifactUsedPct = await used(this.store.root)
-    const level = ssdUsedPct >= this.opts.alertPct ? 'alert' : ssdUsedPct >= this.opts.shedPct ? 'shed' : 'ok'
+    const level =
+      ssdUsedPct >= this.opts.alertPct ? 'alert' : ssdUsedPct >= this.opts.shedPct ? 'shed' : 'ok'
     await this.pool.query(
       `insert into disk_sample (at, ssd_used_pct, artifact_used_pct, level) values (clock_timestamp(), $1, $2, $3)
        on conflict (at) do nothing`,
@@ -408,7 +480,10 @@ export class Retention {
   }
 
   private async has(rel: string): Promise<boolean> {
-    const { rows } = await this.pool.query<{ v: string | null }>(`select to_regclass($1)::text as v`, [rel])
+    const { rows } = await this.pool.query<{ v: string | null }>(
+      `select to_regclass($1)::text as v`,
+      [rel],
+    )
     return rows[0].v !== null
   }
 }

@@ -81,7 +81,13 @@ export class RouteSemaphore {
   }
 
   /** Queue a round needing at least `min` permits; `grant(k)` fires with min <= k <= max. */
-  enqueueRound(runKey: string, roundKey: string, min: number, max: number, grant: (k: number) => void): Entry {
+  enqueueRound(
+    runKey: string,
+    roundKey: string,
+    min: number,
+    max: number,
+    grant: (k: number) => void,
+  ): Entry {
     const entry: Entry = { runKey, need: min, max, grant, cancel: () => undefined, roundKey }
     this.enqueue(entry)
     return entry
@@ -95,7 +101,9 @@ export class RouteSemaphore {
     const q = this.queues.get(entry.runKey) ?? []
     const mine = q.indexOf(entry)
     if (mine < 0) return 0
-    const others = [...this.queues.entries()].filter(([k, v]) => k !== entry.runKey && v.length > 0).length
+    const others = [...this.queues.entries()].filter(
+      ([k, v]) => k !== entry.runKey && v.length > 0,
+    ).length
     return 1 + mine + others * (mine + 1)
   }
 

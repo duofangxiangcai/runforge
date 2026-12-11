@@ -20,7 +20,11 @@ export interface BackupOptions {
   tmpStaleMin: number
 }
 
-export const DEFAULT_BACKUP_OPTIONS: BackupOptions = { dir: '/backup/workbench-pg', keep: 14, tmpStaleMin: 120 }
+export const DEFAULT_BACKUP_OPTIONS: BackupOptions = {
+  dir: '/backup/workbench-pg',
+  keep: 14,
+  tmpStaleMin: 120,
+}
 
 const DUMP = /^workbench-\d{8}-\d{6}\.dump$/
 
@@ -48,7 +52,11 @@ export class BackupService {
       throw err
     })
     const known = new Set(
-      (await this.pool.query<{ path: string }>(`select path from backup_run where path is not null`)).rows.map((r) => r.path),
+      (
+        await this.pool.query<{ path: string }>(
+          `select path from backup_run where path is not null`,
+        )
+      ).rows.map((r) => r.path),
     )
     for (const name of names.sort()) {
       if (known.has(name)) continue
@@ -58,16 +66,28 @@ export class BackupService {
         const st = await stat(full)
         const magic = await readMagic(full)
         if (magic !== 'PGDMP' || st.size === 0) {
-          await this.record('dump', name, 'failed', { bytes: st.size, at: st.mtime, error: 'not a pg_dump custom archive' })
+          await this.record('dump', name, 'failed', {
+            bytes: st.size,
+            at: st.mtime,
+            error: 'not a pg_dump custom archive',
+          })
           res.failed++
           continue
         }
-        await this.record('dump', name, 'succeeded', { bytes: st.size, at: st.mtime, sha256: await sha256File(full) })
+        await this.record('dump', name, 'succeeded', {
+          bytes: st.size,
+          at: st.mtime,
+          sha256: await sha256File(full),
+        })
         await this.writeManifest(full)
       } else if (name.endsWith('.dump.tmp')) {
         const st = await stat(full)
         if (Date.now() - st.mtimeMs > this.opts.tmpStaleMin * 60_000) {
-          await this.record('dump', name, 'failed', { bytes: st.size, at: st.mtime, error: 'dump never finished' })
+          await this.record('dump', name, 'failed', {
+            bytes: st.size,
+            at: st.mtime,
+            error: 'dump never finished',
+          })
           res.failed++
         }
       }
@@ -85,10 +105,17 @@ export class BackupService {
       const rel = `drill/${name}`
       if (!name.endsWith('.json') || known.has(rel)) continue
       const d = JSON.parse(await readFile(join(dir, name), 'utf8')) as {
-        ok: boolean; startedAt: string; finishedAt: string; restoreSeconds?: number; error?: string
+        ok: boolean
+        startedAt: string
+        finishedAt: string
+        restoreSeconds?: number
+        error?: string
       }
       await this.record('drill', rel, d.ok ? 'succeeded' : 'failed', {
-        at: new Date(d.finishedAt), startedAt: new Date(d.startedAt), restoreSeconds: d.restoreSeconds, error: d.error,
+        at: new Date(d.finishedAt),
+        startedAt: new Date(d.startedAt),
+        restoreSeconds: d.restoreSeconds,
+        error: d.error,
       })
       n++
     }
@@ -99,25 +126,52 @@ export class BackupService {
     kind: 'dump' | 'drill',
     path: string,
     state: 'succeeded' | 'failed',
-    v: { bytes?: number; at: Date; startedAt?: Date; sha256?: string; restoreSeconds?: number; error?: string },
+    v: {
+      bytes?: number
+      at: Date
+      startedAt?: Date
+      sha256?: string
+      restoreSeconds?: number
+      error?: string
+    },
   ): Promise<void> {
     await this.pool.query(
       `insert into backup_run (kind, started_at, finished_at, state, bytes, sha256, path, restore_seconds, error)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [kind, v.startedAt ?? v.at, v.at, state, v.bytes ?? null, v.sha256 ?? null, path, v.restoreSeconds ?? null, v.error ?? null],
+      [
+        kind,
+        v.startedAt ?? v.at,
+        v.at,
+        state,
+        v.bytes ?? null,
+        v.sha256 ?? null,
+        path,
+        v.restoreSeconds ?? null,
+        v.error ?? null,
+      ],
     )
   }
 
   private async writeManifest(dumpPath: string): Promise<void> {
-    const { rows } = await this.pool.query<{ id: string; path: string; sha256: string; size: string }>(
-      `select id, path, sha256, size from artifact where state = 'stored' order by path`,
+    const { rows } = await this.pool.query<{
+      id: string
+      path: string
+      sha256: string
+      size: string
+    }>(`select id, path, sha256, size from artifact where state = 'stored' order by path`)
+    await writeFile(
+      `${dumpPath}.manifest.jsonl`,
+      rows.map((r) => JSON.stringify({ ...r, size: Number(r.size) })).join('\n') +
+        (rows.length ? '\n' : ''),
     )
-    await writeFile(`${dumpPath}.manifest.jsonl`, rows.map((r) => JSON.stringify({ ...r, size: Number(r.size) })).join('\n') + (rows.length ? '\n' : ''))
   }
 
   // Keep the newest `keep` dumps (each with its manifest); the record rows stay (their own 90-day policy).
   private async prune(names: string[]): Promise<number> {
-    const dumps = names.filter((n) => DUMP.test(n)).sort().reverse()
+    const dumps = names
+      .filter((n) => DUMP.test(n))
+      .sort()
+      .reverse()
     let n = 0
     // Never prune below one kept dump, whatever `keep` says (slice(NaN) would be slice(0): delete everything).
     const keep = Number.isInteger(this.opts.keep) && this.opts.keep >= 1 ? this.opts.keep : 1
@@ -144,6 +198,9 @@ async function readMagic(path: string): Promise<string> {
 function sha256File(path: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const h = createHash('sha256')
-    createReadStream(path).on('data', (c) => h.update(c)).on('error', reject).on('end', () => resolve(h.digest('hex')))
+    createReadStream(path)
+      .on('data', (c) => h.update(c))
+      .on('error', reject)
+      .on('end', () => resolve(h.digest('hex')))
   })
 }

@@ -2,10 +2,37 @@
 // ladder or an empty record list (F-222); a level that is not yet observed deployed or bound waits
 // in Hold(awaiting) through the declared infra-resumable reasons (K-369).
 import { load as loadYaml } from 'js-yaml'
-import type { JsonValue, SourceManifest, SourcePlugin, SourceRequest, SourceResult } from '../../../visit/ph/sdk'
-import { callContext, fromPort, isObj, manifestOf, portFailed, sized, str, unconfigured } from '../../lib/plugin'
-import { judgeDeploy, levelParam, parseLadder, type DeployRecord, type Level, type ProbeResult } from './lib/release'
-import type { DeployObservationReadPort, ProbeFactsView, ReleaseConfigReadPort, ReleaseGitReadPort } from './lib/ports'
+import type {
+  JsonValue,
+  SourceManifest,
+  SourcePlugin,
+  SourceRequest,
+  SourceResult,
+} from '../../../visit/ph/sdk'
+import {
+  callContext,
+  fromPort,
+  isObj,
+  manifestOf,
+  portFailed,
+  sized,
+  str,
+  unconfigured,
+} from '../../lib/plugin'
+import {
+  judgeDeploy,
+  levelParam,
+  parseLadder,
+  type DeployRecord,
+  type Level,
+  type ProbeResult,
+} from './lib/release'
+import type {
+  DeployObservationReadPort,
+  ProbeFactsView,
+  ReleaseConfigReadPort,
+  ReleaseGitReadPort,
+} from './lib/ports'
 
 const m = (id: string) => manifestOf<SourceManifest>(id)
 
@@ -16,7 +43,12 @@ export const LADDER: SourcePlugin = {
     if (!port.readLadder) return unconfigured('configRepo.read.readLadder (release ladder)')
     const r = await port.readLadder(req.run.repo, callContext(req))
     // No ladder is a configuration fault, never `[]` (F-222): the Repeat would release nothing.
-    if (r.kind === 'absent') return { kind: 'failed', reason: 'content-invalid', detail: { message: `no release ladder for ${req.run.repo}: ${r.why}` } }
+    if (r.kind === 'absent')
+      return {
+        kind: 'failed',
+        reason: 'content-invalid',
+        detail: { message: `no release ladder for ${req.run.repo}: ${r.why}` },
+      }
     if (r.kind === 'failed') return portFailed(r)
     const p = parseLadder(r.value)
     if (!p.ok) return { kind: 'failed', reason: 'content-invalid', detail: { message: p.why } }
@@ -26,19 +58,42 @@ export const LADDER: SourcePlugin = {
 }
 
 /** The level and merge commit a body-station read is about, or a failed result to return. */
-export function levelContext(req: Pick<SourceRequest, 'params' | 'ref' | 'run'>): { ok: true; level: Level; mergeSha: string; app: string } | { ok: false; result: SourceResult } {
+export function levelContext(
+  req: Pick<SourceRequest, 'params' | 'ref' | 'run'>,
+): { ok: true; level: Level; mergeSha: string; app: string } | { ok: false; result: SourceResult } {
   const level = levelParam(req.params)
   if (!level) {
-    return { ok: false, result: { kind: 'failed', reason: 'content-invalid', detail: { message: 'params.level (the Repeat instance) is missing or invalid' } } }
+    return {
+      ok: false,
+      result: {
+        kind: 'failed',
+        reason: 'content-invalid',
+        detail: { message: 'params.level (the Repeat instance) is missing or invalid' },
+      },
+    }
   }
   const p = isObj(req.params) ? req.params : {}
   const lv = isObj(p.level) ? p.level : {}
   const mergeSha =
-    (req.ref.kind === 'merged' && req.ref.sha) || str(req.params, 'mergeSha') || (typeof lv.mergeSha === 'string' ? lv.mergeSha : null)
+    (req.ref.kind === 'merged' && req.ref.sha) ||
+    str(req.params, 'mergeSha') ||
+    (typeof lv.mergeSha === 'string' ? lv.mergeSha : null)
   if (!mergeSha) {
-    return { ok: false, result: { kind: 'failed', reason: 'content-invalid', detail: { message: 'the merge commit is not known (ref merged / params.mergeSha)' } } }
+    return {
+      ok: false,
+      result: {
+        kind: 'failed',
+        reason: 'content-invalid',
+        detail: { message: 'the merge commit is not known (ref merged / params.mergeSha)' },
+      },
+    }
   }
-  return { ok: true, level, mergeSha, app: level.app ?? req.run.repo.split('/').pop() ?? req.run.repo }
+  return {
+    ok: true,
+    level,
+    mergeSha,
+    app: level.app ?? req.run.repo.split('/').pop() ?? req.run.repo,
+  }
 }
 
 export const DEPLOY_RECORDS: SourcePlugin = {
@@ -77,13 +132,24 @@ export const DEPLOY_RECORDS: SourcePlugin = {
 }
 
 /** The probes the observation port can answer for one level: `health` and `sync` (at the merge). */
-export function probeResults(p: ProbeFactsView, declared: readonly string[], mergeSha: string, at: string): ProbeResult[] {
+export function probeResults(
+  p: ProbeFactsView,
+  declared: readonly string[],
+  mergeSha: string,
+  at: string,
+): ProbeResult[] {
   const names = declared.length > 0 ? declared : ['health', 'sync']
   return names.map((probe) => {
-    if (probe === 'health') return { probe, passed: p.health === 'Healthy', at, detail: `health ${p.health}` }
+    if (probe === 'health')
+      return { probe, passed: p.health === 'Healthy', at, detail: `health ${p.health}` }
     if (probe === 'sync') {
       const ok = p.sync === 'Synced' && p.revision === mergeSha
-      return { probe, passed: ok, at, detail: `sync ${p.sync} at ${p.revision ?? 'unknown revision'}` }
+      return {
+        probe,
+        passed: ok,
+        at,
+        detail: `sync ${p.sync} at ${p.revision ?? 'unknown revision'}`,
+      }
     }
     // A declared probe nobody can observe is red, never skipped (K-371).
     return { probe, passed: false, at, detail: 'the observation port has no such probe' }
@@ -117,13 +183,26 @@ export const RUNTIME_BINDING: SourcePlugin = {
     if (!active) {
       // `mode: probe` states the absence (the go gate asks a person, K-370); `mode: await` waits for it.
       const why = r.kind === 'absent' ? r.why : `the binding of ${req.run.repo} is not active`
-      return await_ ? { kind: 'failed', reason: 'binding-not-active', detail: { message: why } } : { kind: 'absent', why }
+      return await_
+        ? { kind: 'failed', reason: 'binding-not-active', detail: { message: why } }
+        : { kind: 'absent', why }
     }
     return sized({ ...r.value } as unknown as JsonValue, this.manifest.maxBytes)
   },
 }
 
-const CI_RESERVED = new Set(['stages', 'variables', 'include', 'default', 'workflow', 'image', 'services', 'before_script', 'after_script', 'cache'])
+const CI_RESERVED = new Set([
+  'stages',
+  'variables',
+  'include',
+  'default',
+  'workflow',
+  'image',
+  'services',
+  'before_script',
+  'after_script',
+  'cache',
+])
 
 /** The job names of a GitLab CI file (top-level keys that are neither hidden nor reserved). */
 export function ciJobs(text: string): { ok: true; jobs: string[] } | { ok: false; why: string } {
@@ -134,20 +213,32 @@ export function ciJobs(text: string): { ok: true; jobs: string[] } | { ok: false
     return { ok: false, why: `CI file does not parse: ${(e as Error).message.split('\n')[0]}` }
   }
   if (!isObj(doc as JsonValue)) return { ok: false, why: 'CI file is not a mapping' }
-  return { ok: true, jobs: Object.keys(doc as object).filter((k) => !k.startsWith('.') && !CI_RESERVED.has(k)) }
+  return {
+    ok: true,
+    jobs: Object.keys(doc as object).filter((k) => !k.startsWith('.') && !CI_RESERVED.has(k)),
+  }
 }
 
 /** The release declaration: `deployJobs` (or `deployJob`) the pipeline has to carry, and `branch`. */
-export function parseDeclaration(text: string): { ok: true; deployJobs: string[]; branch: string | null } | { ok: false; why: string } {
+export function parseDeclaration(
+  text: string,
+): { ok: true; deployJobs: string[]; branch: string | null } | { ok: false; why: string } {
   let doc: unknown
   try {
     doc = loadYaml(text)
   } catch (e) {
-    return { ok: false, why: `release declaration does not parse: ${(e as Error).message.split('\n')[0]}` }
+    return {
+      ok: false,
+      why: `release declaration does not parse: ${(e as Error).message.split('\n')[0]}`,
+    }
   }
   if (!isObj(doc as JsonValue)) return { ok: false, why: 'release declaration is not a mapping' }
   const o = doc as Record<string, unknown>
-  const jobs = Array.isArray(o.deployJobs) ? o.deployJobs.filter((j): j is string => typeof j === 'string') : typeof o.deployJob === 'string' ? [o.deployJob] : []
+  const jobs = Array.isArray(o.deployJobs)
+    ? o.deployJobs.filter((j): j is string => typeof j === 'string')
+    : typeof o.deployJob === 'string'
+      ? [o.deployJob]
+      : []
   return { ok: true, deployJobs: jobs, branch: typeof o.branch === 'string' ? o.branch : null }
 }
 
@@ -161,14 +252,27 @@ export const PIPELINE_DECLARATION: SourcePlugin = {
     const decl = await port.readFile(req.run.repo, ref, declPath, 32 * 1024, callContext(req))
     if (decl.kind === 'failed') return portFailed(decl)
     // No declaration: nothing to contradict, stated as absent.
-    if (decl.kind === 'absent') return { kind: 'absent', why: `no release declaration at ${declPath}` }
+    if (decl.kind === 'absent')
+      return { kind: 'absent', why: `no release declaration at ${declPath}` }
     const d = parseDeclaration(decl.value)
     if (!d.ok) return { kind: 'failed', reason: 'content-invalid', detail: { message: d.why } }
     const ci = await port.readFile(req.run.repo, ref, ciPath, 32 * 1024, callContext(req))
     if (ci.kind === 'failed') return portFailed(ci)
     const jobs = ci.kind === 'absent' ? { ok: true as const, jobs: [] } : ciJobs(ci.value)
-    if (!jobs.ok) return { kind: 'failed', reason: 'content-invalid', detail: { message: jobs.why } }
-    return sized({ declPath, ciPath, ref, deployJobs: d.deployJobs, branch: d.branch, pipelineJobs: jobs.jobs, ciFilePresent: ci.kind === 'content' }, this.manifest.maxBytes)
+    if (!jobs.ok)
+      return { kind: 'failed', reason: 'content-invalid', detail: { message: jobs.why } }
+    return sized(
+      {
+        declPath,
+        ciPath,
+        ref,
+        deployJobs: d.deployJobs,
+        branch: d.branch,
+        pipelineJobs: jobs.jobs,
+        ciFilePresent: ci.kind === 'content',
+      },
+      this.manifest.maxBytes,
+    )
   },
 }
 
@@ -180,9 +284,20 @@ export const PROTECTED_BRANCH: SourcePlugin = {
     const branch = str(req.params, 'branch') ?? 'main'
     const r = await port.readProtectedBranch(req.run.repo, branch, callContext(req))
     // An unprotected branch is a fact (protected: false), not an absence.
-    if (r.kind === 'absent') return sized({ branch, protected: false, pushAccess: [], mergeAccess: [], allowForcePush: false }, this.manifest.maxBytes)
+    if (r.kind === 'absent')
+      return sized(
+        { branch, protected: false, pushAccess: [], mergeAccess: [], allowForcePush: false },
+        this.manifest.maxBytes,
+      )
     return fromPort(r, this.manifest.maxBytes, (v) => ({ ...v }) as unknown as JsonValue)
   },
 }
 
-export const S5_SOURCES: SourcePlugin[] = [LADDER, DEPLOY_RECORDS, PROBES, RUNTIME_BINDING, PIPELINE_DECLARATION, PROTECTED_BRANCH]
+export const S5_SOURCES: SourcePlugin[] = [
+  LADDER,
+  DEPLOY_RECORDS,
+  PROBES,
+  RUNTIME_BINDING,
+  PIPELINE_DECLARATION,
+  PROTECTED_BRANCH,
+]

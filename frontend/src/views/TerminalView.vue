@@ -178,9 +178,7 @@
                 spin
               />
               {{ $t('terminal.connectingTo', { title: tab.title }) }}
-              <el-button
-                @click="store.closeTab(tab.id)"
-              >
+              <el-button @click="store.closeTab(tab.id)">
                 {{ $t('terminal.cancel') }}
               </el-button>
             </div>
@@ -207,9 +205,7 @@
               class="tab-state"
             >
               {{ $t('terminal.sessionClosed') }}
-              <el-button
-                @click="store.closeTab(tab.id)"
-              >
+              <el-button @click="store.closeTab(tab.id)">
                 {{ $t('terminal.dismiss') }}
               </el-button>
             </div>

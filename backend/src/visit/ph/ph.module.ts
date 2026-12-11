@@ -19,7 +19,8 @@ import './ph.schema'
         { token: PH_PORTS, optional: true },
         { token: PH_HEALTH, optional: true },
       ],
-      useFactory: (ports?: PortHandles, health?: PhHealthSink) => new PluginHost(ports ?? {}, health ?? null),
+      useFactory: (ports?: PortHandles, health?: PhHealthSink) =>
+        new PluginHost(ports ?? {}, health ?? null),
     },
   ],
   exports: [PluginHost],

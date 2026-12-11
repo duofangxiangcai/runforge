@@ -32,7 +32,9 @@ export function recordingSecretsFromEnv(env: NodeJS.ProcessEnv): string[] {
     .map(([, value]) => (value as string).trim())
 }
 
-export type RecordingResult = { kind: 'recorded'; recording: RunRecording; artifactId: string | null } | { kind: 'refused'; why: 'switch-off' | 'shed' | 'not-found' }
+export type RecordingResult =
+  | { kind: 'recorded'; recording: RunRecording; artifactId: string | null }
+  | { kind: 'refused'; why: 'switch-off' | 'shed' | 'not-found' }
 
 export class RecordingService {
   constructor(
@@ -77,7 +79,9 @@ export class RecordingService {
     if (!run.rows[0]) return null
     const redact = buildRedactor(recordingSecretsFromEnv(this.env))
     const clean = (v: unknown): unknown => JSON.parse(redact(JSON.stringify(v)))
-    const sections: RunRecording['sections'] = { run: { rows: [clean(run.rows[0].j)], truncated: false } }
+    const sections: RunRecording['sections'] = {
+      run: { rows: [clean(run.rows[0].j)], truncated: false },
+    }
     const { rows: tables } = await c.query<{ table_name: string; kind: string }>(
       `select c.table_name, t.table_type as kind from information_schema.columns c
          join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
@@ -86,11 +90,26 @@ export class RecordingService {
     )
     for (const { table_name } of tables) {
       const q = `"${table_name.replace(/"/g, '""')}"`
-      const { rows } = await c.query<{ j: unknown }>(`select to_jsonb(t) as j from ${q} t where t.run_id::text = $1 limit ${ROW_LIMIT + 1}`, [runId])
+      const { rows } = await c.query<{ j: unknown }>(
+        `select to_jsonb(t) as j from ${q} t where t.run_id::text = $1 limit ${ROW_LIMIT + 1}`,
+        [runId],
+      )
       if (rows.length === 0) continue
-      sections[table_name] = { rows: rows.slice(0, ROW_LIMIT).map((r) => clean(r.j)), truncated: rows.length > ROW_LIMIT }
+      sections[table_name] = {
+        rows: rows.slice(0, ROW_LIMIT).map((r) => clean(r.j)),
+        truncated: rows.length > ROW_LIMIT,
+      }
     }
-    const now = await c.query<{ t: string }>(`select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as t`)
-    return { format: RECORDING_FORMAT, version: RECORDING_VERSION, synthetic: false, runId, exportedAt: now.rows[0].t, sections }
+    const now = await c.query<{ t: string }>(
+      `select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as t`,
+    )
+    return {
+      format: RECORDING_FORMAT,
+      version: RECORDING_VERSION,
+      synthetic: false,
+      runId,
+      exportedAt: now.rows[0].t,
+      sections,
+    }
   }
 }

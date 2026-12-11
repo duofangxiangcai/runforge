@@ -7,12 +7,17 @@ const TABLE: readonly IdentityAlias[] = [
     emails: ['alice@example.com'],
     displayNames: ['Alice Example'],
   },
-  { person: 'leon', usernames: ['bob'], emails: ['bob@example.com'], displayNames: ['Bob Example'] },
+  {
+    person: 'leon',
+    usernames: ['bob'],
+    emails: ['bob@example.com'],
+    displayNames: ['Bob Example'],
+  },
 ]
 
 describe('resolving an identity onto one shape', () => {
   it('resolves a bare username', () => {
-    expect(resolveIdentity('lorin', TABLE)).toEqual({
+    expect(resolveIdentity('alice', TABLE)).toEqual({
       kind: 'resolved',
       person: 'lorin',
       via: 'username',

@@ -53,7 +53,10 @@ const DEFAULT_BUILTIN_DIR = join(__dirname, '..', '..', 'packs', 'workflows')
           identity: identity ?? new UsersTableIdentity(pool ?? null),
           alerts: hlt ?? null,
           builtinSourcesDir: config.get<string>('wfr.builtinSourcesDir') ?? DEFAULT_BUILTIN_DIR,
-          cacheMaxVersions: parseEnvNumber(config.get<string>('wfr.cacheMaxVersions'), 64, { integer: true, min: 1 }),
+          cacheMaxVersions: parseEnvNumber(config.get<string>('wfr.cacheMaxVersions'), 64, {
+            integer: true,
+            min: 1,
+          }),
         }),
     },
   ],
@@ -72,7 +75,9 @@ export class WfrModule implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     try {
       const results = await this.registry.reseedBuiltins()
-      this.logger.log(`Built-in workflows reseeded: ${results.map((r) => r.kind).join(', ') || 'none'}`)
+      this.logger.log(
+        `Built-in workflows reseeded: ${results.map((r) => r.kind).join(', ') || 'none'}`,
+      )
     } catch (err) {
       this.logger.error(`Built-in workflow reseed failed: ${(err as Error).message}`)
       return

@@ -202,7 +202,12 @@ export interface InProcessRequest {
 }
 
 export type InProcessResult =
-  | { status: 'ok'; runRecordId: string; output: unknown; changes?: { applied: FileChange[]; undo: UndoLog } }
+  | {
+      status: 'ok'
+      runRecordId: string
+      output: unknown
+      changes?: { applied: FileChange[]; undo: UndoLog }
+    }
   | { status: 'refused'; runRecordId: string; reasons: string[] }
   | { status: 'failed'; runRecordId: string; reason: AgtFailureReason }
   | { status: 'busy' }

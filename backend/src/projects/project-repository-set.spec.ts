@@ -10,7 +10,9 @@ import {
 } from './project-repository-set'
 import { emptySet } from './project-repository-set.testing'
 
-const ctx = (bound: string[] = ['workbench-demo/api', 'workbench-demo/web', 'workbench-demo/docs']): SetEditContext => ({
+const ctx = (
+  bound: string[] = ['workbench-demo/api', 'workbench-demo/web', 'workbench-demo/docs'],
+): SetEditContext => ({
   by: 'admin',
   at: '2026-11-04T10:00:00.000Z',
   bound: (repo) => bound.some((b) => b.toLowerCase() === repo.toLowerCase()),
@@ -27,11 +29,19 @@ function ok(result: ReturnType<typeof applySetEdit>): ProjectRepositorySet {
 
 function withRepos(): ProjectRepositorySet {
   let set = base()
-  set = ok(applySetEdit(set, { kind: 'repository', repo: 'workbench-demo/api', role: 'write' }, ctx()))
   set = ok(
-    applySetEdit(set, { kind: 'repository', repo: 'workbench-demo/docs', role: 'write', anchor: true }, ctx()),
+    applySetEdit(set, { kind: 'repository', repo: 'workbench-demo/api', role: 'write' }, ctx()),
   )
-  set = ok(applySetEdit(set, { kind: 'repository', repo: 'workbench-demo/legacy', role: 'read' }, ctx()))
+  set = ok(
+    applySetEdit(
+      set,
+      { kind: 'repository', repo: 'workbench-demo/docs', role: 'write', anchor: true },
+      ctx(),
+    ),
+  )
+  set = ok(
+    applySetEdit(set, { kind: 'repository', repo: 'workbench-demo/legacy', role: 'read' }, ctx()),
+  )
   return set
 }
 
@@ -53,7 +63,11 @@ describe('a new project repository set', () => {
 describe('applySetEdit: repositories', () => {
   it('adds a write repository with a binding and stamps who added it', () => {
     const set = ok(
-      applySetEdit(base(), { kind: 'repository', repo: 'workbench-demo/api', role: 'write' }, ctx()),
+      applySetEdit(
+        base(),
+        { kind: 'repository', repo: 'workbench-demo/api', role: 'write' },
+        ctx(),
+      ),
     )
     expect(set.repositories).toEqual([
       {
@@ -69,7 +83,11 @@ describe('applySetEdit: repositories', () => {
   })
 
   it('refuses a write repository without an active binding in the newest generation', () => {
-    const out = applySetEdit(base(), { kind: 'repository', repo: 'workbench-demo/x', role: 'write' }, ctx())
+    const out = applySetEdit(
+      base(),
+      { kind: 'repository', repo: 'workbench-demo/x', role: 'write' },
+      ctx(),
+    )
     expect(out).toEqual({
       ok: false,
       errors: [
@@ -82,7 +100,9 @@ describe('applySetEdit: repositories', () => {
   })
 
   it('takes a read repository without a binding', () => {
-    const set = ok(applySetEdit(base(), { kind: 'repository', repo: 'workbench-demo/x', role: 'read' }, ctx()))
+    const set = ok(
+      applySetEdit(base(), { kind: 'repository', repo: 'workbench-demo/x', role: 'read' }, ctx()),
+    )
     expect(set.repositories[0]).toMatchObject({ repo: 'workbench-demo/x', role: 'read' })
   })
 
@@ -93,14 +113,26 @@ describe('applySetEdit: repositories', () => {
 
   it('updates an existing row case-insensitively and keeps its stamp', () => {
     const first = ok(
-      applySetEdit(base(), { kind: 'repository', repo: 'workbench-demo/api', role: 'write' }, ctx()),
+      applySetEdit(
+        base(),
+        { kind: 'repository', repo: 'workbench-demo/api', role: 'write' },
+        ctx(),
+      ),
     )
     const later: SetEditContext = { ...ctx(), by: 'other', at: '2026-11-05T00:00:00.000Z' }
     const set = ok(
-      applySetEdit(first, { kind: 'repository', repo: 'workbench-demo/API', role: 'write', note: 'n' }, later),
+      applySetEdit(
+        first,
+        { kind: 'repository', repo: 'workbench-demo/API', role: 'write', note: 'n' },
+        later,
+      ),
     )
     expect(set.repositories).toHaveLength(1)
-    expect(set.repositories[0]).toMatchObject({ repo: 'workbench-demo/api', note: 'n', addedBy: 'admin' })
+    expect(set.repositories[0]).toMatchObject({
+      repo: 'workbench-demo/api',
+      note: 'n',
+      addedBy: 'admin',
+    })
   })
 
   it('keeps one anchor: marking another repository moves it', () => {
@@ -141,7 +173,12 @@ describe('applySetEdit: repositories', () => {
     let set = ok(
       applySetEdit(
         base(),
-        { kind: 'repository', repo: 'workbench-demo/x', role: 'read', clone: { strategy: 'shallow' } },
+        {
+          kind: 'repository',
+          repo: 'workbench-demo/x',
+          role: 'read',
+          clone: { strategy: 'shallow' },
+        },
         ctx(),
       ),
     )
@@ -149,7 +186,12 @@ describe('applySetEdit: repositories', () => {
     set = ok(
       applySetEdit(
         set,
-        { kind: 'repository', repo: 'workbench-demo/api', role: 'write', clone: { strategy: 'full' } },
+        {
+          kind: 'repository',
+          repo: 'workbench-demo/api',
+          role: 'write',
+          clone: { strategy: 'full' },
+        },
         ctx(),
       ),
     )
@@ -195,13 +237,25 @@ describe('applySetEdit: repositories', () => {
     })
     let set = ok(applySetEdit(base(), { kind: 'settings', cloneBudgetBytes: 1000 }, ctx()))
     expect(set.settings.cloneBudgetBytes).toBe(1000)
-    const sizes = { 'workbench-demo/legacy|shallow': 600, 'workbench-demo/lib|full': 500, 'workbench-demo/api|shallow': 5000 }
+    const sizes = {
+      'workbench-demo/legacy|shallow': 600,
+      'workbench-demo/lib|full': 500,
+      'workbench-demo/api|shallow': 5000,
+    }
     set = ok(
-      applySetEdit(set, { kind: 'repository', repo: 'workbench-demo/legacy', role: 'read' }, measured(sizes)),
+      applySetEdit(
+        set,
+        { kind: 'repository', repo: 'workbench-demo/legacy', role: 'read' },
+        measured(sizes),
+      ),
     )
     // A write repository's clone is bounded at the spec station instead, so it never counts here.
     set = ok(
-      applySetEdit(set, { kind: 'repository', repo: 'workbench-demo/api', role: 'write' }, measured(sizes)),
+      applySetEdit(
+        set,
+        { kind: 'repository', repo: 'workbench-demo/api', role: 'write' },
+        measured(sizes),
+      ),
     )
     const over = applySetEdit(
       set,
@@ -217,7 +271,12 @@ describe('applySetEdit: repositories', () => {
     expect(
       applySetEdit(
         set,
-        { kind: 'repository', repo: 'workbench-demo/lib', role: 'read', clone: { strategy: 'shallow' } },
+        {
+          kind: 'repository',
+          repo: 'workbench-demo/lib',
+          role: 'read',
+          clone: { strategy: 'shallow' },
+        },
         measured(sizes),
       ).ok,
     ).toBe(true)
@@ -234,10 +293,17 @@ describe('applySetEdit: repositories', () => {
   it('detaches a repository and its refs on every line', () => {
     let set = withRepos()
     set = ok(
-      applySetEdit(set, { kind: 'line', line: 'default', refs: { 'workbench-demo/api': 'dev' } }, ctx()),
+      applySetEdit(
+        set,
+        { kind: 'line', line: 'default', refs: { 'workbench-demo/api': 'dev' } },
+        ctx(),
+      ),
     )
     set = ok(applySetEdit(set, { kind: 'detach', repo: 'workbench-demo/api' }, ctx()))
-    expect(set.repositories.map((r) => r.repo)).toEqual(['workbench-demo/docs', 'workbench-demo/legacy'])
+    expect(set.repositories.map((r) => r.repo)).toEqual([
+      'workbench-demo/docs',
+      'workbench-demo/legacy',
+    ])
     expect(set.lines[0].refs).toEqual({})
   })
 
@@ -255,11 +321,18 @@ describe('applySetEdit: lines and refs', () => {
     const set = ok(
       applySetEdit(
         withRepos(),
-        { kind: 'line', line: 'default', refs: { 'workbench-demo/API': 'develop', 'workbench-demo/legacy': 'master' } },
+        {
+          kind: 'line',
+          line: 'default',
+          refs: { 'workbench-demo/API': 'develop', 'workbench-demo/legacy': 'master' },
+        },
         ctx(),
       ),
     )
-    expect(set.lines[0].refs).toEqual({ 'workbench-demo/api': 'develop', 'workbench-demo/legacy': 'master' })
+    expect(set.lines[0].refs).toEqual({
+      'workbench-demo/api': 'develop',
+      'workbench-demo/legacy': 'master',
+    })
   })
 
   it('refuses a ref for a repository outside the set', () => {
@@ -284,7 +357,12 @@ describe('applySetEdit: lines and refs', () => {
     let set = ok(
       applySetEdit(
         withRepos(),
-        { kind: 'line', line: 'version/5.0', label: '5.0', refs: { 'workbench-demo/api': 'version/5' } },
+        {
+          kind: 'line',
+          line: 'version/5.0',
+          label: '5.0',
+          refs: { 'workbench-demo/api': 'version/5' },
+        },
         ctx(),
       ),
     )

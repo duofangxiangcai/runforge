@@ -33,7 +33,11 @@ export class InProcessTextGenerator implements TextGenerator {
     })
     if (r.status === 'ok' && typeof r.output === 'string') return r.output
     throw new JudgeCallFailed(
-      r.status === 'ok' ? 'judge output is not text' : r.status === 'busy' ? 'in-process queue busy' : `${r.status}: ${'reason' in r ? r.reason : r.reasons.join(', ')}`,
+      r.status === 'ok'
+        ? 'judge output is not text'
+        : r.status === 'busy'
+          ? 'in-process queue busy'
+          : `${r.status}: ${'reason' in r ? r.reason : r.reasons.join(', ')}`,
     )
   }
 

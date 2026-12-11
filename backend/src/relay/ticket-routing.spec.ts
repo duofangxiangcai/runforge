@@ -17,7 +17,9 @@ const NONE = { repo: '', project: '', line: '' }
 describe('ticket routing', () => {
   describe('the patch', () => {
     it('takes the three strings a body names and nothing else', () => {
-      expect(routingPatchOf({ repo: 'workbench-demo/a', title: 'x' })).toEqual({ repo: 'workbench-demo/a' })
+      expect(routingPatchOf({ repo: 'workbench-demo/a', title: 'x' })).toEqual({
+        repo: 'workbench-demo/a',
+      })
       expect(routingPatchOf({ project: 'WEB', line: 'v5' })).toEqual({ project: 'WEB', line: 'v5' })
       expect(touchesRouting({ title: 'x' })).toBe(false)
       expect(touchesRouting({ line: '' })).toBe(true)
@@ -43,7 +45,9 @@ describe('ticket routing', () => {
     })
 
     it('merges trimmed values over the stored ones', () => {
-      expect(mergedRouting({ ...NONE, repo: 'workbench-demo/a' }, { repo: '', project: ' WEB ' })).toEqual({
+      expect(
+        mergedRouting({ ...NONE, repo: 'workbench-demo/a' }, { repo: '', project: ' WEB ' }),
+      ).toEqual({
         repo: '',
         project: 'WEB',
         line: '',
@@ -91,7 +95,11 @@ describe('ticket routing', () => {
 
     it('lets an accepted ticket resend the values it has', () => {
       expect(() =>
-        assertRoutingUnlocked('Accepted', stored, { repo: ' workbench-demo/a ', project: '', line: '' }),
+        assertRoutingUnlocked('Accepted', stored, {
+          repo: ' workbench-demo/a ',
+          project: '',
+          line: '',
+        }),
       ).not.toThrow()
     })
   })

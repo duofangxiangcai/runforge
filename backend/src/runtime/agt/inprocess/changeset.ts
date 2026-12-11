@@ -23,16 +23,24 @@ export function validateChangeSet(raw: unknown, writableScope: readonly string[]
     }
     const path = c.path
     const segs = path.split('/')
-    if (path === '' || path.startsWith('/') || path.includes('\0') || segs.some((s) => s === '..' || s === '')) {
+    if (
+      path === '' ||
+      path.startsWith('/') ||
+      path.includes('\0') ||
+      segs.some((s) => s === '..' || s === '')
+    ) {
       reasons.push(`${at}: path "${path}" is not a clean relative path`)
     } else if (segs.includes('.git')) {
       reasons.push(`${at}: path "${path}" touches .git`)
-    } else if (!writableScope.some((s) => path === s || path.startsWith(s.endsWith('/') ? s : `${s}/`))) {
+    } else if (
+      !writableScope.some((s) => path === s || path.startsWith(s.endsWith('/') ? s : `${s}/`))
+    ) {
       reasons.push(`${at}: path "${path}" is outside the writable scope`)
     }
     if (seen.has(path)) reasons.push(`${at}: path "${path}" appears twice`)
     seen.add(path)
-    if (Buffer.byteLength(c.content, 'utf8') > MAX_FILE_BYTES) reasons.push(`${at}: "${path}" is over 1 MiB`)
+    if (Buffer.byteLength(c.content, 'utf8') > MAX_FILE_BYTES)
+      reasons.push(`${at}: "${path}" is over 1 MiB`)
     // UTF-8 round trip: a lone surrogate or a replacement character means the content was not valid text.
     if (Buffer.from(c.content, 'utf8').toString('utf8') !== c.content || c.content.includes('�')) {
       reasons.push(`${at}: "${path}" is not valid UTF-8`)

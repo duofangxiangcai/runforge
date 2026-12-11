@@ -3,12 +3,33 @@
 // path-kinds) and workflow/ci-verdict. Each takes prefetched facts and the Check's own Artifacts and
 // returns a Verdict; workspace Checks read the runner's `core.command-run@1` (report.json + output).
 import { canonicalJson } from '../../../visit/ph/sdk'
-import type { CheckInput, CheckManifest, CheckPlugin, CheckResult, FactTypeName, JsonValue } from '../../../visit/ph/sdk'
+import type {
+  CheckInput,
+  CheckManifest,
+  CheckPlugin,
+  CheckResult,
+  FactTypeName,
+  JsonValue,
+} from '../../../visit/ph/sdk'
 import { SPEC_BUNDLE, type SpecBundle } from '../s0/compiler'
 import { artifactBody, contentOf, fact, manifestOf, verdict, type RedSpec } from '../../lib/plugin'
-import { classesOf, commandRun, diffFiles, ledgerEntries, policyOf, printedOf, reportOf, type CommandRun, type DiffFile } from './lib/facts'
+import {
+  classesOf,
+  commandRun,
+  diffFiles,
+  ledgerEntries,
+  policyOf,
+  printedOf,
+  reportOf,
+  type CommandRun,
+  type DiffFile,
+} from './lib/facts'
 import { isCiPath, isManifestPath, isTestConfigPath, isTestPath } from '../shared/lib/path-kinds'
-import { parseRedWithoutFixReport, redWithoutFixVerdict, type RedWithoutFixReport } from './lib/red-without-fix'
+import {
+  parseRedWithoutFixReport,
+  redWithoutFixVerdict,
+  type RedWithoutFixReport,
+} from './lib/red-without-fix'
 import { ranNoTests, testFailureLines, testsRan } from '../shared/lib/run-output'
 import type { CiCauseRecord } from './lib/ports'
 
@@ -16,7 +37,10 @@ const m = (id: string) => manifestOf<CheckManifest>(id)
 export const ACCEPTED_TESTS = 'pkd.accepted-tests@1'
 export const VISUAL_BASELINE = 'pkd.visual-baseline@1'
 
-const notRun = (reason: 'unparsable' | 'undecided' | 'not-implemented', message: string): CheckResult => ({
+const notRun = (
+  reason: 'unparsable' | 'undecided' | 'not-implemented',
+  message: string,
+): CheckResult => ({
   kind: 'notRun',
   reason,
   detail: { message },
@@ -38,8 +62,16 @@ export const CI_VERDICT: CheckPlugin = {
       {
         category: `ci-code:${r.pipelineId}`,
         title: `CI pipeline ${r.pipelineId} is red because of the code at ${r.sha.slice(0, 12)}`,
-        detail: failed.length ? `failed jobs: ${failed.map((j) => `${j.name}${j.errorKind ? ` (${j.errorKind})` : ''}`).join(', ')}` : 'CIO attributed the red to the code',
-        reproduction: { kind: 'steps', steps: [`open pipeline ${r.pipelineId} at ${r.sha}`, ...failed.map((j) => `job ${j.name}: ${j.status}`)] },
+        detail: failed.length
+          ? `failed jobs: ${failed.map((j) => `${j.name}${j.errorKind ? ` (${j.errorKind})` : ''}`).join(', ')}`
+          : 'CIO attributed the red to the code',
+        reproduction: {
+          kind: 'steps',
+          steps: [
+            `open pipeline ${r.pipelineId} at ${r.sha}`,
+            ...failed.map((j) => `job ${j.name}: ${j.status}`),
+          ],
+        },
       },
     ])
   },
@@ -65,15 +97,24 @@ export function acceptanceVerdict(id: string, run: CommandRun): CheckResult {
       .map((s) => ({
         category: `scenario:${s.specId ?? ''}:${s.name}`,
         title: `acceptance scenario ${s.status}: ${s.name}`,
-        detail: s.message ?? `scenario "${s.name}"${s.specId ? ` of ${s.specId}` : ''} ended ${s.status}`,
-        reproduction: { kind: 'command', command: [run.profileKey], ref: run.ref, expect: `scenario "${s.name}" passes` },
+        detail:
+          s.message ?? `scenario "${s.name}"${s.specId ? ` of ${s.specId}` : ''} ended ${s.status}`,
+        reproduction: {
+          kind: 'command',
+          command: [run.profileKey],
+          ref: run.ref,
+          expect: `scenario "${s.name}" passes`,
+        },
       }))
     return verdict(id, 'implementation', reds)
   }
   if (run.exitCode === 0) {
-    return ranNoTests(printed) ? notRun('undecided', 'the acceptance run executed no scenario') : verdict(id, 'implementation', [])
+    return ranNoTests(printed)
+      ? notRun('undecided', 'the acceptance run executed no scenario')
+      : verdict(id, 'implementation', [])
   }
-  if (!testsRan(printed)) return notRun('undecided', 'the acceptance run failed before executing a scenario')
+  if (!testsRan(printed))
+    return notRun('undecided', 'the acceptance run failed before executing a scenario')
   const lines = testFailureLines(printed)
   return verdict(id, 'implementation', [
     {
@@ -94,7 +135,11 @@ export const ACCEPTANCE_SCENARIOS: CheckPlugin = {
 }
 
 // ---------------- phase spec-tests
-type AcceptedTests = { tests?: Array<{ path: string }>; files?: string[]; refusals?: Array<{ entry: string; reason: string }> }
+type AcceptedTests = {
+  tests?: Array<{ path: string }>
+  files?: string[]
+  refusals?: Array<{ entry: string; reason: string }>
+}
 
 /** Every path the spec-test Agent handed back (accepted or not), from the station's own Artifact. */
 function handedBack(input: Pick<CheckInput, 'artifacts' | 'facts'>): string[] | null {
@@ -102,11 +147,15 @@ function handedBack(input: Pick<CheckInput, 'artifacts' | 'facts'>): string[] | 
   if (!a) return null
   return [...new Set([...(a.files ?? []), ...(a.tests ?? []).map((t) => t.path)])]
 }
-const noDeliverable = (): CheckResult => notRun('unparsable', `no ${ACCEPTED_TESTS} artifact listed what the Agent wrote`)
+const noDeliverable = (): CheckResult =>
+  notRun('unparsable', `no ${ACCEPTED_TESTS} artifact listed what the Agent wrote`)
 
 const DEPENDENCY_DIR = /(^|\/)node_modules(\/|$)/
 // K-343, F-188: manifests, lockfiles, node_modules and the policy's protected paths stay untouched.
-export function protectedPathReds(paths: readonly string[], protectedGlobs: (p: string) => boolean): RedSpec[] {
+export function protectedPathReds(
+  paths: readonly string[],
+  protectedGlobs: (p: string) => boolean,
+): RedSpec[] {
   return paths
     .filter((p) => isManifestPath(p) || DEPENDENCY_DIR.test(p) || protectedGlobs(p))
     .map((p) => ({
@@ -123,11 +172,16 @@ export const PROTECTED_PATHS: CheckPlugin = {
     const paths = handedBack(input)
     if (!paths) return noDeliverable()
     const policy = policyOf(input.facts)
-    return verdict(this.manifest.id, 'tests', protectedPathReds(paths, (p) => classesOf({ path: p } as DiffFile, policy).has('protected')))
+    return verdict(
+      this.manifest.id,
+      'tests',
+      protectedPathReds(paths, (p) => classesOf({ path: p } as DiffFile, policy).has('protected')),
+    )
   },
 }
 
-const TEST_FILE = /\.(spec|test)\.[cm]?[tj]sx?$|(^|\/)test_[^/]*\.py$|_test\.(py|go)$|\.feature$|Test\.(java|kt)$/
+const TEST_FILE =
+  /\.(spec|test)\.[cm]?[tj]sx?$|(^|\/)test_[^/]*\.py$|_test\.(py|go)$|\.feature$|Test\.(java|kt)$/
 const PROTECTED_SEGMENT = /^(\.git|\.github|\.gitlab|node_modules)$/
 
 /** The old O-24 write path: only relative test files inside the workspace, nothing protected. */
@@ -135,9 +189,12 @@ export function restrictToTests(paths: readonly string[]): Array<{ path: string;
   const refused: Array<{ path: string; reason: string }> = []
   for (const path of paths) {
     const segments = path.split('/')
-    if (path.startsWith('/') || path.includes('\\') || segments.includes('..')) refused.push({ path, reason: 'path-escapes-the-workspace' })
-    else if (segments.some((s) => PROTECTED_SEGMENT.test(s))) refused.push({ path, reason: 'protected-location' })
-    else if (!TEST_FILE.test(path) && !isTestPath(path)) refused.push({ path, reason: 'not-a-test-file' })
+    if (path.startsWith('/') || path.includes('\\') || segments.includes('..'))
+      refused.push({ path, reason: 'path-escapes-the-workspace' })
+    else if (segments.some((s) => PROTECTED_SEGMENT.test(s)))
+      refused.push({ path, reason: 'protected-location' })
+    else if (!TEST_FILE.test(path) && !isTestPath(path))
+      refused.push({ path, reason: 'not-a-test-file' })
   }
   return refused
 }
@@ -151,7 +208,12 @@ export const TEST_WRITE_PATH: CheckPlugin = {
     return verdict(
       this.manifest.id,
       'tests',
-      restrictToTests(paths).map((r) => ({ category: `write-path:${r.reason}`, path: r.path, title: `${r.reason}: ${r.path}`, detail: `station 3 may write only test files; ${r.path} is refused (${r.reason})` })),
+      restrictToTests(paths).map((r) => ({
+        category: `write-path:${r.reason}`,
+        path: r.path,
+        title: `${r.reason}: ${r.path}`,
+        detail: `station 3 may write only test files; ${r.path} is refused (${r.reason})`,
+      })),
     )
   },
 }
@@ -172,8 +234,10 @@ export const RED_ON_MERGE_BASE: CheckPlugin = {
     const run = commandRun(input.facts)
     if (!run) return noRun()
     const r = reportOf<{ tests?: BaseRow[] }>(run)
-    if (!r || !Array.isArray(r.tests)) return notRun('unparsable', 'the merge-base run wrote no readable report.json')
-    if (r.tests.length === 0 || r.tests.every((t) => t.status === 'skipped')) return notRun('undecided', 'the merge-base run executed no new test')
+    if (!r || !Array.isArray(r.tests))
+      return notRun('unparsable', 'the merge-base run wrote no readable report.json')
+    if (r.tests.length === 0 || r.tests.every((t) => t.status === 'skipped'))
+      return notRun('undecided', 'the merge-base run executed no new test')
     const green = r.tests.filter((t) => t.status === 'passed')
     return verdict(this.manifest.id, 'tests', [], [], {
       advisory: green.map((t) => ({
@@ -186,19 +250,29 @@ export const RED_ON_MERGE_BASE: CheckPlugin = {
 }
 
 /** The report narrowed to this ticket's specs (K-342: only the ticket's own specs are proven). */
-export function ownSpecs(report: RedWithoutFixReport, specIds: ReadonlySet<string> | null): RedWithoutFixReport {
+export function ownSpecs(
+  report: RedWithoutFixReport,
+  specIds: ReadonlySet<string> | null,
+): RedWithoutFixReport {
   return specIds ? { ...report, specs: report.specs.filter((s) => specIds.has(s.id)) } : report
 }
 
 // K-142, K-342, F-187: the change is what makes its tests pass.
-export function redWithoutFixResult(id: string, run: CommandRun, specIds: ReadonlySet<string> | null): CheckResult {
+export function redWithoutFixResult(
+  id: string,
+  run: CommandRun,
+  specIds: ReadonlySet<string> | null,
+): CheckResult {
   const raw = reportOf<unknown>(run)
   const parsed = raw === null ? null : parseRedWithoutFixReport(raw)
   if (!parsed) return notRun('unparsable', 'the red-without-fix run wrote no readable report.json')
   const report = ownSpecs(parsed, specIds)
   const decided = report.specs.some((s) => !s.undecided) || report.tests.some((t) => !t.undecided)
   if ((report.specs.length > 0 || report.tests.length > 0) && !decided) {
-    return notRun('undecided', 'the tree without the fix executed nothing that decides a spec or a test')
+    return notRun(
+      'undecided',
+      'the tree without the fix executed nothing that decides a spec or a test',
+    )
   }
   const v = redWithoutFixVerdict(report)
   if (v.passed) return verdict(id, 'tests', [])
@@ -208,8 +282,18 @@ export function redWithoutFixResult(id: string, run: CommandRun, specIds: Readon
   const reds: RedSpec[] = v.detail
     .split('; ')
     .filter((s) => /passes without|not decided|no declared test|no production part/.test(s))
-    .map((s) => ({ category: `red-without-fix:${s.slice(0, 80)}`, title: s.slice(0, 200), detail: v.detail }))
-  return verdict(id, fault, reds.length ? reds : [{ category: 'red-without-fix', title: v.detail.slice(0, 200), detail: v.detail }])
+    .map((s) => ({
+      category: `red-without-fix:${s.slice(0, 80)}`,
+      title: s.slice(0, 200),
+      detail: v.detail,
+    }))
+  return verdict(
+    id,
+    fault,
+    reds.length
+      ? reds
+      : [{ category: 'red-without-fix', title: v.detail.slice(0, 200), detail: v.detail }],
+  )
 }
 
 export const RED_WITHOUT_FIX: CheckPlugin = {
@@ -218,7 +302,11 @@ export const RED_WITHOUT_FIX: CheckPlugin = {
     const run = commandRun(input.facts)
     if (!run) return notRun('undecided', 'nothing was executed on the tree without the fix')
     const spec = artifactBody<SpecBundle>(input, SPEC_BUNDLE)
-    return redWithoutFixResult(this.manifest.id, run, spec ? new Set(spec.specs.map((s) => s.id)) : null)
+    return redWithoutFixResult(
+      this.manifest.id,
+      run,
+      spec ? new Set(spec.specs.map((s) => s.id)) : null,
+    )
   },
 }
 
@@ -242,15 +330,22 @@ export const EXPECTED_DERIVABLE: CheckPlugin = {
         kind: 'question' as const,
         title: `${u.specId} "${u.name}": no expected value can be derived`,
         detail: `scenario "${u.name}" of ${u.specId} states no literal expected value and no Then step with a value; which outcome is correct?`,
-        reproduction: { kind: 'citation' as const, artifact: SPEC_BUNDLE, path: u.specId, quote: u.name },
+        reproduction: {
+          kind: 'citation' as const,
+          artifact: SPEC_BUNDLE,
+          path: u.specId,
+          quote: u.name,
+        },
       })),
     })
   },
 }
 
 // ---------------- phase diff
-const stem = (p: string): string => (p.split('/').pop() ?? p).replace(/(\.(spec|test|e2e|cy))?\.[^.]+$/, '').toLowerCase()
-const isSideFile = (p: string) => isCiPath(p) || isManifestPath(p) || isTestConfigPath(p) || /\.(md|txt|adoc)$/i.test(p)
+const stem = (p: string): string =>
+  (p.split('/').pop() ?? p).replace(/(\.(spec|test|e2e|cy))?\.[^.]+$/, '').toLowerCase()
+const isSideFile = (p: string) =>
+  isCiPath(p) || isManifestPath(p) || isTestConfigPath(p) || /\.(md|txt|adoc)$/i.test(p)
 
 /**
  * Phase 2 (old UC-S3-6 differential disposition): none may stay silent. A changed production file is
@@ -259,7 +354,11 @@ const isSideFile = (p: string) => isCiPath(p) || isManifestPath(p) || isTestConf
  */
 export function undisposed(files: readonly DiffFile[], spec: SpecBundle | null): string[] {
   const tests = new Set(files.filter((f) => isTestPath(f.path)).map((f) => stem(f.path)))
-  const specText = spec ? [...spec.specs.map((s) => s.body), ...spec.acceptance.flatMap((a) => a.steps)].join('\n').toLowerCase() : ''
+  const specText = spec
+    ? [...spec.specs.map((s) => s.body), ...spec.acceptance.flatMap((a) => a.steps)]
+        .join('\n')
+        .toLowerCase()
+    : ''
   return files
     .filter((f) => f.status !== 'deleted' && !isTestPath(f.path) && !isSideFile(f.path))
     .map((f) => f.path)
@@ -310,22 +409,47 @@ export const IMPACT_SURFACE: CheckPlugin = {
     const files = diffFiles(input.facts)
     if (!files) return notRun('unparsable', 'no classified diff reached the check')
     const impact = impactOf(files, policyOf(input.facts))
-    return verdict(this.manifest.id, 'implementation', [], [fact('pkd.impact@1' as FactTypeName, impact as unknown as JsonValue)])
+    return verdict(
+      this.manifest.id,
+      'implementation',
+      [],
+      [fact('pkd.impact@1' as FactTypeName, impact as unknown as JsonValue)],
+    )
   },
 }
 
-type Iface = { id: string; method?: string | null; path?: string | null; responses?: Array<{ outcome: string; json: string }>; providerModule?: string | null }
+type Iface = {
+  id: string
+  method?: string | null
+  path?: string | null
+  responses?: Array<{ outcome: string; json: string }>
+  providerModule?: string | null
+}
 type PeerHead = { repo: string; sha?: string; contract?: { interfaces?: Iface[] } | null }
-const shape = (i: Iface) => canonicalJson({ method: i.method ?? null, path: i.path ?? null, responses: (i.responses ?? []).map((r) => [r.outcome, r.json.replace(/\s+/g, '')]) })
+const shape = (i: Iface) =>
+  canonicalJson({
+    method: i.method ?? null,
+    path: i.path ?? null,
+    responses: (i.responses ?? []).map((r) => [r.outcome, r.json.replace(/\s+/g, '')]),
+  })
 
 /** K-350, F-197: each interface this consumer copies equals the provider's at the provider head. */
-export function copyMismatches(own: readonly Iface[], peers: readonly PeerHead[]): Array<{ id: string; repo: string | null; why: string }> {
+export function copyMismatches(
+  own: readonly Iface[],
+  peers: readonly PeerHead[],
+): Array<{ id: string; repo: string | null; why: string }> {
   const out: Array<{ id: string; repo: string | null; why: string }> = []
   for (const i of own) {
     const holder = peers.find((p) => p.contract?.interfaces?.some((x) => x.id === i.id))
     const theirs = holder?.contract?.interfaces?.find((x) => x.id === i.id)
-    if (!holder || !theirs) out.push({ id: i.id, repo: null, why: 'no provider head carries this interface' })
-    else if (shape(theirs) !== shape(i)) out.push({ id: i.id, repo: holder.repo, why: `differs from the provider's copy at ${holder.sha ?? 'its head'}` })
+    if (!holder || !theirs)
+      out.push({ id: i.id, repo: null, why: 'no provider head carries this interface' })
+    else if (shape(theirs) !== shape(i))
+      out.push({
+        id: i.id,
+        repo: holder.repo,
+        why: `differs from the provider's copy at ${holder.sha ?? 'its head'}`,
+      })
   }
   return out
 }
@@ -335,7 +459,10 @@ export const CONTRACT_COPY_MATCH: CheckPlugin = {
   evaluate(input) {
     const contract = artifactBody<{ interfaces?: Iface[] }>(input, 'pkd.contract@1')
     if (!contract) return notRun('unparsable', 'no pkd.contract@1 reached the check')
-    const peersFact = contentOf<{ peers?: PeerHead[] } | PeerHead[]>(input.facts, 'core.peer-heads@1')
+    const peersFact = contentOf<{ peers?: PeerHead[] } | PeerHead[]>(
+      input.facts,
+      'core.peer-heads@1',
+    )
     const peers = Array.isArray(peersFact) ? peersFact : (peersFact?.peers ?? null)
     if (!peers) return notRun('undecided', 'no provider head was read')
     return verdict(
@@ -345,18 +472,27 @@ export const CONTRACT_COPY_MATCH: CheckPlugin = {
         category: `contract-copy:${x.id}`,
         title: `interface ${x.id}: ${x.why}`,
         detail: `the consumer's copy of interface ${x.id} ${x.why}${x.repo ? ` (${x.repo})` : ''}`,
-        reproduction: { kind: 'citation', artifact: 'pkd.contract@1', path: `## Interfaces/${x.id}`, quote: x.id },
+        reproduction: {
+          kind: 'citation',
+          artifact: 'pkd.contract@1',
+          path: `## Interfaces/${x.id}`,
+          quote: x.id,
+        },
       })),
     )
   },
 }
 
 // ---------------- phase exploration (Agent, only when UI touched)
-type Exploration = { executed?: boolean; findings?: Array<{ id: string; page?: string; title: string; detail?: string; steps?: string[] }> }
+type Exploration = {
+  executed?: boolean
+  findings?: Array<{ id: string; page?: string; title: string; detail?: string; steps?: string[] }>
+}
 // K-144: a browser that gave no result is notRun('not-implemented'); a finding carries its steps.
 export function explorationResult(id: string, run: CommandRun | null): CheckResult {
   const r = run ? reportOf<Exploration>(run) : null
-  if (!r || r.executed !== true || !Array.isArray(r.findings)) return notRun('not-implemented', 'the browser exploration gave no result')
+  if (!r || r.executed !== true || !Array.isArray(r.findings))
+    return notRun('not-implemented', 'the browser exploration gave no result')
   return verdict(
     id,
     'implementation',
@@ -365,7 +501,9 @@ export function explorationResult(id: string, run: CommandRun | null): CheckResu
       ...(f.page ? { path: f.page } : {}),
       title: f.title,
       detail: f.detail ?? f.title,
-      reproduction: f.steps?.length ? { kind: 'steps', steps: f.steps } : { kind: 'steps', steps: [`open ${f.page ?? 'the changed page'}`, f.title] },
+      reproduction: f.steps?.length
+        ? { kind: 'steps', steps: f.steps }
+        : { kind: 'steps', steps: [`open ${f.page ?? 'the changed page'}`, f.title] },
     })),
   )
 }
@@ -378,8 +516,17 @@ export const EXPLORATION_FINDINGS: CheckPlugin = {
 }
 
 // ---------------- phase security (old evidence/security/security.ts, UC-S3-12)
-type SecurityFinding = { id: string; point: string; triggered: boolean; crashingInput: string | null; triage?: { real: boolean; reason: string | null } }
-type SecurityReport = { chain?: { staticAnalysis?: boolean; fuzzing?: boolean; triage?: boolean }; findings?: SecurityFinding[] }
+type SecurityFinding = {
+  id: string
+  point: string
+  triggered: boolean
+  crashingInput: string | null
+  triage?: { real: boolean; reason: string | null }
+}
+type SecurityReport = {
+  chain?: { staticAnalysis?: boolean; fuzzing?: boolean; triage?: boolean }
+  findings?: SecurityFinding[]
+}
 
 /**
  * K-345, F-190: only a finding with a triggering reproduction is red (implementation). A missing link
@@ -388,10 +535,24 @@ type SecurityReport = { chain?: { staticAnalysis?: boolean; fuzzing?: boolean; t
  */
 export function securityResult(id: string, run: CommandRun): CheckResult {
   const r = reportOf<SecurityReport>(run)
-  if (!r || !r.chain || !Array.isArray(r.findings)) return notRun('not-implemented', 'the security chain wrote no readable report.json')
-  const missing = (['staticAnalysis', 'fuzzing', 'triage'] as const).filter((l) => r.chain?.[l] !== true)
+  if (!r || !r.chain || !Array.isArray(r.findings))
+    return notRun('not-implemented', 'the security chain wrote no readable report.json')
+  const missing = (['staticAnalysis', 'fuzzing', 'triage'] as const).filter(
+    (l) => r.chain?.[l] !== true,
+  )
   if (missing.length) {
-    return verdict(id, 'tests', [{ category: 'security-chain-incomplete', title: `the security chain is missing: ${missing.join(', ')}`, reproduction: { kind: 'command', command: [run.profileKey], ref: run.ref, expect: 'all three links run' } }])
+    return verdict(id, 'tests', [
+      {
+        category: 'security-chain-incomplete',
+        title: `the security chain is missing: ${missing.join(', ')}`,
+        reproduction: {
+          kind: 'command',
+          command: [run.profileKey],
+          ref: run.ref,
+          expect: 'all three links run',
+        },
+      },
+    ])
   }
   const inconsistent = r.findings.filter((f) => f.triggered !== (f.crashingInput !== null))
   const triggered = r.findings.filter((f) => !inconsistent.includes(f) && f.crashingInput !== null)
@@ -401,10 +562,19 @@ export function securityResult(id: string, run: CommandRun): CheckResult {
     severity: 'blocker' as const,
     title: `security finding triggered at ${f.point}`,
     detail: `triggered at ${f.point}; ${f.triage === undefined ? 'not triaged' : f.triage.reason ? `triaged real: ${f.triage.reason}` : 'triaged real'}`,
-    reproduction: { kind: 'command' as const, command: [run.profileKey, f.point], ref: run.ref, expect: `input ${JSON.stringify(f.crashingInput)} does not trigger` },
+    reproduction: {
+      kind: 'command' as const,
+      command: [run.profileKey, f.point],
+      ref: run.ref,
+      expect: `input ${JSON.stringify(f.crashingInput)} does not trigger`,
+    },
   }))
   if (inconsistent.length) {
-    const own = inconsistent.map((f) => ({ category: `security-inconsistent:${f.id}`, path: f.point, title: `the finding at ${f.point} contradicts itself (triggered=${f.triggered}, ${f.crashingInput === null ? 'no' : 'a'} crashing input)` }))
+    const own = inconsistent.map((f) => ({
+      category: `security-inconsistent:${f.id}`,
+      path: f.point,
+      title: `the finding at ${f.point} contradicts itself (triggered=${f.triggered}, ${f.crashingInput === null ? 'no' : 'a'} crashing input)`,
+    }))
     if (!reds.length) return verdict(id, 'tests', own)
     return verdict(id, 'implementation', reds, [], { advisory: own })
   }
@@ -415,7 +585,9 @@ export const SECURITY_TRIGGERED: CheckPlugin = {
   manifest: m('pkd/check/security-triggered'),
   evaluate(input) {
     const run = commandRun(input.facts)
-    return run ? securityResult(this.manifest.id, run) : notRun('not-implemented', 'the security repro gave no result')
+    return run
+      ? securityResult(this.manifest.id, run)
+      : notRun('not-implemented', 'the security repro gave no result')
   },
 }
 
@@ -426,14 +598,36 @@ export const VISUAL_DIFF: CheckPlugin = {
   evaluate(input) {
     const run = commandRun(input.facts)
     const r = run ? reportOf<{ screens?: Screen[] }>(run) : null
-    if (!run || !r || !Array.isArray(r.screens)) return notRun('not-implemented', 'the visual run gave no result')
-    const baseline = new Set(ledgerEntries(input.facts, 'visual-baseline', true).map((e) => (typeof e.payload.screen === 'string' ? e.payload.screen : e.key)))
+    if (!run || !r || !Array.isArray(r.screens))
+      return notRun('not-implemented', 'the visual run gave no result')
+    const baseline = new Set(
+      ledgerEntries(input.facts, 'visual-baseline', true).map((e) =>
+        typeof e.payload.screen === 'string' ? e.payload.screen : e.key,
+      ),
+    )
     const reds: RedSpec[] = []
     for (const s of r.screens) {
-      if (!s.compared) reds.push({ category: `visual-uncompared:${s.screen}`, path: s.screen, title: `${s.screen} was not compared: ${s.why ?? 'unreadable image'}` })
-      else if (!baseline.has(s.screen)) continue // first sight of a screen: it becomes the baseline after the merge (K-346)
+      if (!s.compared)
+        reds.push({
+          category: `visual-uncompared:${s.screen}`,
+          path: s.screen,
+          title: `${s.screen} was not compared: ${s.why ?? 'unreadable image'}`,
+        })
+      else if (!baseline.has(s.screen))
+        continue // first sight of a screen: it becomes the baseline after the merge (K-346)
       else if (s.changedRegions?.length) {
-        reds.push({ category: `visual:${s.screen}`, path: s.screen, title: `${s.screen} changed in ${s.changedRegions.length} region(s)`, detail: `changed regions (x,y,w,h): ${s.changedRegions.join('; ')}`, reproduction: { kind: 'command', command: [run.profileKey, s.screen], ref: run.ref, expect: 'no region changed' } })
+        reds.push({
+          category: `visual:${s.screen}`,
+          path: s.screen,
+          title: `${s.screen} changed in ${s.changedRegions.length} region(s)`,
+          detail: `changed regions (x,y,w,h): ${s.changedRegions.join('; ')}`,
+          reproduction: {
+            kind: 'command',
+            command: [run.profileKey, s.screen],
+            ref: run.ref,
+            expect: 'no region changed',
+          },
+        })
       }
     }
     return verdict(this.manifest.id, 'implementation', reds)
@@ -448,9 +642,27 @@ export function reviewOpinions(files: readonly DiffFile[]): RedSpec[] {
   const tested = new Set(files.filter((f) => isTestPath(f.path)).map((f) => stem(f.path)))
   for (const f of files) {
     if (f.status === 'deleted' || isTestPath(f.path) || isSideFile(f.path)) continue
-    if (!tested.has(stem(f.path)) && (f.added ?? 0) > 0) out.push({ category: 'untested-change', path: f.path, severity: 'minor', title: `${f.path} changed with no test of the same name changing` })
-    if ((f.added ?? 0) + (f.removed ?? 0) > 400) out.push({ category: 'large-change', path: f.path, severity: 'minor', title: `${f.path} changes ${(f.added ?? 0) + (f.removed ?? 0)} lines; consider splitting` })
-    if (f.patch && MARKER.test(f.patch)) out.push({ category: 'marker', path: f.path, severity: 'minor', title: `${f.path} adds a TODO/FIXME marker` })
+    if (!tested.has(stem(f.path)) && (f.added ?? 0) > 0)
+      out.push({
+        category: 'untested-change',
+        path: f.path,
+        severity: 'minor',
+        title: `${f.path} changed with no test of the same name changing`,
+      })
+    if ((f.added ?? 0) + (f.removed ?? 0) > 400)
+      out.push({
+        category: 'large-change',
+        path: f.path,
+        severity: 'minor',
+        title: `${f.path} changes ${(f.added ?? 0) + (f.removed ?? 0)} lines; consider splitting`,
+      })
+    if (f.patch && MARKER.test(f.patch))
+      out.push({
+        category: 'marker',
+        path: f.path,
+        severity: 'minor',
+        title: `${f.path} adds a TODO/FIXME marker`,
+      })
   }
   return out
 }

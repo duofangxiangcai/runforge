@@ -40,7 +40,9 @@ export interface ResolvedOnFail {
 }
 
 export type ResolvedInput = Input &
-  Required<Pick<Input, 'mode' | 'required' | 'visibleTo' | 'mountAt' | 'unit' | 'ref'>> & { phase?: string }
+  Required<Pick<Input, 'mode' | 'required' | 'visibleTo' | 'mountAt' | 'unit' | 'ref'>> & {
+    phase?: string
+  }
 
 export type ResolvedHumanPolicy = HumanPolicy &
   Required<Pick<HumanPolicy, 'quorum' | 'excludeExecutor' | 'excludeBot' | 'override' | 'detached'>>
@@ -95,7 +97,13 @@ export type ResolvedStation = Omit<
   eligible?: { rule: RuleExpr; whenFalse: 'accepted' | 'ended' }
 }
 
-export type TransitionOrigin = 'declared' | 'routing' | 'self' | 'manualIntervention' | 'holdRelease' | 'repeat'
+export type TransitionOrigin =
+  | 'declared'
+  | 'routing'
+  | 'self'
+  | 'manualIntervention'
+  | 'holdRelease'
+  | 'repeat'
 export type ResolvedTransition = Transition & { origin: TransitionOrigin; reopen?: ReopenSpec }
 
 // The LA shape: ENG hands counterTable rows to LA unchanged.

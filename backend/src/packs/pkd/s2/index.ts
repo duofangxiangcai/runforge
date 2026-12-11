@@ -31,12 +31,25 @@ export const MR_HEAD_COMPILER: CompilerPlugin = {
     const head = (integ?.head ?? unit?.head) as unknown
     const ref = (integ?.ref ?? unit?.ref) as unknown
     if (typeof head !== 'string' || head === '') {
-      return { kind: 'failed', reason: 'unparsable', detail: { message: 'result.json names no integration or unit branch head' } }
+      return {
+        kind: 'failed',
+        reason: 'unparsable',
+        detail: { message: 'result.json names no integration or unit branch head' },
+      }
     }
     const mr = isObj(r) && isObj(r.mr) ? r.mr : null
     return {
       kind: 'compiled',
-      artifacts: [{ type: MR, body: { headSha: head, ref: typeof ref === 'string' ? ref : null, iid: typeof mr?.iid === 'number' ? mr.iid : null } }],
+      artifacts: [
+        {
+          type: MR,
+          body: {
+            headSha: head,
+            ref: typeof ref === 'string' ? ref : null,
+            iid: typeof mr?.iid === 'number' ? mr.iid : null,
+          },
+        },
+      ],
       refusals: [],
     }
   },
@@ -53,7 +66,8 @@ export const IMPLEMENTATION_COMPOSER: ComposerPlugin = {
       for (const f of v.findings) {
         if (f.kind === 'question') questions.push(f)
         else if (v.force === 'advisory' || f.severity === 'minor') advisory.push(f)
-        else if (v.outcome === 'red') reds.push({ gateId: v.gateId, finding: f, unit: f.locus?.unit ?? null })
+        else if (v.outcome === 'red')
+          reds.push({ gateId: v.gateId, finding: f, unit: f.locus?.unit ?? null })
       }
     }
     const failedUnits = attempts.filter((a) => a.state === 'failed').map((a) => a.unit)
@@ -69,7 +83,12 @@ export const IMPLEMENTATION_COMPOSER: ComposerPlugin = {
         flippedAttempts: [],
         // A Unit that failed with no gating red has nothing to route: escalate, never pass.
         ...(reds.length === 0 && failedUnits.length > 0
-          ? { escalate: { why: `unit attempt(s) failed without a gating red: ${[...new Set(failedUnits)].join(', ')}`, findingRefs: [] } }
+          ? {
+              escalate: {
+                why: `unit attempt(s) failed without a gating red: ${[...new Set(failedUnits)].join(', ')}`,
+                findingRefs: [],
+              },
+            }
           : {}),
       },
     }
@@ -90,7 +109,12 @@ export const PUBLISH_MR: EffectorPlugin = {
     if (!run || !run.targetBranch) return noRunContext()
     const body = (req.artifact?.body ?? {}) as { ref?: string | null; headSha?: string }
     const sourceBranch = run.sourceBranch ?? body.ref ?? null
-    if (!sourceBranch) return { kind: 'failed', reason: 'scope-refused', detail: { message: 'no source branch for the MR' } }
+    if (!sourceBranch)
+      return {
+        kind: 'failed',
+        reason: 'scope-refused',
+        detail: { message: 'no source branch for the MR' },
+      }
     const port = ports['gitHost.write'] as GitHostWritePort
     const o = await port.publishMr(
       {
@@ -111,7 +135,8 @@ export const PUBLISH_MR: EffectorPlugin = {
     const run = runContext(req)
     const body = (req.artifact?.body ?? {}) as { ref?: string | null }
     const sourceBranch = run?.sourceBranch ?? body.ref ?? null
-    if (!run || !sourceBranch) return { kind: 'unreadable', detail: { message: 'params.run or source branch missing' } }
+    if (!run || !sourceBranch)
+      return { kind: 'unreadable', detail: { message: 'params.run or source branch missing' } }
     const r = await (ports['gitHost.write'] as GitHostWritePort).confirm(
       { kind: 'publishMr', project: run.repo, sourceBranch },
       writeCtx(req, [run.repo], [sourceBranch]),

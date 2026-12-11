@@ -290,9 +290,7 @@
               :placeholder="t('terminal.connections.authRefPlaceholder')"
               readonly
             />
-            <el-button
-              @click="openStoreCredential"
-            >
+            <el-button @click="openStoreCredential">
               <AppIcon name="key" />
               {{ t('terminal.connections.storeCredential') }}
             </el-button>

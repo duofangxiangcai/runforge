@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Repository-level tooling for Runforge. Not an npm workspace root: backend/ and frontend/ keep their own manifests and lockfiles.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "https://github.com/duofangxiangcai/runforge.git"

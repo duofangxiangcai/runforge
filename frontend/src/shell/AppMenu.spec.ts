@@ -8,7 +8,12 @@ const MENU: MenuCategory[] = [
     id: 'overview',
     icon: 'compass',
     items: [
-      { id: 'tickets', to: '/pipeline/tickets', icon: 'ticket-alt', labelKey: 'pipelineTickets.nav' },
+      {
+        id: 'tickets',
+        to: '/pipeline/tickets',
+        icon: 'ticket-alt',
+        labelKey: 'pipelineTickets.nav',
+      },
       { id: 'activity', to: '/activity', icon: 'history', labelKey: 'nav.activity' },
     ],
   },

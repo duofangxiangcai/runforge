@@ -25,7 +25,10 @@ export interface Timing {
   now(): number
   sleep(ms: number): Promise<void>
 }
-export const realTiming: Timing = { now: () => Date.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) }
+export const realTiming: Timing = {
+  now: () => Date.now(),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+}
 
 const FILE = /^(\d{8})-([a-z-]+?)--(.+)$/
 
@@ -57,7 +60,12 @@ export class Spool {
     return readdirSync(this.dir)
       .map((f) => FILE.exec(f))
       .filter((m): m is RegExpExecArray => m !== null)
-      .map((m) => ({ seq: Number(m[1]), cls: m[2], name: decodeURIComponent(m[3]), file: join(this.dir, m[0]) }))
+      .map((m) => ({
+        seq: Number(m[1]),
+        cls: m[2],
+        name: decodeURIComponent(m[3]),
+        file: join(this.dir, m[0]),
+      }))
       .sort((a, b) => a.seq - b.seq)
   }
 
@@ -84,7 +92,12 @@ export class Spool {
       const data = readFileSync(next.file)
       const r = await this.backend.put(next.cls, next.name, data, this.unit)
       if (r.status >= 200 && r.status < 300 && r.body?.id) {
-        this.acked.set(`${next.cls}/${next.name}`, { cls: next.cls, name: next.name, id: r.body.id, sha256: r.body.hash })
+        this.acked.set(`${next.cls}/${next.name}`, {
+          cls: next.cls,
+          name: next.name,
+          id: r.body.id,
+          sha256: r.body.hash,
+        })
         rmSync(next.file)
         tries = 0
         continue
@@ -98,7 +111,10 @@ export class Spool {
       this.retries++
       const elapsed = (this.timing.now() - started) / 1000
       if (tries >= cfg.maxTries || elapsed >= cfg.maxElapsedSec) {
-        return { kind: 'exhausted', evidence: `${next.cls}/${next.name}: ${r.status || 'network'} after ${tries} tries, ${Math.round(elapsed)} s` }
+        return {
+          kind: 'exhausted',
+          evidence: `${next.cls}/${next.name}: ${r.status || 'network'} after ${tries} tries, ${Math.round(elapsed)} s`,
+        }
       }
       const backoff = Math.min(cfg.maxBackoffSec, cfg.minBackoffSec * 2 ** (tries - 1))
       const wait = Math.max(r.retryAfterSec ?? 0, backoff * (0.5 + Math.random() / 2))

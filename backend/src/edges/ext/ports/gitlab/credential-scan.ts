@@ -45,11 +45,17 @@ export const DEFAULT_SHAPES: CredentialShapes = {
 }
 
 export function fingerprintOf(path: string, pattern: string, matched: string): string {
-  return 'cs1:' + sha256Hex(`${path}\u0000${pattern}\u0000${sha256Hex(Buffer.from(matched, 'latin1'))}`)
+  return (
+    'cs1:' + sha256Hex(`${path}\u0000${pattern}\u0000${sha256Hex(Buffer.from(matched, 'latin1'))}`)
+  )
 }
 
 // `content` is the blob as latin1 (one char per byte), so binary blobs scan without decoding errors.
-export function scanBlob(path: string, content: string, shapes: CredentialShapes = DEFAULT_SHAPES): CredentialHit[] {
+export function scanBlob(
+  path: string,
+  content: string,
+  shapes: CredentialShapes = DEFAULT_SHAPES,
+): CredentialHit[] {
   const hits: CredentialHit[] = []
   const run = (name: string, re: RegExp): void => {
     const rx = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g')
@@ -68,6 +74,10 @@ export function unallowed(hits: CredentialHit[], allow: CredentialAllow): Creden
   return hits.filter(
     (h) =>
       !allow.fingerprints.includes(h.fingerprint) &&
-      !allow.paths.some((a) => pathOrBasenameMatch(a.path, h.path) && (a.pattern === undefined || a.pattern === h.pattern)),
+      !allow.paths.some(
+        (a) =>
+          pathOrBasenameMatch(a.path, h.path) &&
+          (a.pattern === undefined || a.pattern === h.pattern),
+      ),
   )
 }

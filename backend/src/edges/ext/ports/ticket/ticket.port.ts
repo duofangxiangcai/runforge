@@ -50,24 +50,45 @@ export type TicketWriteOp =
   | { kind: 'create'; source: TicketSourceName }
 
 export interface TicketPort {
-  listIntake(source: TicketSourceName, since: DbTime, ctx: CallContext): Promise<PortRead<TicketFacts[]>>
+  listIntake(
+    source: TicketSourceName,
+    since: DbTime,
+    ctx: CallContext,
+  ): Promise<PortRead<TicketFacts[]>>
   // The sources this deployment has configured (intake reads each when the flow names none).
   intakeSources(): TicketSourceName[]
   readTicket(ref: TicketRef, ctx: CallContext): Promise<PortRead<TicketFacts>>
-  probeDeleted(refs: TicketRef[], ctx: CallContext): Promise<PortRead<{ deleted: TicketRef[]; readable: TicketRef[] }>>
+  probeDeleted(
+    refs: TicketRef[],
+    ctx: CallContext,
+  ): Promise<PortRead<{ deleted: TicketRef[]; readable: TicketRef[] }>>
   projectStatus(
     ref: TicketRef,
     p: { state: string; round: number },
     w: WriteContext,
   ): Promise<WriteOutcome<{ skipped?: 'same-state' | 'older-round' }>>
-  comment(ref: TicketRef, body: string, w: WriteContext): Promise<WriteOutcome<{ commentId: string }>>
+  comment(
+    ref: TicketRef,
+    body: string,
+    w: WriteContext,
+  ): Promise<WriteOutcome<{ commentId: string }>>
   create(req: TicketCreate, w: WriteContext): Promise<WriteOutcome<TicketRef>>
   // Advisor suggestions a person accepted (SAT's advisor_amendment view, K-053 / F-141).
   readAmendments(ref: TicketRef, ctx: CallContext): Promise<PortRead<TicketAmendment[]>>
   // Level-4 answers (F-154): ticket comments after a workbench question comment (marker line).
-  readClarificationAnswers(ref: TicketRef, ctx: CallContext): Promise<PortRead<ClarificationAnswer[]>>
-  assist(kind: 'summary' | 'form-suggest' | 'clarify', ref: TicketRef, ctx: CallContext): Promise<PortRead<string>>
-  confirm(op: TicketWriteOp, w: WriteContext): Promise<PortRead<{ applied: boolean; value?: unknown }>>
+  readClarificationAnswers(
+    ref: TicketRef,
+    ctx: CallContext,
+  ): Promise<PortRead<ClarificationAnswer[]>>
+  assist(
+    kind: 'summary' | 'form-suggest' | 'clarify',
+    ref: TicketRef,
+    ctx: CallContext,
+  ): Promise<PortRead<string>>
+  confirm(
+    op: TicketWriteOp,
+    w: WriteContext,
+  ): Promise<PortRead<{ applied: boolean; value?: unknown }>>
 }
 
 export const TICKET_PORT = Symbol('TICKET_PORT')

@@ -8,7 +8,14 @@ import type { AwaitedFact, FailureClassName, ReasonRef } from '../ph'
 export type { PendingItemDraft, ResolvedRoute }
 
 export type AttemptState =
-  | 'queued' | 'provisioning' | 'running' | 'collected' | 'gating' | 'passed' | 'failed' | 'abandoned'
+  | 'queued'
+  | 'provisioning'
+  | 'running'
+  | 'collected'
+  | 'gating'
+  | 'passed'
+  | 'failed'
+  | 'abandoned'
 export type Disposition = 'retry' | 'holdAtOnce' | 'notRun'
 export type LeaseState = 'owned' | 'handover' | 'orphaned' | 'stalled' | 'released' | 'left'
 export type CollectBranch = 'judge' | 'budget' | 'classify' | 'escalate'
@@ -16,14 +23,30 @@ export type PushState = 'none' | 'pending' | 'pushed' | 'refused'
 
 /** CAP OobEvidence kinds plus relayed runner markers (CAP.md §2). Resizability is a reason, not a marker. */
 export type OutOfBandMarker =
-  | 'oom' | 'evicted' | 'vanished' | 'never-scheduled' | 'image-pull' | 'host-lost' | 'runner-marker'
+  | 'oom'
+  | 'evicted'
+  | 'vanished'
+  | 'never-scheduled'
+  | 'image-pull'
+  | 'host-lost'
+  | 'runner-marker'
 
 /** core/gateway names of MGW refusals in an Attempt's UsageLog (MGW L3.4), Budget classes included. */
 export type RefusalClass =
-  | 'transient-exhausted' | 'purpose-not-admitted' | 'spend-ceiling' | 'balance-exhausted' | 'content-refused'
-  | 'stream-cut-after-output' | 'local-only' | 'queue-deadline' | 'revoked'
-  | 'reviewer-not-independent' | 'scoped-token-invalid' | 'credential-tripwire'
-  | 'token-budget' | 'cost-budget'
+  | 'transient-exhausted'
+  | 'purpose-not-admitted'
+  | 'spend-ceiling'
+  | 'balance-exhausted'
+  | 'content-refused'
+  | 'stream-cut-after-output'
+  | 'local-only'
+  | 'queue-deadline'
+  | 'revoked'
+  | 'reviewer-not-independent'
+  | 'scoped-token-invalid'
+  | 'credential-tripwire'
+  | 'token-budget'
+  | 'cost-budget'
 export const BUDGET_REFUSALS: readonly RefusalClass[] = ['token-budget', 'cost-budget']
 
 /** Exactly the four inputs of K-024 (D-04). No field carries log or error text (FF-14). */
@@ -70,10 +93,18 @@ export type FollowUp =
 
 /** VEX's view of a resume dispatch payload (ENG release → outbox kind dispatch, mode resume). */
 export interface ResumePayload {
-  decision?: { gateId: string | null; outcome: 'accepted' | 'sendback' | 'override'; actionRecordId: string;
-    findings?: Array<{ ref: string; severity?: string; contentHash?: string }> }
+  decision?: {
+    gateId: string | null
+    outcome: 'accepted' | 'sendback' | 'override'
+    actionRecordId: string
+    findings?: Array<{ ref: string; severity?: string; contentHash?: string }>
+  }
   upstream?: { artifact: { station: string; type: string }; version: string }
-  credentialDecision?: { decision: 'allow' | 'discard'; fingerprints: string[]; actionRecordId: string }
+  credentialDecision?: {
+    decision: 'allow' | 'discard'
+    fingerprints: string[]
+    actionRecordId: string
+  }
   answers?: Record<string, string>
 }
 

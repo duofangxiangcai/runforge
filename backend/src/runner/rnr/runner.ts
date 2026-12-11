@@ -1,11 +1,26 @@
-import { chmodSync, chownSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  chownSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { DEFAULT_CREDENTIAL_PATTERNS, credentialMatcher } from '../../edges/sto/credential-filter'
 import { adapterFor } from '../../runtime/agt/cli/adapters'
 import type { AgentCliPort } from '../../runtime/agt/agt.types'
 import { runAgent } from './agent'
 import type { BackendPort } from './backend-client'
-import { configHash, fetchTargetConfig, runChecks, type CheckOutput, type ChecksResult } from './checks'
+import {
+  configHash,
+  fetchTargetConfig,
+  runChecks,
+  type CheckOutput,
+  type ChecksResult,
+} from './checks'
 import {
   RESULT_VERSION,
   RUNNER_CONFIG,
@@ -22,7 +37,18 @@ import {
 } from './contract'
 import { depsFingerprint, installDeps } from './deps'
 import { probeEgress, reachable } from './egress'
-import { RUNNER_IDENTITY, cloneUnit, excludeHarnessFiles, git, gitOk, gitRunsAs, reviewCommits, treeHashes, withGitRetry, writeBundle } from './git'
+import {
+  RUNNER_IDENTITY,
+  cloneUnit,
+  excludeHarnessFiles,
+  git,
+  gitOk,
+  gitRunsAs,
+  reviewCommits,
+  treeHashes,
+  withGitRetry,
+  writeBundle,
+} from './git'
 import { filesAs, readAs, run, writeAs, type AgentIds } from './proc'
 import { LaunchRefError, expandLaunch, type ExpandedLaunch } from './refs'
 import { Spool, type Timing } from './spool'
@@ -45,7 +71,10 @@ export interface RunnerEnv {
   tickMs?: number // default RUNNER_CONFIG.heartbeatSec; the sandbox shortens it
 }
 
-export type RunEnd = { kind: 'done'; result: ResultJson } | { kind: 'terminated' } | { kind: 'refused'; status: number }
+export type RunEnd =
+  | { kind: 'done'; result: ResultJson }
+  | { kind: 'terminated' }
+  | { kind: 'refused'; status: number }
 
 const isCredential = credentialMatcher([...DEFAULT_CREDENTIAL_PATTERNS, '*token*'])
 
@@ -121,7 +150,8 @@ export class Runner {
     const ms = this.env.tickMs ?? RUNNER_CONFIG.heartbeatSec * 1000
     let busy = false
     this.tick = setInterval(() => {
-      if (busy || this.phase === 'boot' || this.phase === 'done' || this.phase === 'terminating') return
+      if (busy || this.phase === 'boot' || this.phase === 'done' || this.phase === 'terminating')
+        return
       busy = true
       void this.beat()
         .then(() => (this.stopStatus === 0 ? this.checkpoint() : undefined)) // 410/401: the upload would be refused
@@ -165,16 +195,32 @@ export class Runner {
     try {
       const bundle = join(this.gitOut, `checkpoint-${seq}.bundle`)
       const b = await writeBundle(this.repoDir, this.spec.repo.ref, this.baseHead, bundle)
-      const put = await this.env.backend.put('checkpoint', `checkpoint-${seq}.bundle`, b.bytes, this.spec.unit)
-      if (put.status < 200 || put.status >= 300 || !put.body) throw new Error(`checkpoint upload ${put.status}`)
+      const put = await this.env.backend.put(
+        'checkpoint',
+        `checkpoint-${seq}.bundle`,
+        b.bytes,
+        this.spec.unit,
+      )
+      if (put.status < 200 || put.status >= 300 || !put.body)
+        throw new Error(`checkpoint upload ${put.status}`)
       const session = join(this.env.agentHome, '.session')
       if (existsSync(session)) {
         const tgz = join(this.gitOut, `checkpoint-${seq}-session.tgz`)
         const excludes = [...DEFAULT_CREDENTIAL_PATTERNS, '*token*'].map((p) => `--exclude=${p}`)
         // The session dir is the Agent's: tar runs as the Agent uid (a planted symlink cannot reach /harness).
         const ids = this.agent ? { uid: this.agent.uid, gid: this.agent.gid } : {}
-        const t = await run('tar', ['--ignore-case', ...excludes, '-czf', tgz, '-C', session, '.'], { timeoutMs: 30_000, ...ids })
-        if (t.code === 0) await this.env.backend.put('checkpoint', `checkpoint-${seq}-session.tgz`, await readAs(tgz, this.agent), this.spec.unit)
+        const t = await run(
+          'tar',
+          ['--ignore-case', ...excludes, '-czf', tgz, '-C', session, '.'],
+          { timeoutMs: 30_000, ...ids },
+        )
+        if (t.code === 0)
+          await this.env.backend.put(
+            'checkpoint',
+            `checkpoint-${seq}-session.tgz`,
+            await readAs(tgz, this.agent),
+            this.spec.unit,
+          )
       }
       this.checkpointSeq = seq
       this.checkpointRef = put.body.id
@@ -195,10 +241,15 @@ export class Runner {
     // 410/401: the backend stopped the Attempt or revoked its token, a new checkpoint would only be refused; an
     // in-flight one is still awaited (within the grace) so nothing writes after terminate returns.
     const cp = this.stopStatus === 0 ? this.checkpoint() : this.inFlight
-    if (cp) await Promise.race([cp, this.env.timing.sleep(RUNNER_CONFIG.sigtermCheckpointSec * 1000)])
+    if (cp)
+      await Promise.race([cp, this.env.timing.sleep(RUNNER_CONFIG.sigtermCheckpointSec * 1000)])
     if (this.stopStatus === 0) {
       this.markers.add('evicted-sigterm')
-      this.spool.enqueue('log-tail', 'oob.json', JSON.stringify({ attemptId: this.spec.attemptId, oob: [...this.markers] }))
+      this.spool.enqueue(
+        'log-tail',
+        'oob.json',
+        JSON.stringify({ attemptId: this.spec.attemptId, oob: [...this.markers] }),
+      )
     }
     const left = Math.max(1000, graceEnd + 10_000 - this.env.timing.now())
     await Promise.race([this.spool.drain(), this.env.timing.sleep(left)])
@@ -221,7 +272,9 @@ export class Runner {
       const c0 = this.env.timing.now()
       const cloned = await cloneUnit(this.repoDir, this.spec.repo, this.env.timing, {
         unitMustExist: this.spec.mode === 'checks-only',
-        ...(this.spec.change ? { start: { branch: this.spec.change.sourceBranch, sha: this.spec.change.headSha } } : {}),
+        ...(this.spec.change
+          ? { start: { branch: this.spec.change.sourceBranch, sha: this.spec.change.headSha } }
+          : {}),
       })
       if (!cloned.ok) throw new Failed(cloned.reason, cloned.detail)
       this.baseHead = this.spec.mode === 'checks-only' ? cloned.targetHead : cloned.baseHead
@@ -244,7 +297,10 @@ export class Runner {
       this.setPhase('installing')
       let depsFp: string | null = null
       if (this.spec.install) {
-        const i = await installDeps(this.repoDir, this.spec.install, { depCache: this.spec.depCache, as: this.agent })
+        const i = await installDeps(this.repoDir, this.spec.install, {
+          depCache: this.spec.depCache,
+          as: this.agent,
+        })
         this.timings.installMs = i.ms
         if (!i.ok) throw new Failed(i.reason, i.detail)
         depsFp = i.fingerprint
@@ -255,7 +311,11 @@ export class Runner {
       let adapter: AgentCliPort | undefined
       if (agentMode) {
         adapter = adapterFor(this.spec.adapter.cliFamily)
-        if (!adapter) throw new Failed('core/runner:spec-invalid', `no adapter for ${this.spec.adapter.cliFamily}`)
+        if (!adapter)
+          throw new Failed(
+            'core/runner:spec-invalid',
+            `no adapter for ${this.spec.adapter.cliFamily}`,
+          )
         launch = this.expand(this.spec.launch)
         for (const f of launch.files) await writeAs(f.path, f.content, this.agent)
         // probing
@@ -303,36 +363,66 @@ export class Runner {
         }
         if (a.streamCutExhausted) {
           this.markers.add('stream-cut')
-          throw new Failed('core/agent:stream-cut', `stream cut after ${a.resumes} resume(s)`, 'cli-failed')
+          throw new Failed(
+            'core/agent:stream-cut',
+            `stream cut after ${a.resumes} resume(s)`,
+            'cli-failed',
+          )
         }
         if (!a.budgetStop && !a.handedToGates && a.exitCode !== 0) {
-          throw new Failed('core/agent:cli-error', `exit ${a.exitCode}: ${a.stderrTail.slice(-300)}`, 'cli-failed')
+          throw new Failed(
+            'core/agent:cli-error',
+            `exit ${a.exitCode}: ${a.stderrTail.slice(-300)}`,
+            'cli-failed',
+          )
         }
 
         // post-agent
         this.setPhase('post-agent')
         const review = await reviewCommits(this.repoDir, this.baseHead)
         if (review.missingTrailer.length) {
-          out.evidence = { kind: 'core/runner:trailer-mismatch', detail: `commits without AI-Contribution: ${review.missingTrailer.join(',')}` }
+          out.evidence = {
+            kind: 'core/runner:trailer-mismatch',
+            detail: `commits without AI-Contribution: ${review.missingTrailer.join(',')}`,
+          }
         }
-        if (this.spec.install && depsFp !== null && depsFingerprint(this.repoDir, this.spec.install) !== depsFp) {
-          const i = await installDeps(this.repoDir, this.spec.install, { offline: true, as: this.agent })
+        if (
+          this.spec.install &&
+          depsFp !== null &&
+          depsFingerprint(this.repoDir, this.spec.install) !== depsFp
+        ) {
+          const i = await installDeps(this.repoDir, this.spec.install, {
+            offline: true,
+            as: this.agent,
+          })
           if (!i.ok) throw new Failed(i.reason, i.detail, 'cli-failed')
         }
         out.journal = await this.readJournal()
-        out.rejections = (await this.readJson<{ findingId: string; reason: string }[]>('rejections.json')) ?? undefined
+        out.rejections =
+          (await this.readJson<{ findingId: string; reason: string }[]>('rejections.json')) ??
+          undefined
         out.innerLoop.reviewRecord = await this.reviewRecord()
         const esc = out.journal.find((e) => e.kind === 'escalate')
         if (esc) {
           out.outcome = 'escalated'
           out.escalate = {
-            questions: Array.isArray(esc.questions) ? (esc.questions as { text: string; about: string }[]) : [],
+            questions: Array.isArray(esc.questions)
+              ? (esc.questions as { text: string; about: string }[])
+              : [],
             ...(typeof esc.environment === 'boolean' ? { environment: esc.environment } : {}),
           }
         } else if (!a.budgetStop) {
-          const commits = Number((await gitOk(this.repoDir, ['rev-list', '--count', `${this.baseHead}..HEAD`])) || 0)
-          if (commits === 0) throw new Failed('core/agent:no-commit', 'no commit on the unit branch', 'cli-failed')
-          if (out.journal.length === 0) throw new Failed('core/agent:no-journal', '.harness/journal.json missing or empty', 'cli-failed')
+          const commits = Number(
+            (await gitOk(this.repoDir, ['rev-list', '--count', `${this.baseHead}..HEAD`])) || 0,
+          )
+          if (commits === 0)
+            throw new Failed('core/agent:no-commit', 'no commit on the unit branch', 'cli-failed')
+          if (out.journal.length === 0)
+            throw new Failed(
+              'core/agent:no-journal',
+              '.harness/journal.json missing or empty',
+              'cli-failed',
+            )
         }
       }
 
@@ -344,10 +434,20 @@ export class Runner {
         this.setPhase('post-agent')
         const review = await reviewCommits(this.repoDir, this.baseHead)
         if (review.missingTrailer.length) {
-          out.evidence = { kind: 'core/runner:trailer-mismatch', detail: `commits without AI-Contribution: ${review.missingTrailer.join(',')}` }
+          out.evidence = {
+            kind: 'core/runner:trailer-mismatch',
+            detail: `commits without AI-Contribution: ${review.missingTrailer.join(',')}`,
+          }
         }
-        if (this.spec.install && depsFp !== null && depsFingerprint(this.repoDir, this.spec.install) !== depsFp) {
-          const i = await installDeps(this.repoDir, this.spec.install, { offline: true, as: this.agent })
+        if (
+          this.spec.install &&
+          depsFp !== null &&
+          depsFingerprint(this.repoDir, this.spec.install) !== depsFp
+        ) {
+          const i = await installDeps(this.repoDir, this.spec.install, {
+            offline: true,
+            as: this.agent,
+          })
           if (!i.ok) throw new Failed(i.reason, i.detail, 'cli-failed')
         }
         out.journal = await this.readJournal()
@@ -356,11 +456,18 @@ export class Runner {
       // tree hashes, verdictKey preflight, checks
       const head = await gitOk(this.repoDir, ['rev-parse', 'HEAD'])
       out.treeHashes = await treeHashes(this.repoDir, head)
-      if (this.spec.workspaceChecks.some((c) => c.baseline)) out.treeHashes.baseline = await treeHashes(this.repoDir, targetHead)
-      if (out.outcome !== 'escalated' && !out.budgetStop && out.integration?.status !== 'conflict' && out.integration?.status !== 'fetch-failed') {
+      if (this.spec.workspaceChecks.some((c) => c.baseline))
+        out.treeHashes.baseline = await treeHashes(this.repoDir, targetHead)
+      if (
+        out.outcome !== 'escalated' &&
+        !out.budgetStop &&
+        out.integration?.status !== 'conflict' &&
+        out.integration?.status !== 'fetch-failed'
+      ) {
         this.setPhase('checks')
         const k0 = this.env.timing.now()
-        const pre = this.spec.mode === 'checks-only' ? null : await this.preflight(out.treeHashes, peerHeads)
+        const pre =
+          this.spec.mode === 'checks-only' ? null : await this.preflight(out.treeHashes, peerHeads)
         checks = await runChecks({
           checks: this.spec.workspaceChecks,
           repoDir: this.repoDir,
@@ -382,7 +489,13 @@ export class Runner {
       out.outcome ??= 'completed'
     } catch (e) {
       if (e instanceof Stopped || this.terminating) return { kind: 'terminated' }
-      failure = e instanceof Failed ? e : new Failed(this.phase === 'cloning' ? 'core/runner:clone-transient' : 'core/runner:spec-invalid', String(e))
+      failure =
+        e instanceof Failed
+          ? e
+          : new Failed(
+              this.phase === 'cloning' ? 'core/runner:clone-transient' : 'core/runner:spec-invalid',
+              String(e),
+            )
       if (e instanceof LaunchRefError) failure = new Failed(e.reason, e.message)
       this.log('failed', { reason: failure.reason, detail: failure.detail })
     }
@@ -398,9 +511,16 @@ export class Runner {
     const heads: { url: string; head: string }[] = []
     for (const [i, p] of this.spec.repo.peerRepos.entries()) {
       const dir = join(this.env.workDir, 'peers', String(i))
-      const r = await withGitRetry(() => git(null, ['clone', '--quiet', '--depth', '1', '--branch', p.ref, p.url, dir], 600_000), this.env.timing)
+      const r = await withGitRetry(
+        () =>
+          git(null, ['clone', '--quiet', '--depth', '1', '--branch', p.ref, p.url, dir], 600_000),
+        this.env.timing,
+      )
       if (!r.ok) throw new Failed(r.reason, `peer ${i}: ${r.detail}`)
-      heads.push({ url: p.url.replace(/^([a-z]+:\/\/)[^/@]*@/i, '$1'), head: await gitOk(dir, ['rev-parse', 'HEAD']) })
+      heads.push({
+        url: p.url.replace(/^([a-z]+:\/\/)[^/@]*@/i, '$1'),
+        head: await gitOk(dir, ['rev-parse', 'HEAD']),
+      })
     }
     return heads
   }
@@ -408,11 +528,31 @@ export class Runner {
   /** Join Workspace (VEX §9.7): merge the pushed Unit branches in order; no Agent. */
   private async integrate(refs: string[]): Promise<NonNullable<ResultJson['integration']>> {
     for (const ref of refs) {
-      const f = await withGitRetry(() => git(this.repoDir, ['fetch', '--quiet', 'origin', `+refs/heads/${ref}:refs/remotes/origin/${ref}`], 300_000), this.env.timing)
+      const f = await withGitRetry(
+        () =>
+          git(
+            this.repoDir,
+            ['fetch', '--quiet', 'origin', `+refs/heads/${ref}:refs/remotes/origin/${ref}`],
+            300_000,
+          ),
+        this.env.timing,
+      )
       if (!f.ok) return { status: 'fetch-failed', conflicts: [ref] }
-      const m = await git(this.repoDir, [...RUNNER_IDENTITY, 'merge', '--no-ff', '--no-verify', '-m', `Merge ${ref}\n\nAI-Contribution: ai-auto\n`, `origin/${ref}`])
+      const m = await git(this.repoDir, [
+        ...RUNNER_IDENTITY,
+        'merge',
+        '--no-ff',
+        '--no-verify',
+        '-m',
+        `Merge ${ref}\n\nAI-Contribution: ai-auto\n`,
+        `origin/${ref}`,
+      ])
       if (m.code !== 0) {
-        const conflicts = (await git(this.repoDir, ['diff', '--name-only', '--diff-filter=U'])).stdout.split('\n').filter(Boolean)
+        const conflicts = (
+          await git(this.repoDir, ['diff', '--name-only', '--diff-filter=U'])
+        ).stdout
+          .split('\n')
+          .filter(Boolean)
         await git(this.repoDir, ['merge', '--abort'])
         return { status: 'conflict', conflicts }
       }
@@ -429,21 +569,29 @@ export class Runner {
     }
     writeFileSync(
       join(harness, 'budget.json'),
-      JSON.stringify({ durationSec: this.spec.budgets.durationSec, deadline: new Date(deadlineAt).toISOString(), tokens: this.spec.budgets.tokens }),
+      JSON.stringify({
+        durationSec: this.spec.budgets.durationSec,
+        deadline: new Date(deadlineAt).toISOString(),
+        tokens: this.spec.budgets.tokens,
+      }),
     )
     if (this.spec.worktreeDeliverables.length) {
       const r = await this.env.backend.mount()
-      if (r.status !== 200 || !r.body) throw new Failed('core/runner:spec-invalid', `mount plan ${r.status}`)
+      if (r.status !== 200 || !r.body)
+        throw new Failed('core/runner:spec-invalid', `mount plan ${r.status}`)
       const wanted = new Set(this.spec.worktreeDeliverables.map((d) => d.path))
       for (const f of r.body.worktree) {
-        if (!wanted.has(f.path) || f.path.startsWith('/') || f.path.split('/').includes('..')) continue
+        if (!wanted.has(f.path) || f.path.startsWith('/') || f.path.split('/').includes('..'))
+          continue
         mkdirSync(dirname(join(this.repoDir, f.path)), { recursive: true })
         writeFileSync(join(this.repoDir, f.path), Buffer.from(f.contentBase64, 'base64'))
       }
     }
     const configDir = join(this.env.harnessDir, 'target-config')
     await fetchTargetConfig(this.repoDir, targetHead, this.spec.workspaceChecks, configDir)
-    return new Map(this.spec.workspaceChecks.map((c) => [c.gateId, configHash(configDir, c.configPaths)]))
+    return new Map(
+      this.spec.workspaceChecks.map((c) => [c.gateId, configHash(configDir, c.configPaths)]),
+    )
   }
 
   /**
@@ -456,7 +604,13 @@ export class Runner {
     mkdirSync(join(this.env.agentHome, '.session'), { recursive: true })
     if (!this.agent) return
     const owner = `${this.agent.uid}:${this.agent.gid}`
-    const agentDirs = [this.repoDir, join(this.env.workDir, 'scratch'), join(this.env.workDir, 'baseline'), this.gitOut, this.env.agentHome]
+    const agentDirs = [
+      this.repoDir,
+      join(this.env.workDir, 'scratch'),
+      join(this.env.workDir, 'baseline'),
+      this.gitOut,
+      this.env.agentHome,
+    ]
     for (const d of agentDirs) {
       mkdirSync(d, { recursive: true })
       const r = await run('chown', ['-R', owner, d])
@@ -497,20 +651,29 @@ export class Runner {
 
   private async postStarted(): Promise<boolean> {
     for (let i = 0; i < RUNNER_CONFIG.upload.maxTries; i++) {
-      const r = await this.env.backend.started({ podName: this.env.podName, startedAt: new Date(this.env.timing.now()).toISOString() })
+      const r = await this.env.backend.started({
+        podName: this.env.podName,
+        startedAt: new Date(this.env.timing.now()).toISOString(),
+      })
       if (r.status >= 200 && r.status < 300) return true
       if (r.status >= 400 && r.status < 500) {
         this.stopStatus = r.status
         this.log('started refused', { status: r.status })
         return false
       }
-      await this.env.timing.sleep(Math.min(RUNNER_CONFIG.upload.maxBackoffSec, RUNNER_CONFIG.upload.minBackoffSec * 2 ** i) * 1000)
+      await this.env.timing.sleep(
+        Math.min(RUNNER_CONFIG.upload.maxBackoffSec, RUNNER_CONFIG.upload.minBackoffSec * 2 ** i) *
+          1000,
+      )
     }
     this.stopStatus = 0
     return false
   }
 
-  private async preflight(trees: ResultJson['treeHashes'], peerHeads: { url: string; head: string }[]) {
+  private async preflight(
+    trees: ResultJson['treeHashes'],
+    peerHeads: { url: string; head: string }[],
+  ) {
     const r = await this.env.backend.verdictKeys(
       { schemaVersion: RESULT_VERSION, treeHashes: trees, peerHeads, fresh: false },
       RUNNER_CONFIG.verdictKeyTimeoutSec * 1000,
@@ -522,7 +685,9 @@ export class Runner {
   // /harness/token must never come back as the token).
   private async readJson<T>(name: string): Promise<T | null> {
     try {
-      return JSON.parse((await readAs(join(this.repoDir, '.harness', name), this.agent)).toString('utf8')) as T
+      return JSON.parse(
+        (await readAs(join(this.repoDir, '.harness', name), this.agent)).toString('utf8'),
+      ) as T
     } catch {
       return null
     }
@@ -530,7 +695,11 @@ export class Runner {
 
   private async readJournal(): Promise<JournalEntry[]> {
     const j = await this.readJson<unknown>('journal.json')
-    return Array.isArray(j) ? (j.filter((e) => e && typeof e === 'object' && typeof (e as JournalEntry).kind === 'string') as JournalEntry[]) : []
+    return Array.isArray(j)
+      ? (j.filter(
+          (e) => e && typeof e === 'object' && typeof (e as JournalEntry).kind === 'string',
+        ) as JournalEntry[])
+      : []
   }
 
   /** K-109: an unreadable or oversized (> 1 MiB) inner review record is dropped; the result is delivered. */
@@ -561,7 +730,11 @@ export class Runner {
   }
 
   // ------------------------------------------------------------------ uploading (K-092, K-057, D-10)
-  private async upload(out: Partial<ResultJson>, failure: Failed | null, checks: { records: CommandRecord[]; outputs: CheckOutput[] }): Promise<RunEnd> {
+  private async upload(
+    out: Partial<ResultJson>,
+    failure: Failed | null,
+    checks: { records: CommandRecord[]; outputs: CheckOutput[] },
+  ): Promise<RunEnd> {
     try {
       this.setPhase('uploading')
     } catch {
@@ -581,7 +754,8 @@ export class Runner {
       }
     }
     const transcript = join(this.scratch, 'transcript.jsonl')
-    if (existsSync(transcript)) this.spool.enqueue('transcript', 'transcript.jsonl', readFileSync(transcript))
+    if (existsSync(transcript))
+      this.spool.enqueue('transcript', 'transcript.jsonl', readFileSync(transcript))
     const deliverables = hasRepo ? await this.deliverableFiles() : []
     for (const d of deliverables) this.spool.enqueue('deliverable', d.path, d.body)
     for (const o of checks.outputs) this.spool.enqueue('log-tail', o.name, readFileSync(o.file))
@@ -595,14 +769,26 @@ export class Runner {
       outcome: failure ? failure.outcome : (out.outcome ?? 'completed'),
       ...(failure ? { failureReason: failure.reason } : {}),
       ...(out.budgetStop ? { budgetStop: out.budgetStop } : {}),
-      ...(failure ? { evidence: { kind: failure.reason, detail: failure.detail.slice(0, 2000) } } : out.evidence ? { evidence: out.evidence } : {}),
-      unitBranch: { ref: this.spec.repo.ref, head: bundle.head, commits: bundle.commits, bundleRef: refOf('bundle', 'unit.bundle') },
+      ...(failure
+        ? { evidence: { kind: failure.reason, detail: failure.detail.slice(0, 2000) } }
+        : out.evidence
+          ? { evidence: out.evidence }
+          : {}),
+      unitBranch: {
+        ref: this.spec.repo.ref,
+        head: bundle.head,
+        commits: bundle.commits,
+        bundleRef: refOf('bundle', 'unit.bundle'),
+      },
       ...(this.spec.change ? { change: this.spec.change } : {}),
       treeHashes: out.treeHashes ?? { whole: '', codeNoCi: '' },
       deliverables: deliverables.map((d) => ({ path: d.path, sha256: sha256Hex(d.body) })),
       journal: out.journal ?? [],
       ...(out.rejections ? { rejections: out.rejections } : {}),
-      checkRuns: checks.records.map((r) => ({ ...r, outputs: r.outputs.map((o) => ({ ...o, artifactRef: refOf('log-tail', o.artifactRef) })) })),
+      checkRuns: checks.records.map((r) => ({
+        ...r,
+        outputs: r.outputs.map((o) => ({ ...o, artifactRef: refOf('log-tail', o.artifactRef) })),
+      })),
       ...(out.escalate ? { escalate: out.escalate } : {}),
       ...(out.integration ? { integration: out.integration } : {}),
       usage: out.usage ?? { sessionReported: { ...ZERO_USAGE }, metered: { ...ZERO_USAGE } },
@@ -612,7 +798,8 @@ export class Runner {
     }
     // W10: the runner validates against the bundle schema before writing; an invalid file is never written.
     const valid = resultJsonSchema.safeParse(result)
-    if (!valid.success) throw new Error(`result.json does not match its schema: ${valid.error.message}`)
+    if (!valid.success)
+      throw new Error(`result.json does not match its schema: ${valid.error.message}`)
     if (this.terminating) return { kind: 'terminated' }
     const body = JSON.stringify(result)
     this.spool.enqueue('result', 'result.json', body) // last seq: every earlier item is acknowledged
@@ -621,7 +808,11 @@ export class Runner {
     if (!ref) throw new Error('result.json was refused by the store')
     const sha256 = sha256Hex(body)
     for (let i = 0; ; i++) {
-      const r = await this.env.backend.result({ schemaVersion: RESULT_VERSION, artifactRef: ref.id, sha256 })
+      const r = await this.env.backend.result({
+        schemaVersion: RESULT_VERSION,
+        artifactRef: ref.id,
+        sha256,
+      })
       if ((r.status >= 200 && r.status < 300) || (r.status >= 400 && r.status < 500)) {
         this.log('result posted', { status: r.status })
         break

@@ -500,10 +500,13 @@ export class JiraRelayService {
 
   // A workflow stage moves the issue to the mapped step of Jira's own workflow (flowStageToRelay).
   async projectFlowStatus(identity: Identity, id: string, flowStatus: string): Promise<void> {
-    await this.governWrite({ identity, action: 'relay.ticket.status', write: true, target: id }, async () => {
-      const client = await this.jira.forIdentity(identity)
-      await this.moveTo(client, id, relayStatusToJira(flowStageToRelay(flowStatus)))
-    })
+    await this.governWrite(
+      { identity, action: 'relay.ticket.status', write: true, target: id },
+      async () => {
+        const client = await this.jira.forIdentity(identity)
+        await this.moveTo(client, id, relayStatusToJira(flowStageToRelay(flowStatus)))
+      },
+    )
   }
 
   async flowStatusReflects(identity: Identity, id: string, flowStatus: string): Promise<boolean> {

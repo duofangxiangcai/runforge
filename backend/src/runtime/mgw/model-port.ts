@@ -58,12 +58,16 @@ const finiteOrZero = (v: unknown): number => (typeof v === 'number' && Number.is
 
 function urlOf(r: RouteTarget): string {
   const base = r.endpoint.replace(/\/+$/, '')
-  if (r.protocol === 'anthropic') return base.endsWith('/v1') ? `${base}/messages` : `${base}/v1/messages`
+  if (r.protocol === 'anthropic')
+    return base.endsWith('/v1') ? `${base}/messages` : `${base}/v1/messages`
   return `${base}/chat/completions`
 }
 
 function headersOf(r: RouteTarget, key: string | null): Record<string, string> {
-  const h: Record<string, string> = { 'content-type': 'application/json', accept: 'text/event-stream' }
+  const h: Record<string, string> = {
+    'content-type': 'application/json',
+    accept: 'text/event-stream',
+  }
   if (r.protocol === 'anthropic') {
     h['anthropic-version'] = '2023-06-01'
     if (key) h['x-api-key'] = key
@@ -79,7 +83,11 @@ export class StreamAssembler {
   private readonly blocks: Obj[] = []
   private readonly partialJson: string[] = []
   private text = ''
-  private readonly calls: { id?: string; type: 'function'; function: { name: string; arguments: string } }[] = []
+  private readonly calls: {
+    id?: string
+    type: 'function'
+    function: { name: string; arguments: string }
+  }[] = []
   private stop: string | null = null
   private usage: TokenUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
   output = false
@@ -115,9 +123,12 @@ export class StreamAssembler {
           this.text += d.text
           return d.text
         }
-        if (d.type === 'input_json_delta' && typeof d.partial_json === 'string') this.partialJson[i] += d.partial_json
-        else if (d.type === 'thinking_delta' && typeof d.thinking === 'string') b.thinking = String(b.thinking ?? '') + d.thinking
-        else if (d.type === 'signature_delta' && typeof d.signature === 'string') b.signature = d.signature
+        if (d.type === 'input_json_delta' && typeof d.partial_json === 'string')
+          this.partialJson[i] += d.partial_json
+        else if (d.type === 'thinking_delta' && typeof d.thinking === 'string')
+          b.thinking = String(b.thinking ?? '') + d.thinking
+        else if (d.type === 'signature_delta' && typeof d.signature === 'string')
+          b.signature = d.signature
         return ''
       }
       case 'content_block_stop': {
@@ -149,8 +160,10 @@ export class StreamAssembler {
   private mergeAnthropicUsage(u: Obj): void {
     if (typeof u.input_tokens === 'number') this.usage.input = finiteOrZero(u.input_tokens)
     if (typeof u.output_tokens === 'number') this.usage.output = finiteOrZero(u.output_tokens)
-    if (typeof u.cache_read_input_tokens === 'number') this.usage.cacheRead = finiteOrZero(u.cache_read_input_tokens)
-    if (typeof u.cache_creation_input_tokens === 'number') this.usage.cacheWrite = finiteOrZero(u.cache_creation_input_tokens)
+    if (typeof u.cache_read_input_tokens === 'number')
+      this.usage.cacheRead = finiteOrZero(u.cache_read_input_tokens)
+    if (typeof u.cache_creation_input_tokens === 'number')
+      this.usage.cacheWrite = finiteOrZero(u.cache_creation_input_tokens)
   }
 
   private openai(e: Obj): string {
@@ -163,7 +176,12 @@ export class StreamAssembler {
     const u = obj(e.usage)
     if (typeof u.prompt_tokens === 'number') {
       const cached = finiteOrZero(obj(u.prompt_tokens_details).cached_tokens)
-      this.usage = { input: Math.max(0, finiteOrZero(u.prompt_tokens) - cached), output: finiteOrZero(u.completion_tokens), cacheRead: cached, cacheWrite: 0 }
+      this.usage = {
+        input: Math.max(0, finiteOrZero(u.prompt_tokens) - cached),
+        output: finiteOrZero(u.completion_tokens),
+        cacheRead: cached,
+        cacheWrite: 0,
+      }
     }
     let delta = ''
     for (const c of Array.isArray(e.choices) ? e.choices : []) {
@@ -221,7 +239,11 @@ export class StreamAssembler {
         choices: [
           {
             index: 0,
-            message: { role: 'assistant', content: this.text, ...(calls.length ? { tool_calls: calls } : {}) },
+            message: {
+              role: 'assistant',
+              content: this.text,
+              ...(calls.length ? { tool_calls: calls } : {}),
+            },
             finish_reason: this.stop,
           },
         ],
@@ -266,10 +288,13 @@ export async function sendModel(wrapper: OutboundWrapper, input: SendInput): Pro
       if (timer) clearTimeout(timer)
       const left = input.deadlineAt !== undefined ? input.deadlineAt - Date.now() : Infinity
       const wait = Math.min(ms, left)
-      timer = setTimeout(() => {
-        fired = wait < ms ? 'deadline' : why
-        local.abort()
-      }, Math.max(0, wait))
+      timer = setTimeout(
+        () => {
+          fired = wait < ms ? 'deadline' : why
+          local.abort()
+        },
+        Math.max(0, wait),
+      )
     }
     const asm = new StreamAssembler(route.protocol)
     try {
@@ -284,16 +309,27 @@ export async function sendModel(wrapper: OutboundWrapper, input: SendInput): Pro
         const text = (await res.text().catch(() => '')).slice(0, 500)
         if (res.status === 429 || res.status >= 500) {
           const ra = Number(res.headers.get('retry-after'))
-          return { ok: false, status: res.status, error: `upstream ${res.status}`, ...(Number.isFinite(ra) && ra > 0 ? { retryAfterS: ra } : {}) }
+          return {
+            ok: false,
+            status: res.status,
+            error: `upstream ${res.status}`,
+            ...(Number.isFinite(ra) && ra > 0 ? { retryAfterS: ra } : {}),
+          }
         }
         // Deterministic answers: never retried, never fed to the breaker.
-        throw new ExtPortError('core/external:malformed', `upstream ${res.status}: ${text.replace(/\s+/g, ' ')}`, { status: res.status })
+        throw new ExtPortError(
+          'core/external:malformed',
+          `upstream ${res.status}: ${text.replace(/\s+/g, ' ')}`,
+          { status: res.status },
+        )
       }
       if (!res.body) throw new ExtPortError('core/external:malformed', 'upstream sent no body', {})
       for await (const ev of parseChatSse(res.body as unknown as AsyncIterable<Uint8Array>)) {
         const delta = asm.event(obj(ev.data))
-        if (asm.upstreamError && !asm.output) return { ok: false, status: 529, error: `upstream stream error ${asm.upstreamError}` }
-        if (asm.upstreamError) return { ok: true, value: { cut: true, a: asm.result(), revoked: false } }
+        if (asm.upstreamError && !asm.output)
+          return { ok: false, status: 529, error: `upstream stream error ${asm.upstreamError}` }
+        if (asm.upstreamError)
+          return { ok: true, value: { cut: true, a: asm.result(), revoked: false } }
         if (asm.output && firstOutputMs === null) {
           firstOutputMs = Date.now() - started
           input.onFirstOutput?.()
@@ -309,9 +345,14 @@ export async function sendModel(wrapper: OutboundWrapper, input: SendInput): Pro
       if (revoked) throw err
       if (fired === 'first' || fired === 'idle') {
         streamTimeout = true
-        throw timeoutError(fired === 'first' ? `no first output within ${rules.firstOutputMs} ms` : `idle ${rules.idleMs} ms before output`)
+        throw timeoutError(
+          fired === 'first'
+            ? `no first output within ${rules.firstOutputMs} ms`
+            : `idle ${rules.idleMs} ms before output`,
+        )
       }
-      if (fired === 'deadline') throw new ExtPortError('core/external:timeout', 'caller deadline reached', {})
+      if (fired === 'deadline')
+        throw new ExtPortError('core/external:timeout', 'caller deadline reached', {})
       throw err
     } finally {
       if (timer) clearTimeout(timer)
@@ -333,29 +374,54 @@ export async function sendModel(wrapper: OutboundWrapper, input: SendInput): Pro
       cacheable: false,
       exec,
     },
-    { correlation: { usageLogId: input.correlationId }, ...(input.signal ? { signal: input.signal } : {}) },
+    {
+      correlation: { usageLogId: input.correlationId },
+      ...(input.signal ? { signal: input.signal } : {}),
+    },
   )
   const retries = Math.max(0, tries - 1)
   if (r.ok) {
     const o = r.value
     if (o.cut) return { kind: 'cut', retries, firstOutputMs, revoked: o.revoked, ...o.a }
-    if (o.a.stop === 'refusal') return { kind: 'refused', refusal: 'model-refusal', retries, evidence: 'stop_reason refusal' }
-    if (o.a.stop === 'content_filter') return { kind: 'refused', refusal: 'content-filter-403', retries, evidence: 'finish_reason content_filter' }
+    if (o.a.stop === 'refusal')
+      return { kind: 'refused', refusal: 'model-refusal', retries, evidence: 'stop_reason refusal' }
+    if (o.a.stop === 'content_filter')
+      return {
+        kind: 'refused',
+        refusal: 'content-filter-403',
+        retries,
+        evidence: 'finish_reason content_filter',
+      }
     return { kind: 'ok', retries, firstOutputMs, ...o.a }
   }
-  if (input.signal?.aborted) return { kind: 'refused', refusal: 'revoked', retries, evidence: 'revoked mid-call' }
+  if (input.signal?.aborted)
+    return { kind: 'refused', refusal: 'revoked', retries, evidence: 'revoked mid-call' }
   const status = typeof r.evidence.status === 'number' ? r.evidence.status : r.evidence.httpStatus
   const evidence = `${r.reason}: ${r.evidence.error}`
   if (r.reason === 'core/external:malformed' && typeof status === 'number') {
-    if (status === 402) return { kind: 'refused', refusal: 'balance-402', retries, evidence, status }
+    if (status === 402)
+      return { kind: 'refused', refusal: 'balance-402', retries, evidence, status }
     // 401/404: credential or model unknown upstream -> not admitted until config is fixed.
-    if (status === 401 || status === 404) return { kind: 'refused', refusal: 'purpose-not-admitted', retries, evidence, status }
+    if (status === 401 || status === 404)
+      return { kind: 'refused', refusal: 'purpose-not-admitted', retries, evidence, status }
     // 400/403/413/422: the provider refused this request's content; same hash is never re-sent.
     return { kind: 'refused', refusal: 'content-filter-403', retries, evidence, status }
   }
   if (r.reason === 'core/external:credential-rejected') {
-    return { kind: 'refused', refusal: 'purpose-not-admitted', retries, evidence, ...(status ? { status } : {}) }
+    return {
+      kind: 'refused',
+      refusal: 'purpose-not-admitted',
+      retries,
+      evidence,
+      ...(status ? { status } : {}),
+    }
   }
-  if (r.reason === 'core/external:malformed') return { kind: 'refused', refusal: 'transient-exhausted', retries, evidence }
-  return { kind: 'refused', refusal: streamTimeout ? 'stream-exhausted' : 'transient-exhausted', retries, evidence }
+  if (r.reason === 'core/external:malformed')
+    return { kind: 'refused', refusal: 'transient-exhausted', retries, evidence }
+  return {
+    kind: 'refused',
+    refusal: streamTimeout ? 'stream-exhausted' : 'transient-exhausted',
+    retries,
+    evidence,
+  }
 }

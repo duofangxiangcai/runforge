@@ -1,4 +1,3 @@
-
 // LA — loop accounting (LA.md §2). Types other components import. LA is a library: every write runs
 // in the transaction the caller hands it.
 

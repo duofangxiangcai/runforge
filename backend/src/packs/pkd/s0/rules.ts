@@ -1,7 +1,12 @@
 // S0 Rules (PKD §6.4) and the PKD by-fault Locator (§6.6). Rules are total over every FactValue state:
 // anything but content answers false (PI-4).
 import { BY_FAULT_LOCATOR } from '../../../visit/ph/core-plugins'
-import type { LocatorManifest, LocatorPlugin, RuleManifest, RulePlugin } from '../../../visit/ph/sdk'
+import type {
+  LocatorManifest,
+  LocatorPlugin,
+  RuleManifest,
+  RulePlugin,
+} from '../../../visit/ph/sdk'
 import { contentOf, isObj, manifestOf, strList } from '../../lib/plugin'
 
 const m = (id: string) => manifestOf<RuleManifest>(id)
@@ -26,7 +31,9 @@ export const REPO_SET_DECIDED: RulePlugin = {
   manifest: m('pkd/rule/repo-set-decided'),
   test(facts) {
     const a = contentOf<{ name?: string; record?: Record<string, unknown> }>(facts, 'core.action@1')
-    return !!a && a.name === 'accept' && isObj(a.record) && strList(a.record.chosenArtifacts).length > 0
+    return (
+      !!a && a.name === 'accept' && isObj(a.record) && strList(a.record.chosenArtifacts).length > 0
+    )
   },
 }
 

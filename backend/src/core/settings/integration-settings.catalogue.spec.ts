@@ -47,7 +47,9 @@ describe('integration settings catalogue', () => {
     expect(CATALOGUE.KB_WIKI_BASE_URL.validate!('https://u:p@wiki.example')).toContain(
       'must not carry credentials',
     )
-    expect(CATALOGUE.KB_PROJECT_WIKIS.validate!('tv=workbench-demo/tv-wiki,abo=workbench-demo/abo')).toBeUndefined()
+    expect(
+      CATALOGUE.KB_PROJECT_WIKIS.validate!('tv=workbench-demo/tv-wiki,abo=workbench-demo/abo'),
+    ).toBeUndefined()
     expect(CATALOGUE.KB_PROJECT_WIKIS.validate!('tv')).toContain('is not project=wiki')
   })
 

@@ -38,7 +38,11 @@ async function bootstrap() {
   // abortOnError false: by default Nest calls process.exit(1) itself when `create` fails, which
   // skips the catch below and leaves the buffered logs unprinted (a silent exit).
   // rawBody: SWP's webhook endpoint verifies HMAC signatures over the exact bytes (D-13.2).
-  const app = await NestFactory.create(AppModule, { bufferLogs: true, abortOnError: false, rawBody: true })
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+    abortOnError: false,
+    rawBody: true,
+  })
   app.useLogger(app.get(PinoLogger))
 
   // The startup facts go out only now, through pino: `bufferLogs` holds what Nest logs during

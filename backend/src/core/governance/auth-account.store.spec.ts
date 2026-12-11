@@ -280,7 +280,7 @@ describe('AuthAccountStore', () => {
   it('creates the table and seeds the demo accounts when empty', async () => {
     const { pool } = await bootstrapped()
     expect(pool.queries.some((q) => q.startsWith('create table'))).toBe(true)
-    expect(pool.rows.map((r) => r.username).sort()).toEqual(['admin', 'becker', 'wang'])
+    expect(pool.rows.map((r) => r.username).sort()).toEqual(['admin', 'becker', 'ops', 'wang'])
   })
 
   it('verify() returns the public profile (no password) on a correct match', async () => {
@@ -363,7 +363,9 @@ describe('findSsoIdentity (MCP lane)', () => {
 
   it('resolves the SSO account, and refuses it once its member is archived', async () => {
     const { pool, store } = await withSso()
-    expect(await store.findSsoIdentity('p@de.example.com')).toMatchObject({ username: 'p@de.example.com' })
+    expect(await store.findSsoIdentity('p@de.example.com')).toMatchObject({
+      username: 'p@de.example.com',
+    })
     pool.archivedEmails.add('p@de.example.com')
     expect(await store.findSsoIdentity('p@de.example.com')).toBeNull()
   })
@@ -379,7 +381,12 @@ describe('upsertSsoAccount', () => {
       role: 'Viewer',
       groups: [],
     })
-    expect(profile).toEqual({ username: 'neu@de.example.com', name: 'N. Eu', role: 'Viewer', side: 'DE' })
+    expect(profile).toEqual({
+      username: 'neu@de.example.com',
+      name: 'N. Eu',
+      role: 'Viewer',
+      side: 'DE',
+    })
     const row = pool.rows.find((r) => r.username === 'neu@de.example.com')
     expect(row?.auth_source).toBe('sso')
     expect(row?.password).not.toBe('') // unusable sentinel, never empty
@@ -755,7 +762,9 @@ describe('listAccounts', () => {
       last_login_at: null,
     })
     const list = await store.listAccounts()
-    expect(list.find((a) => a.username === 'mixed@de.example.com')?.groups).toEqual(['/workbench-demo/a'])
+    expect(list.find((a) => a.username === 'mixed@de.example.com')?.groups).toEqual([
+      '/workbench-demo/a',
+    ])
   })
 
   it('formats a real Postgres Date object as ISO-8601 (no custom pg-types parser is installed)', async () => {
@@ -906,7 +915,7 @@ describe('AuthAccountStore — demo-account seeding is opt-in (F-25)', () => {
   it('seeds the demo accounts when the flag is exactly "true"', async () => {
     process.env.SEED_DEMO_ACCOUNTS = 'true'
     const { pool } = await boot()
-    expect(pool.rows.map((r) => r.username).sort()).toEqual(['admin', 'becker', 'wang'])
+    expect(pool.rows.map((r) => r.username).sort()).toEqual(['admin', 'becker', 'ops', 'wang'])
   })
 })
 
@@ -987,7 +996,9 @@ describe('adminsUnder', () => {
       role: 'Admin',
       groups: ['/workbench-demo/admins'],
     })
-    expect(await store.adminsUnder((g) => (g.includes('/workbench-demo/admins') ? 'Admin' : 'Viewer'))).toBe(2)
+    expect(
+      await store.adminsUnder((g) => (g.includes('/workbench-demo/admins') ? 'Admin' : 'Viewer')),
+    ).toBe(2)
     expect(await store.adminsUnder(() => 'Viewer')).toBe(1)
   })
 

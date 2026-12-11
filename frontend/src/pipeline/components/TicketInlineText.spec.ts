@@ -15,8 +15,7 @@ function mountText(props: Record<string, unknown> = {}) {
   })
 }
 
-const editButton = (w: ReturnType<typeof mountText>) =>
-  w.findComponent({ name: 'ElButton' })
+const editButton = (w: ReturnType<typeof mountText>) => w.findComponent({ name: 'ElButton' })
 const box = (w: ReturnType<typeof mountText>) => w.findComponent({ name: 'ElInput' })
 const button = (w: ReturnType<typeof mountText>, label: string) =>
   w.findAllComponents({ name: 'ElButton' }).find((b) => b.text() === label)!

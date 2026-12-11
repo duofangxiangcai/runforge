@@ -1,7 +1,14 @@
 import { Logger } from '@nestjs/common'
 import type { Pool } from 'pg'
 import { errorMessage } from '../../core/util/error-message'
-import { isSatService, type Gate, type Principal, type SatConfig, type SatService, type ShedCause } from './sat.types'
+import {
+  isSatService,
+  type Gate,
+  type Principal,
+  type SatConfig,
+  type SatService,
+  type ShedCause,
+} from './sat.types'
 
 // SatSwitches (SAT §2, §3 first state machine): per-service kill switch plus automatic, reversible
 // shedding. Memory view refreshed from `sat_switch` every `switchRefreshS` (a switch flipped on any
@@ -9,7 +16,11 @@ import { isSatService, type Gate, type Principal, type SatConfig, type SatServic
 // trigger has been gone `shedRecoverAfterMin`.
 
 export type SatHealth = {
-  raise(subject: string, cause: 'sat-source-unreadable', evidence: Record<string, unknown>): Promise<unknown>
+  raise(
+    subject: string,
+    cause: 'sat-source-unreadable',
+    evidence: Record<string, unknown>,
+  ): Promise<unknown>
   recover(subject: string, cause: 'sat-source-unreadable'): Promise<unknown>
 }
 
@@ -31,7 +42,9 @@ export class SatSwitches {
   ) {}
 
   async refresh(): Promise<void> {
-    const { rows } = await this.pool.query<SwitchRow>(`select service, manual_on, shed from sat_switch`)
+    const { rows } = await this.pool.query<SwitchRow>(
+      `select service, manual_on, shed from sat_switch`,
+    )
     this.state = new Map(rows.map((r) => [r.service, { on: r.manual_on, shed: r.shed }]))
     this.loadedAt = this.now()
   }
@@ -72,7 +85,10 @@ export class SatSwitches {
   /** Automatic shed of every service (O §6.5 step 1); `false` starts the recovery clock. */
   async shed(on: boolean, cause: ShedCause): Promise<void> {
     if (on) {
-      await this.pool.query(`update sat_switch set shed = true, shed_cause = $1, shed_clear_since = null`, [cause])
+      await this.pool.query(
+        `update sat_switch set shed = true, shed_cause = $1, shed_clear_since = null`,
+        [cause],
+      )
     } else {
       await this.pool.query(
         `update sat_switch set shed_clear_since = coalesce(shed_clear_since, now()) where shed`,
@@ -89,10 +105,13 @@ export class SatSwitches {
   /** One evaluation of the shed signals: CAP's shed level and STO's disk sample. */
   async evaluateShed(): Promise<ShedCause | null> {
     const exists = async (rel: string) =>
-      (await this.pool.query<{ ok: boolean }>(`select to_regclass($1) is not null as ok`, [rel])).rows[0]?.ok
+      (await this.pool.query<{ ok: boolean }>(`select to_regclass($1) is not null as ok`, [rel]))
+        .rows[0]?.ok
     let cause: ShedCause | null = null
     if (await exists('sto_disk_pressure')) {
-      const d = await this.pool.query<{ pct: number | null }>(`select ssd_used_pct::float as pct from sto_disk_pressure`)
+      const d = await this.pool.query<{ pct: number | null }>(
+        `select ssd_used_pct::float as pct from sto_disk_pressure`,
+      )
       if ((d.rows[0]?.pct ?? 0) >= 80) cause = 'disk-pressure'
     }
     if (!cause && (await exists('v_shed_level'))) {
@@ -115,7 +134,8 @@ export class SourceHealth {
   async failed(service: SatService, error: string): Promise<void> {
     const n = (this.fails.get(service) ?? 0) + 1
     this.fails.set(service, n)
-    if (n >= this.threshold) await this.health?.raise(`sat:${service}`, 'sat-source-unreadable', { error, consecutive: n })
+    if (n >= this.threshold)
+      await this.health?.raise(`sat:${service}`, 'sat-source-unreadable', { error, consecutive: n })
   }
 
   async ok(service: SatService): Promise<void> {

@@ -31,7 +31,9 @@ export class SatInbox {
   ) {}
 
   async step(): Promise<number> {
-    const v = await this.pool.query<{ ok: boolean }>(`select to_regclass('webhook_inbox_v') is not null as ok`)
+    const v = await this.pool.query<{ ok: boolean }>(
+      `select to_regclass('webhook_inbox_v') is not null as ok`,
+    )
     if (!v.rows[0]?.ok) return 0
     let n = 0
     n += await this.consume('mr-review', 'gitlab', 'mr:', async (ref) => {
@@ -48,7 +50,12 @@ export class SatInbox {
     return n
   }
 
-  private async consume(service: SatService, source: string, prefix: string, handle: (ref: string) => Promise<void>): Promise<number> {
+  private async consume(
+    service: SatService,
+    source: string,
+    prefix: string,
+    handle: (ref: string) => Promise<void>,
+  ): Promise<number> {
     if (!(await this.switches.gate(service)).open) return 0
     await this.pool.query(
       `insert into sat_cursor (consumer, last_id) select $1, coalesce(max(id), 0) from webhook_inbox_v
@@ -67,7 +74,10 @@ export class SatInbox {
       } catch (err) {
         this.log.warn(`${service}: event ${r.id} (${r.object_ref}) failed: ${errorMessage(err)}`)
       }
-      await this.pool.query(`update sat_cursor set last_id = $2 where consumer = $1`, [service, r.id])
+      await this.pool.query(`update sat_cursor set last_id = $2 where consumer = $1`, [
+        service,
+        r.id,
+      ])
     }
     return rows.length
   }

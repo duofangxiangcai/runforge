@@ -18,7 +18,13 @@ import type {
 } from '../ph/sdk'
 import type { CallerViews } from '../ph/plugin-host'
 
-export type NotRunReason = 'threw' | 'unparsable' | 'undecided' | 'no-verdict' | 'not-implemented' | 'input-absent'
+export type NotRunReason =
+  | 'threw'
+  | 'unparsable'
+  | 'undecided'
+  | 'no-verdict'
+  | 'not-implemented'
+  | 'input-absent'
 export const NOT_RUN_REASONS: readonly NotRunReason[] = [
   'threw',
   'unparsable',
@@ -122,10 +128,19 @@ export interface ChainRequest {
   openQuestions: Array<{ fingerprint: string; text: string }>
   facts: FactBag
   grants: ChargeGrant[]
-  humanDecisions: Array<{ gateId: string; outcome: 'accepted' | 'sendback'; actionRecordId: string }>
+  humanDecisions: Array<{
+    gateId: string
+    outcome: 'accepted' | 'sendback'
+    actionRecordId: string
+  }>
   // NEW-R3-4: an override is keyed by ref + severity: a higher / other severity under the same ref is a new red,
   // a rewording is not. contentHash (findingContentHash) is recorded for audit only.
-  overrides: Array<{ findingRef: FindingRef; actionRecordId: string; severity?: Severity; contentHash?: string }>
+  overrides: Array<{
+    findingRef: FindingRef
+    actionRecordId: string
+    severity?: Severity
+    contentHash?: string
+  }>
   fresh: boolean
   deadline: string
   signal: AbortSignal
@@ -136,7 +151,13 @@ export interface ChainRequest {
 }
 
 export type ChainResult =
-  | { kind: 'green'; verdicts: StoredVerdict[]; advisory: Finding[]; facts: FactValue[]; charges: ChargeRequest[] }
+  | {
+      kind: 'green'
+      verdicts: StoredVerdict[]
+      advisory: Finding[]
+      facts: FactValue[]
+      charges: ChargeRequest[]
+    }
   | {
       kind: 'red'
       verdicts: StoredVerdict[]
@@ -153,10 +174,34 @@ export type ChainResult =
       reason: ReasonRef
       evidence: Evidence
     }
-  | { kind: 'hold'; verdicts: StoredVerdict[]; gateId: string; awaits: AwaitedFact; deadline?: OnAbsentDecl['hold'] }
-  | { kind: 'escalate'; verdicts: StoredVerdict[]; gateId: string; why: EscalateWhy; findings: Finding[] }
-  | { kind: 'awaitHuman'; verdicts: StoredVerdict[]; gateId: string; policy: string; detached: boolean }
-  | { kind: 'failure'; verdicts: StoredVerdict[]; gateId: string; reason: ReasonRef; evidence: Evidence }
+  | {
+      kind: 'hold'
+      verdicts: StoredVerdict[]
+      gateId: string
+      awaits: AwaitedFact
+      deadline?: OnAbsentDecl['hold']
+    }
+  | {
+      kind: 'escalate'
+      verdicts: StoredVerdict[]
+      gateId: string
+      why: EscalateWhy
+      findings: Finding[]
+    }
+  | {
+      kind: 'awaitHuman'
+      verdicts: StoredVerdict[]
+      gateId: string
+      policy: string
+      detached: boolean
+    }
+  | {
+      kind: 'failure'
+      verdicts: StoredVerdict[]
+      gateId: string
+      reason: ReasonRef
+      evidence: Evidence
+    }
   | {
       kind: 'inputFailed'
       gateId: string
@@ -227,7 +272,12 @@ export interface ValidationIssue {
 export type RefusalKind = string
 export interface LaneModelRequest {
   purpose: string
-  messages: { role: 'system' | 'user' | 'assistant'; content: string; cache?: boolean; untrusted?: boolean }[]
+  messages: {
+    role: 'system' | 'user' | 'assistant'
+    content: string
+    cache?: boolean
+    untrusted?: boolean
+  }[]
   maxOutputTokens: number
   deadlineAt?: string
   reviewOf?: { attemptId: string }
@@ -235,7 +285,13 @@ export interface LaneModelRequest {
 }
 export type LaneModelResult =
   | { ok: true; text: string; usageLogId: string; cached?: boolean }
-  | { ok: false; refusal: RefusalKind; deterministic: boolean; usageLogId: string; evidence: string }
+  | {
+      ok: false
+      refusal: RefusalKind
+      deterministic: boolean
+      usageLogId: string
+      evidence: string
+    }
 export interface JdgModelGateway {
   call(
     ctx: {

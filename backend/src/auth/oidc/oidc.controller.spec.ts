@@ -51,7 +51,9 @@ function controller(overrides: Partial<Record<string, unknown>> = {}) {
     openSession: jest.fn(() => 'SESSION-TOKEN'),
     isMemberArchived: jest.fn(async () => false),
   }
-  const groupRoles = { mapping: jest.fn(async () => ({ '/workbench-demo/ai-workbench-admins': 'Admin' })) }
+  const groupRoles = {
+    mapping: jest.fn(async () => ({ '/workbench-demo/ai-workbench-admins': 'Admin' })),
+  }
   const users = (overrides.users as Record<string, unknown> | undefined) ?? {
     ensureFromSso: jest.fn(async () => undefined),
   }
@@ -148,7 +150,11 @@ describe('OidcController', () => {
       fakeRes() as never,
     )
     expect(store.upsertSsoAccount).toHaveBeenCalledWith(
-      expect.objectContaining({ username: 'lorin.luo.extern@de.example.com', side: 'CN', role: 'Admin' }),
+      expect.objectContaining({
+        username: 'lorin.luo.extern@de.example.com',
+        side: 'CN',
+        role: 'Admin',
+      }),
     )
   })
 

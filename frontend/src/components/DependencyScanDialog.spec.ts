@@ -90,11 +90,17 @@ const node = (project: string, treeParent: string | null) => ({
 const result: ScanResult = {
   projectId: 4,
   line: '7.10',
-  roots: [{ project: 'example/pca', ref: 'version/7.10', refFrom: 'line', sha: 's', outcome: 'ok' }],
+  roots: [
+    { project: 'example/pca', ref: 'version/7.10', refFrom: 'line', sha: 's', outcome: 'ok' },
+  ],
   index: { listing: 'ok', listed: 3, unchanged: 0, read: 3, failed: [], truncated: false },
   indexedProjects: 3,
   tree: {
-    nodes: [node('example/pca', null), node('example/core', 'example/pca'), node('example/psa', 'example/core')],
+    nodes: [
+      node('example/pca', null),
+      node('example/core', 'example/pca'),
+      node('example/psa', 'example/core'),
+    ],
     edges: [
       {
         consumer: 'example/core',
@@ -363,7 +369,9 @@ describe('DependencyScanDialog', () => {
       await w.get('[data-test="scan-save"]').trigger('click')
       await flushPromises()
       // The next scan reads the line the last one ran on (7.10): the set still has it.
-      expect(posted).toEqual([{ line: '7.10', roots: ['example/pca', 'example/bom', 'example/core'] }])
+      expect(posted).toEqual([
+        { line: '7.10', roots: ['example/pca', 'example/bom', 'example/core'] },
+      ])
       w.unmount()
     })
 
@@ -455,7 +463,9 @@ describe('DependencyScanDialog', () => {
       expect(posted).toEqual([])
       phase = 'idle'
       await vi.advanceTimersByTimeAsync(1600)
-      expect(posted).toEqual([{ line: '7.10', roots: ['example/pca', 'example/bom', 'example/core'] }])
+      expect(posted).toEqual([
+        { line: '7.10', roots: ['example/pca', 'example/bom', 'example/core'] },
+      ])
       w.unmount()
     })
 
@@ -631,7 +641,11 @@ describe('DependencyScanDialog', () => {
           ...result,
           tree: {
             ...result.tree,
-            nodes: [node('example/pca', null), node('Example/PSA', 'example/pca'), node('example/new', 'example/pca')],
+            nodes: [
+              node('example/pca', null),
+              node('Example/PSA', 'example/pca'),
+              node('example/new', 'example/pca'),
+            ],
             edges: [],
           },
         },
@@ -643,9 +657,9 @@ describe('DependencyScanDialog', () => {
           .checked
       expect(['example/pca', 'Example/PSA', 'example/new'].map(ticked)).toEqual([true, true, false])
       expect(w.find('[data-repo="example/core"]').exists()).toBe(false)
-      expect((w.get('[data-repo="Example/PSA"] select.role').element as HTMLSelectElement).value).toBe(
-        'write',
-      )
+      expect(
+        (w.get('[data-repo="Example/PSA"] select.role').element as HTMLSelectElement).value,
+      ).toBe('write')
     })
   })
 
@@ -763,7 +777,11 @@ describe('DependencyScanDialog', () => {
     await w.get('[data-test="open-dependency-scan"]').trigger('click')
     await flushPromises()
     const rows = w.findAll('[data-test="scan-list"] > li')
-    expect(rows.map((r) => r.attributes('data-repo'))).toEqual(['example/pca', 'example/core', 'example/psa'])
+    expect(rows.map((r) => r.attributes('data-repo'))).toEqual([
+      'example/pca',
+      'example/core',
+      'example/psa',
+    ])
     const core = w.get('[data-repo="example/core"]')
     expect(core.get('[data-test="repo-namespace"]').text()).toBe('example/')
     expect(core.get('[data-test="repo-name"]').text()).toBe('core')
@@ -821,9 +839,9 @@ describe('DependencyScanDialog', () => {
     next.last = { ...next.last!, finishedAt: '2026-11-04T10:09:00.000Z' }
     useDependencyScanStore().view = next
     await flushPromises()
-    expect((w.get('[data-repo="example/pca"] select.role').element as HTMLSelectElement).value).toBe(
-      'read',
-    )
+    expect(
+      (w.get('[data-repo="example/pca"] select.role').element as HTMLSelectElement).value,
+    ).toBe('read')
   })
 
   it('keeps the ticks when a poll brings the same finished scan again', async () => {
@@ -911,9 +929,9 @@ describe('DependencyScanDialog', () => {
       true,
       false,
     ])
-    expect((w.get('[data-repo="example/core"] select.role').element as HTMLSelectElement).value).toBe(
-      'read',
-    )
+    expect(
+      (w.get('[data-repo="example/core"] select.role').element as HTMLSelectElement).value,
+    ).toBe('read')
     expect(fetchMock.mock.calls.length).toBe(calls)
   })
 
@@ -951,9 +969,9 @@ describe('DependencyScanDialog', () => {
     expect(w.find('[data-repo="other/app"] [data-test="tick-dependants"]').exists()).toBe(false)
     await w.get('[data-repo="example/psa"] [data-test="tick-dependants"]').trigger('click')
     expect(['example/core', 'other/app', 'example/psa'].map(ticked)).toEqual([true, false, false])
-    expect((w.get('[data-repo="example/core"] select.role').element as HTMLSelectElement).value).toBe(
-      'read',
-    )
+    expect(
+      (w.get('[data-repo="example/core"] select.role').element as HTMLSelectElement).value,
+    ).toBe('read')
     await w.get('[data-test="scan-dependants-transitive"] input').setValue(true)
     await w.get('[data-repo="example/psa"] [data-test="tick-dependants"]').trigger('click')
     expect(['example/core', 'other/app', 'example/psa'].map(ticked)).toEqual([true, true, false])
@@ -988,7 +1006,9 @@ describe('DependencyScanDialog', () => {
     // other/lib joins the set (a save): the namespace has nothing left to offer.
     useProjectsStore().repositorySet = setView(['other/lib'])
     await flushPromises()
-    expect(w.findAll('[data-test="scan-namespace"] option').map((o) => o.text())).toEqual(['example'])
+    expect(w.findAll('[data-test="scan-namespace"] option').map((o) => o.text())).toEqual([
+      'example',
+    ])
     expect(w.get('[data-test="scan-tick-namespace"]').attributes('disabled')).toBeDefined()
   })
 

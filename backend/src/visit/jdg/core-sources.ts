@@ -33,7 +33,12 @@ function fromPort(r: PortRead, maxBytes: number): SourceResult {
               ? 'cut'
               : 'port-transient'
     return name === 'cut'
-      ? { kind: 'failed', reason: 'cut', detail: { message }, cut: { what: 'port read', keptBytes: 0, totalBytes: null } }
+      ? {
+          kind: 'failed',
+          reason: 'cut',
+          detail: { message },
+          cut: { what: 'port read', keptBytes: 0, totalBytes: null },
+        }
       : { kind: 'failed', reason: name, detail: { message } }
   }
   const bytes = Buffer.byteLength(JSON.stringify(r.value) ?? '')
@@ -52,12 +57,21 @@ const param = (params: JsonValue, key: string): string | null => {
   const v = params && typeof params === 'object' && !Array.isArray(params) ? params[key] : undefined
   return typeof v === 'string' && v.length > 0 ? v : null
 }
-const bad = (message: string): SourceResult => ({ kind: 'failed', reason: 'content-invalid', detail: { message } })
+const bad = (message: string): SourceResult => ({
+  kind: 'failed',
+  reason: 'content-invalid',
+  detail: { message },
+})
 
 const OUTPUT = {
   type: 'object',
   required: ['path', 'artifactRef', 'bytes'],
-  properties: { path: { type: 'string' }, artifactRef: { type: 'string' }, bytes: { type: 'number' }, content: { type: 'string' } },
+  properties: {
+    path: { type: 'string' },
+    artifactRef: { type: 'string' },
+    bytes: { type: 'number' },
+    content: { type: 'string' },
+  },
 }
 
 export const COMMAND_RUN_SOURCE: SourcePlugin = registerPlugin({
@@ -68,7 +82,10 @@ export const COMMAND_RUN_SOURCE: SourcePlugin = registerPlugin({
     owner: OWNER,
     describe: 'core.command-run@1 from the runner upload (result.json checkRuns) of this Attempt',
     failureReasons: [],
-    paramsSchema: { type: 'object', properties: { gate: { type: 'string' }, side: { enum: ['change', 'baseline'] } } },
+    paramsSchema: {
+      type: 'object',
+      properties: { gate: { type: 'string' }, side: { enum: ['change', 'baseline'] } },
+    },
     produces: {
       name: 'core.command-run@1',
       origin: 'harness',
@@ -83,7 +100,11 @@ export const COMMAND_RUN_SOURCE: SourcePlugin = registerPlugin({
           oom: { type: 'boolean' },
           evicted: { type: 'boolean' },
           ref: { type: 'string' },
-          rerun: { type: 'object', required: ['firstExitCode'], properties: { firstExitCode: { type: 'number' } } },
+          rerun: {
+            type: 'object',
+            required: ['firstExitCode'],
+            properties: { firstExitCode: { type: 'number' } },
+          },
         },
       },
     },
@@ -98,7 +119,11 @@ export const COMMAND_RUN_SOURCE: SourcePlugin = registerPlugin({
       commandRun(q: { attemptId: string; gateId: string | null; side: string }): Promise<PortRead>
     }
     return fromPort(
-      await port.commandRun({ attemptId, gateId: param(req.params, 'gate'), side: param(req.params, 'side') ?? 'change' }),
+      await port.commandRun({
+        attemptId,
+        gateId: param(req.params, 'gate'),
+        side: param(req.params, 'side') ?? 'change',
+      }),
       8 * MIB,
     )
   },
@@ -112,14 +137,22 @@ export const CHECK_CONFIG_SOURCE: SourcePlugin = registerPlugin({
     owner: OWNER,
     describe: 'A Check configuration file read at the target ref (D-13.4), never from the worktree',
     failureReasons: [],
-    paramsSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string', minLength: 1 } } },
+    paramsSchema: {
+      type: 'object',
+      required: ['path'],
+      properties: { path: { type: 'string', minLength: 1 } },
+    },
     produces: {
       name: 'core.check-config@1',
       origin: 'harness',
       schema: {
         type: 'object',
         required: ['path', 'ref', 'content'],
-        properties: { path: { type: 'string' }, ref: { type: 'string' }, content: { type: 'string' } },
+        properties: {
+          path: { type: 'string' },
+          ref: { type: 'string' },
+          content: { type: 'string' },
+        },
       },
     },
     modes: ['preload', 'onDemand'],
@@ -129,9 +162,16 @@ export const CHECK_CONFIG_SOURCE: SourcePlugin = registerPlugin({
   async read(req, ports) {
     const path = param(req.params, 'path')
     if (!path) return bad('params.path missing')
-    if (req.ref.kind !== 'mergeBase' || !req.ref.sha) return bad('check-config reads only the target ref (ref: mergeBase)')
+    if (req.ref.kind !== 'mergeBase' || !req.ref.sha)
+      return bad('check-config reads only the target ref (ref: mergeBase)')
     const port = ports['gitHost.read'] as {
-      readFile(project: string, ref: string, path: string, maxBytes: number, ctx: unknown): Promise<PortRead>
+      readFile(
+        project: string,
+        ref: string,
+        path: string,
+        maxBytes: number,
+        ctx: unknown,
+      ): Promise<PortRead>
     }
     const r = await port.readFile(req.run.repo, req.ref.sha, path, MIB, {
       correlation: {
@@ -143,7 +183,10 @@ export const CHECK_CONFIG_SOURCE: SourcePlugin = registerPlugin({
       signal: req.signal,
     })
     if (r.kind !== 'content') return fromPort(r, MIB)
-    return fromPort({ kind: 'content', value: { path, ref: req.ref.sha, content: String(r.value) } }, MIB)
+    return fromPort(
+      { kind: 'content', value: { path, ref: req.ref.sha, content: String(r.value) } },
+      MIB,
+    )
   },
 })
 
@@ -153,12 +196,16 @@ export const LATE_VERDICTS_SOURCE: SourcePlugin = registerPlugin({
     slot: 'Source',
     contractMajor: 1,
     owner: OWNER,
-    describe: 'Lane verdicts that arrived after their Panel gate was decided (lateVerdicts: keep, G-14)',
+    describe:
+      'Lane verdicts that arrived after their Panel gate was decided (lateVerdicts: keep, G-14)',
     failureReasons: [],
     paramsSchema: {
       type: 'object',
       required: ['station', 'gate'],
-      properties: { station: { type: 'string', minLength: 1 }, gate: { type: 'string', minLength: 1 } },
+      properties: {
+        station: { type: 'string', minLength: 1 },
+        gate: { type: 'string', minLength: 1 },
+      },
     },
     produces: {
       name: 'core.late-verdict@1',
@@ -191,7 +238,8 @@ export const LATE_VERDICTS_SOURCE: SourcePlugin = registerPlugin({
       lateVerdicts(q: { runId: string; station: string; gate: string }): Promise<PortRead>
     }
     const r = await port.lateVerdicts({ runId: req.run.id, station, gate })
-    if (r.kind === 'content' && Array.isArray(r.value) && r.value.length === 0) return { kind: 'notApplicable' }
+    if (r.kind === 'content' && Array.isArray(r.value) && r.value.length === 0)
+      return { kind: 'notApplicable' }
     return fromPort(r, 2 * MIB)
   },
 })

@@ -116,10 +116,7 @@ function parseSource(frontendRoot: string, file: string): Source | null {
 }
 
 type FunctionLike =
-  | ts.FunctionDeclaration
-  | ts.FunctionExpression
-  | ts.ArrowFunction
-  | ts.MethodDeclaration
+  ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction | ts.MethodDeclaration
 
 function isFunctionLike(node: ts.Node): node is FunctionLike {
   return (

@@ -7,8 +7,7 @@ vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-  ElMessage: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
-
+    ElMessage: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
   }
 })
 // locale: 'en' is required so useTimeFormat resolves a valid Intl locale (default zone → Europe/Berlin).

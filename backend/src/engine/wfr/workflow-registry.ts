@@ -7,7 +7,13 @@ import { sha256Hex } from '../../core/util/sha256'
 import { canonicalJson } from '../../visit/ph'
 import { withTransaction } from '../shell'
 import { expand, normaliseSigners } from './expand'
-import { refString, type ResolvedBody, type ResolvedWorkflow, type VersionRef, type WorkflowName } from './resolved'
+import {
+  refString,
+  type ResolvedBody,
+  type ResolvedWorkflow,
+  type VersionRef,
+  type WorkflowName,
+} from './resolved'
 import {
   pluginUses,
   validate,
@@ -16,7 +22,12 @@ import {
   type PrincipalResolution,
   type ValidationError,
 } from './validate'
-import { SCHEMA_VERSIONS, workflowSourceSchema, type HumanPolicy, type WorkflowSource } from './workflow-source'
+import {
+  SCHEMA_VERSIONS,
+  workflowSourceSchema,
+  type HumanPolicy,
+  type WorkflowSource,
+} from './workflow-source'
 
 // WFR §2, §7, §10: the registry. Expansion and validation run outside any transaction; the write is
 // one short transaction under a per-name advisory lock. Versions are immutable, so the cache is never
@@ -33,7 +44,10 @@ export type PublishResult =
 export interface PinCheckReport {
   checked: VersionRef[]
   failing: Array<{ ref: VersionRef; errors: ValidationError[] }>
-  changed: Array<{ ref: VersionRef; plugins: Array<{ pluginId: string; was: string; now: string }> }>
+  changed: Array<{
+    ref: VersionRef
+    plugins: Array<{ pluginId: string; was: string; now: string }>
+  }>
   uncoveredSchemaVersions: number[]
 }
 
@@ -51,13 +65,18 @@ export interface PrincipalResolver {
   resolvePrincipals(p: Principal[]): Promise<PrincipalResolution[]>
 }
 export interface AlertPort {
-  raise(subject: string, cause: 'version-quarantined', evidence?: Record<string, unknown>): Promise<{ alertId: string }>
+  raise(
+    subject: string,
+    cause: 'version-quarantined',
+    evidence?: Record<string, unknown>,
+  ): Promise<{ alertId: string }>
   recover(subject: string, cause: 'version-quarantined'): Promise<unknown>
 }
 
 // Without an AGT binding nothing is admitted (V-27 default deny).
 export const DENY_ALL_AGENTS: AgentResolver = {
-  resolveIds: async (ids) => Object.fromEntries(ids.map((id) => [id, { ok: false, reason: 'agt-unbound' }])),
+  resolveIds: async (ids) =>
+    Object.fromEntries(ids.map((id) => [id, { ok: false, reason: 'agt-unbound' }])),
 }
 
 // Identity over the users table until EXT.ports binds Identity: AccountRole principals always resolve
@@ -84,7 +103,12 @@ export class UsersTableIdentity implements PrincipalResolver {
           : `select id from users where (name = $1 or lower(email) = lower($1)) and archived_at is null`,
         [value],
       )
-      out.push({ principal, userIds: rows.map((r) => `user#${r.id}`), active: rows.length > 0, bot })
+      out.push({
+        principal,
+        userIds: rows.map((r) => `user#${r.id}`),
+        active: rows.length > 0,
+        bot,
+      })
     }
     return out
   }
@@ -125,7 +149,8 @@ export class WorkflowRegistry {
 
   async reseedBuiltins(): Promise<PublishResult[]> {
     const out: PublishResult[] = []
-    for (const { yaml } of this.builtinSources()) out.push(await this.ingest(yaml, 'accountRole:Admin', 'builtin'))
+    for (const { yaml } of this.builtinSources())
+      out.push(await this.ingest(yaml, 'accountRole:Admin', 'builtin'))
     return out
   }
 
@@ -156,20 +181,44 @@ export class WorkflowRegistry {
     try {
       parsed = loadYaml(yaml)
     } catch (e) {
-      return { name: 'unknown', schemaVersion: 0, errors: [{ rule: 'V-01', path: '', message: `YAML does not parse: ${(e as Error).message.split('\n')[0]}` }] }
+      return {
+        name: 'unknown',
+        schemaVersion: 0,
+        errors: [
+          {
+            rule: 'V-01',
+            path: '',
+            message: `YAML does not parse: ${(e as Error).message.split('\n')[0]}`,
+          },
+        ],
+      }
     }
     const obj = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>
     const name = typeof obj.name === 'string' ? obj.name : 'unknown'
     const schemaVersion = typeof obj.schemaVersion === 'number' ? obj.schemaVersion : 0
     if (!(SCHEMA_VERSIONS as readonly number[]).includes(schemaVersion)) {
-      return { name, schemaVersion, errors: [{ rule: 'V-01', path: '/schemaVersion', message: `unknown schemaVersion ${String(obj.schemaVersion)}` }] }
+      return {
+        name,
+        schemaVersion,
+        errors: [
+          {
+            rule: 'V-01',
+            path: '/schemaVersion',
+            message: `unknown schemaVersion ${String(obj.schemaVersion)}`,
+          },
+        ],
+      }
     }
     const res = workflowSourceSchema.safeParse(parsed)
     if (!res.success) {
       return {
         name,
         schemaVersion,
-        errors: res.error.issues.map((i) => ({ rule: 'V-02' as const, path: `/${i.path.join('/')}`, message: i.message })),
+        errors: res.error.issues.map((i) => ({
+          rule: 'V-02' as const,
+          path: `/${i.path.join('/')}`,
+          message: i.message,
+        })),
       }
     }
     const src: WorkflowSource = res.data
@@ -186,7 +235,15 @@ export class WorkflowRegistry {
         slot: e.slot,
         fingerprint: e.fingerprint,
         failureReasons: e.reasons.map((r) => `${r.element}:${r.name}`),
-        ...(e.slot === 'Effector' ? { target: body.stations.flatMap((s) => s.effects).concat(body.effects).find((x) => x.effector.plugin === e.id)?.target ?? 'external' } : {}),
+        ...(e.slot === 'Effector'
+          ? {
+              target:
+                body.stations
+                  .flatMap((s) => s.effects)
+                  .concat(body.effects)
+                  .find((x) => x.effector.plugin === e.id)?.target ?? 'external',
+            }
+          : {}),
       }
     }
     const agentIds = new Set<string>()
@@ -211,10 +268,13 @@ export class WorkflowRegistry {
     collect(src.manualIntervention.policy)
     for (const p of Object.values(src.holdRelease?.policies ?? {})) collect(p)
     for (const s of src.stations) {
-      for (const p of s.phases) for (const g of [...p.gates, ...(p.worker?.units?.join?.gates ?? [])]) collect(g.human)
+      for (const p of s.phases)
+        for (const g of [...p.gates, ...(p.worker?.units?.join?.gates ?? [])]) collect(g.human)
       for (const l of s.ledgers ?? []) collect(l.edit)
     }
-    const principals = new Map((await this.deps.identity.resolvePrincipals([...signers])).map((p) => [p.principal, p]))
+    const principals = new Map(
+      (await this.deps.identity.resolvePrincipals([...signers])).map((p) => [p.principal, p]),
+    )
 
     const errors = validate(src, body, {
       origin,
@@ -226,7 +286,12 @@ export class WorkflowRegistry {
     return { name, schemaVersion, errors, body, contentHash: sha256Hex(canonicalJson(body)) }
   }
 
-  private async ingest(yaml: string, by: Principal, origin: 'builtin' | 'admin', sourceId?: SourceId): Promise<PublishResult> {
+  private async ingest(
+    yaml: string,
+    by: Principal,
+    origin: 'builtin' | 'admin',
+    sourceId?: SourceId,
+  ): Promise<PublishResult> {
     const ev = await this.evaluate(yaml, origin)
     const bodyHash = sha256Hex(yaml)
     const result = await withTransaction(this.pool(), async (tx) => {
@@ -239,7 +304,12 @@ export class WorkflowRegistry {
              closed_by = null, closed_at = null, close_reason = null`,
           [id, ev.name, JSON.stringify(ev.errors), subjectOf(ev.name)],
         )
-        return { kind: 'quarantined' as const, sourceId: id, errors: ev.errors, alertId: subjectOf(ev.name) }
+        return {
+          kind: 'quarantined' as const,
+          sourceId: id,
+          errors: ev.errors,
+          alertId: subjectOf(ev.name),
+        }
       }
       await tx.query(
         `update version_quarantine set state = 'republished', closed_by = $2, closed_at = now(),
@@ -285,8 +355,12 @@ export class WorkflowRegistry {
           JSON.stringify({ ...ev.body, ref, contentHash: ev.contentHash }),
           ev.schemaVersion,
           ev.contentHash,
-          JSON.stringify(Object.fromEntries(Object.entries(ev.body.plugins).map(([k, v]) => [k, v.fingerprint]))),
-          JSON.stringify(Object.fromEntries(Object.entries(ev.body.agents).map(([k, v]) => [k, v.version]))),
+          JSON.stringify(
+            Object.fromEntries(Object.entries(ev.body.plugins).map(([k, v]) => [k, v.fingerprint])),
+          ),
+          JSON.stringify(
+            Object.fromEntries(Object.entries(ev.body.agents).map(([k, v]) => [k, v.version])),
+          ),
         ],
       )
       return {
@@ -298,18 +372,32 @@ export class WorkflowRegistry {
     })
     // After commit (§7): HealthAlert for a quarantine; recovery once nothing is open for the name.
     if (result.kind === 'quarantined') {
-      this.logger.warn(`workflow=${ev.name} sourceId=${result.sourceId} quarantined: ${ev.errors.length} errors (${ev.errors.slice(0, 5).map((e) => e.rule).join(', ')})`)
+      this.logger.warn(
+        `workflow=${ev.name} sourceId=${result.sourceId} quarantined: ${ev.errors.length} errors (${ev.errors
+          .slice(0, 5)
+          .map((e) => e.rule)
+          .join(', ')})`,
+      )
       if (this.deps.alerts) {
-        const { alertId } = await this.deps.alerts.raise(subjectOf(ev.name), 'version-quarantined', {
-          sourceId: result.sourceId,
-          errors: ev.errors.slice(0, 50),
-        })
-        await this.pool().query(`update version_quarantine set alert_id = $2 where source_id = $1`, [result.sourceId, alertId])
+        const { alertId } = await this.deps.alerts.raise(
+          subjectOf(ev.name),
+          'version-quarantined',
+          {
+            sourceId: result.sourceId,
+            errors: ev.errors.slice(0, 50),
+          },
+        )
+        await this.pool().query(
+          `update version_quarantine set alert_id = $2 where source_id = $1`,
+          [result.sourceId, alertId],
+        )
         return { ...result, alertId }
       }
       return result
     }
-    this.logger.log(`workflow=${ev.name} result=${result.kind} version=${result.ref.version} by=${by}`)
+    this.logger.log(
+      `workflow=${ev.name} result=${result.kind} version=${result.ref.version} by=${by}`,
+    )
     await this.recoverIfClear(ev.name)
     return result
   }
@@ -339,7 +427,10 @@ export class WorkflowRegistry {
 
   private async recoverIfClear(name: string): Promise<void> {
     if (!this.deps.alerts) return
-    const { rows } = await this.pool().query(`select 1 from version_quarantine where name = $1 and state = 'open' limit 1`, [name])
+    const { rows } = await this.pool().query(
+      `select 1 from version_quarantine where name = $1 and state = 'open' limit 1`,
+      [name],
+    )
     if (rows.length === 0) await this.deps.alerts.recover(subjectOf(name), 'version-quarantined')
   }
 
@@ -371,7 +462,11 @@ export class WorkflowRegistry {
   }
 
   async list(): Promise<Array<{ name: WorkflowName; active: number | null; quarantined: number }>> {
-    const { rows } = await this.pool().query<{ name: string; active: number | null; quarantined: string }>(
+    const { rows } = await this.pool().query<{
+      name: string
+      active: number | null
+      quarantined: string
+    }>(
       `select n.name,
               (select version from workflow_version v where v.name = n.name and v.state = 'active') as active,
               (select count(*) from version_quarantine q where q.name = n.name and q.state = 'open') as quarantined
@@ -390,9 +485,19 @@ export class WorkflowRegistry {
 
   /** FF-03: pinned versions that no longer validate, changed plugin fingerprints, uncovered schemas. */
   async checkPinned(refs: VersionRef[]): Promise<PinCheckReport> {
-    const report: PinCheckReport = { checked: [], failing: [], changed: [], uncoveredSchemaVersions: [] }
+    const report: PinCheckReport = {
+      checked: [],
+      failing: [],
+      changed: [],
+      uncoveredSchemaVersions: [],
+    }
     for (const ref of refs) {
-      const { rows } = await this.pool().query<{ body: string; origin: 'builtin' | 'admin'; schema_version: number; plugin_fingerprints: Record<string, string> }>(
+      const { rows } = await this.pool().query<{
+        body: string
+        origin: 'builtin' | 'admin'
+        schema_version: number
+        plugin_fingerprints: Record<string, string>
+      }>(
         `select s.body, s.origin, v.schema_version, v.plugin_fingerprints
            from workflow_version v join workflow_source s on s.id = v.source_id where v.name = $1 and v.version = $2`,
         [ref.name, ref.version],
@@ -403,7 +508,8 @@ export class WorkflowRegistry {
       // readers accept N-1 and N (D-10)
       const newest = Math.max(...SCHEMA_VERSIONS)
       if (row.schema_version < newest - 1 || row.schema_version > newest) {
-        if (!report.uncoveredSchemaVersions.includes(row.schema_version)) report.uncoveredSchemaVersions.push(row.schema_version)
+        if (!report.uncoveredSchemaVersions.includes(row.schema_version))
+          report.uncoveredSchemaVersions.push(row.schema_version)
       }
       const ev = await this.evaluate(row.body, row.origin)
       if (ev.errors.length) report.failing.push({ ref, errors: ev.errors })
@@ -425,7 +531,9 @@ export class WorkflowRegistry {
     const dir = this.deps.builtinSourcesDir
     let files: string[]
     try {
-      files = readdirSync(dir).filter((f) => f.endsWith('.yaml')).sort()
+      files = readdirSync(dir)
+        .filter((f) => f.endsWith('.yaml'))
+        .sort()
     } catch {
       this.logger.error(`built-in workflow sources directory ${dir} is not readable`)
       return []
@@ -455,7 +563,8 @@ export class WorkflowRegistry {
   }
 
   private pool(): Pool {
-    if (!this.deps.pool) throw new Error('WorkflowRegistry: no database configured (core/registry:store-unavailable)')
+    if (!this.deps.pool)
+      throw new Error('WorkflowRegistry: no database configured (core/registry:store-unavailable)')
     return this.deps.pool
   }
 }
@@ -486,7 +595,9 @@ export function resolveConfig(
   v: Pick<ResolvedWorkflow, 'config'> & { ref: VersionRef },
   repo: string,
   read: (key: string) => unknown,
-): { ok: true; values: Record<string, string | number | boolean> } | { ok: false; reason: 'core/registry:config-invalid'; key: string } {
+):
+  | { ok: true; values: Record<string, string | number | boolean> }
+  | { ok: false; reason: 'core/registry:config-invalid'; key: string } {
   const values: Record<string, string | number | boolean> = {}
   for (const c of v.config) {
     const base = `workflow.${v.ref.name}.config.${c.key}`
@@ -498,11 +609,22 @@ export function resolveConfig(
     }
     const coerced =
       c.type === 'boolean'
-        ? raw === true || raw === 'true' ? true : raw === false || raw === 'false' ? false : undefined
+        ? raw === true || raw === 'true'
+          ? true
+          : raw === false || raw === 'false'
+            ? false
+            : undefined
         : c.type === 'number'
-          ? typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' && !isNaN(Number(raw)) ? Number(raw) : undefined
-          : typeof raw === 'string' ? raw : undefined
-    if (coerced === undefined) return { ok: false, reason: 'core/registry:config-invalid', key: c.key }
+          ? typeof raw === 'number'
+            ? raw
+            : typeof raw === 'string' && raw.trim() !== '' && !isNaN(Number(raw))
+              ? Number(raw)
+              : undefined
+          : typeof raw === 'string'
+            ? raw
+            : undefined
+    if (coerced === undefined)
+      return { ok: false, reason: 'core/registry:config-invalid', key: c.key }
     values[c.key] = coerced
   }
   return { ok: true, values }

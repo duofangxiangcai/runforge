@@ -24,7 +24,9 @@ export type WikiEventOutcome = 'indexed' | 'unauthorised' | 'unchanged' | 'refus
 export function kbEventOf(ref: string, knownWikis: readonly string[]): VerifiedKbEvent | null {
   if (!ref.startsWith('kb:')) return null
   const rest = ref.slice(3)
-  const wiki = [...knownWikis].sort((a, b) => b.length - a.length).find((w) => rest.startsWith(`${w}/`))
+  const wiki = [...knownWikis]
+    .sort((a, b) => b.length - a.length)
+    .find((w) => rest.startsWith(`${w}/`))
   if (wiki) return { wiki, slug: rest.slice(wiki.length + 1) }
   const i = rest.lastIndexOf('/')
   if (i <= 0 || i === rest.length - 1 || rest.includes('?')) return null
@@ -64,7 +66,10 @@ export class WikiObserver {
         return 'indexed'
       }
       const revision = r.value.revision
-      const prev = await this.pool.query<{ revision: string }>(`select revision from wiki_index_state where page = $1`, [page])
+      const prev = await this.pool.query<{ revision: string }>(
+        `select revision from wiki_index_state where page = $1`,
+        [page],
+      )
       const known = prev.rows[0]?.revision
       if (known === revision) return 'unchanged'
       if (this.reindex) await this.reindex(e.wiki, e.slug)
@@ -75,7 +80,10 @@ export class WikiObserver {
       )
       // A scan's first sight of a page is a baseline, not a write.
       if (opts.fromScan && known === undefined) return 'indexed'
-      const auth = await this.pool.query(`select 1 from wiki_authorization where page = $1 and revision = $2 limit 1`, [page, revision])
+      const auth = await this.pool.query(
+        `select 1 from wiki_authorization where page = $1 and revision = $2 limit 1`,
+        [page, revision],
+      )
       if (auth.rowCount) return 'indexed'
       await this.pool.query(
         `insert into wiki_unauthorised_write (page, revision, author) values ($1, $2, null) on conflict (page, revision) do nothing`,
@@ -92,11 +100,16 @@ export class WikiObserver {
   /** Daily scan: every page this observer knows is re-read; a changed revision counts as an event. */
   async freshnessScan(): Promise<number> {
     if (!(await this.switches.gate('wiki-observer')).open) return 0
-    const { rows } = await this.pool.query<{ page: string }>(`select page from wiki_index_state order by page`)
+    const { rows } = await this.pool.query<{ page: string }>(
+      `select page from wiki_index_state order by page`,
+    )
     let changed = 0
     for (const { page } of rows) {
       const i = page.indexOf(':')
-      const out = await this.onEvent({ wiki: page.slice(0, i), slug: page.slice(i + 1) }, { fromScan: true })
+      const out = await this.onEvent(
+        { wiki: page.slice(0, i), slug: page.slice(i + 1) },
+        { fromScan: true },
+      )
       if (out === 'indexed' || out === 'unauthorised') changed++
     }
     return changed

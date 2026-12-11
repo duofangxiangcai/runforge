@@ -11,4 +11,11 @@ import { WIKI_WRITE } from './effectors'
 import { S6_RULES } from './rules'
 import { WIKI_PAGE_SOURCE } from './sources'
 
-export const S6_PLUGINS: AnyPlugin[] = [WIKI_PAGE_SOURCE, DOC_CHANGE_COMPILER, ...S6_CHECKS, ...S6_RULES, DOCS_COMPOSER, WIKI_WRITE]
+export const S6_PLUGINS: AnyPlugin[] = [
+  WIKI_PAGE_SOURCE,
+  DOC_CHANGE_COMPILER,
+  ...S6_CHECKS,
+  ...S6_RULES,
+  DOCS_COMPOSER,
+  WIKI_WRITE,
+]

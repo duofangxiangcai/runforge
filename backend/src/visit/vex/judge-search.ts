@@ -12,7 +12,10 @@ export function judgeSearchResult(query: string, fv: FactValue): SearchResult {
   if (fv.state === 'absent') return { ...base, hits: [] } // the Source answered: nothing there
   if (fv.state !== 'content') return { ...base, hits: [], degraded: { reason: 'not-observed' } }
   const v = fv.value as { hits?: unknown } | null
-  const raw = v && typeof v === 'object' && Array.isArray(v.hits) ? (v.hits as Array<Record<string, unknown>>) : null
+  const raw =
+    v && typeof v === 'object' && Array.isArray(v.hits)
+      ? (v.hits as Array<Record<string, unknown>>)
+      : null
   if (!raw) return { ...base, hits: [], degraded: { reason: 'not-observed' } }
   const hits: SearchHit[] = raw.map((h, i) => {
     const citation = String(h.citation ?? h.page ?? h.url ?? `hit-${i}`)
@@ -23,7 +26,12 @@ export function judgeSearchResult(query: string, fv: FactValue): SearchResult {
       score: typeof h.score === 'number' ? h.score : 0,
       citation,
       snippet: String(h.snippet ?? h.excerpt ?? ''),
-      via: { source: 'wiki', documentId: String(h.documentId ?? h.page ?? citation), anchor: String(h.anchor ?? ''), url },
+      via: {
+        source: 'wiki',
+        documentId: String(h.documentId ?? h.page ?? citation),
+        anchor: String(h.anchor ?? ''),
+        url,
+      },
     }
   })
   return { ...base, hits }

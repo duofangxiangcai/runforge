@@ -5,7 +5,11 @@
 import type { JsonValue } from '../../../visit/ph/sdk'
 import type { PortRead } from '../../lib/plugin'
 
-type Ctx = { correlation: Record<string, string | undefined>; deadline?: string; signal?: AbortSignal }
+type Ctx = {
+  correlation: Record<string, string | undefined>
+  deadline?: string
+  signal?: AbortSignal
+}
 
 export interface TicketFactsView {
   ref: string
@@ -23,12 +27,22 @@ export interface TicketFactsView {
 }
 export interface TicketReadPort {
   readTicket(ref: string, ctx: Ctx): Promise<PortRead<TicketFactsView>>
-  listIntake(source: 'erpnext' | 'jira' | 'internal', since: string, ctx: Ctx): Promise<PortRead<TicketFactsView[]>>
+  listIntake(
+    source: 'erpnext' | 'jira' | 'internal',
+    since: string,
+    ctx: Ctx,
+  ): Promise<PortRead<TicketFactsView[]>>
   // The deployment's configured ticket sources; intake reads each when the flow names no `source`.
   intakeSources?(): Array<'erpnext' | 'jira' | 'internal'>
   // Accepted advisor suggestions (K-053) and level-4 answers posted on the ticket (F-154).
-  readAmendments?(ref: string, ctx: Ctx): Promise<PortRead<Array<{ text: string; acceptedBy: string; acceptedAt: string }>>>
-  readClarificationAnswers?(ref: string, ctx: Ctx): Promise<PortRead<Array<{ questionId: string; answer: string; by: string; at: string }>>>
+  readAmendments?(
+    ref: string,
+    ctx: Ctx,
+  ): Promise<PortRead<Array<{ text: string; acceptedBy: string; acceptedAt: string }>>>
+  readClarificationAnswers?(
+    ref: string,
+    ctx: Ctx,
+  ): Promise<PortRead<Array<{ questionId: string; answer: string; by: string; at: string }>>>
 }
 
 export interface WriteOutcomeView<T = unknown> {
@@ -48,14 +62,21 @@ export interface WriteCtx extends Ctx {
 }
 export interface TicketWritePort {
   comment(ref: string, body: string, w: WriteCtx): Promise<WriteOutcomeView<{ commentId: string }>>
-  confirm(op: { kind: 'comment'; ref: string }, w: WriteCtx): Promise<PortRead<{ applied: boolean; value?: unknown }>>
+  confirm(
+    op: { kind: 'comment'; ref: string },
+    w: WriteCtx,
+  ): Promise<PortRead<{ applied: boolean; value?: unknown }>>
 }
 
 export interface NotifyPortView {
   deliver(
     msg: { audience: string[]; subject: string; body: string; dedupeKey: string; link?: string },
     ctx: Ctx,
-  ): Promise<{ kind: 'delivered' } | { kind: 'transient'; evidence: { error?: string } } | { kind: 'permanent'; reason: string; evidence: { error?: string } }>
+  ): Promise<
+    | { kind: 'delivered' }
+    | { kind: 'transient'; evidence: { error?: string } }
+    | { kind: 'permanent'; reason: string; evidence: { error?: string } }
+  >
 }
 
 export interface DiffFileView {
@@ -75,16 +96,43 @@ export interface CommitView {
 }
 export interface GitHostReadPort {
   readBranch(project: string, branch: string, ctx: Ctx): Promise<PortRead<{ headSha: string }>>
-  readFile(project: string, ref: string, path: string, maxBytes: number, ctx: Ctx): Promise<PortRead<string>>
-  compare?(project: string, from: string, to: string, ctx: Ctx): Promise<PortRead<{ base: string; head: string; files: DiffFileView[]; commits: CommitView[] }>>
-  discoverRepoCandidates?(project: string, ticket: string, ctx: Ctx): Promise<PortRead<Array<{ repo: string; why: string }>>>
+  readFile(
+    project: string,
+    ref: string,
+    path: string,
+    maxBytes: number,
+    ctx: Ctx,
+  ): Promise<PortRead<string>>
+  compare?(
+    project: string,
+    from: string,
+    to: string,
+    ctx: Ctx,
+  ): Promise<PortRead<{ base: string; head: string; files: DiffFileView[]; commits: CommitView[] }>>
+  discoverRepoCandidates?(
+    project: string,
+    ticket: string,
+    ctx: Ctx,
+  ): Promise<PortRead<Array<{ repo: string; why: string }>>>
 }
 export interface GitHostWritePort {
   publishMr(
-    req: { project: string; sourceBranch: string; targetBranch: string; title: string; description: string; draft: boolean; runId: string; planId?: string },
+    req: {
+      project: string
+      sourceBranch: string
+      targetBranch: string
+      title: string
+      description: string
+      draft: boolean
+      runId: string
+      planId?: string
+    },
     w: WriteCtx,
   ): Promise<WriteOutcomeView<{ project: string; iid: number }>>
-  confirm(op: { kind: 'publishMr'; project: string; sourceBranch: string }, w: WriteCtx): Promise<PortRead<{ applied: boolean; value?: unknown }>>
+  confirm(
+    op: { kind: 'publishMr'; project: string; sourceBranch: string },
+    w: WriteCtx,
+  ): Promise<PortRead<{ applied: boolean; value?: unknown }>>
 }
 
 export interface PathPolicyView {
@@ -101,13 +149,22 @@ export interface ConfigRepoReadPort {
 }
 
 export interface WikiReadPort {
-  search(q: string, limit: number, ctx: Ctx): Promise<PortRead<Array<{ page: string; title: string; excerpt: string; score?: number }>>>
+  search(
+    q: string,
+    limit: number,
+    ctx: Ctx,
+  ): Promise<PortRead<Array<{ page: string; title: string; excerpt: string; score?: number }>>>
 }
 
 // STO ArtifactRead view (artifactReadView). `readBody` returns the compiled Artifact body.
 export interface ArtifactReadPort {
   accepted(sel: { station: string; type: string }): Promise<
-    | { kind: 'content'; ref: { id: string; hash: string; size: number; path: string }; inheritedFrom?: { runId: string }; group?: string }
+    | {
+        kind: 'content'
+        ref: { id: string; hash: string; size: number; path: string }
+        inheritedFrom?: { runId: string }
+        group?: string
+      }
     | { kind: 'absent'; why: string }
     | { kind: 'failed'; reason: string; error: string }
   >
@@ -130,7 +187,10 @@ export interface LedgerReadPort {
   read(
     ledger: string,
     filter?: { key?: string; keys?: string[]; state?: string; runId?: string; ticketRef?: string },
-  ): Promise<{ kind: 'content'; entries: LedgerEntryView[] } | { kind: 'failed'; reason: string; error: string }>
+  ): Promise<
+    | { kind: 'content'; entries: LedgerEntryView[] }
+    | { kind: 'failed'; reason: string; error: string }
+  >
 }
 // ENG in-tx writer (CallerViews.ledgerWrite): the one shape is PH's (sdk LedgerWritePort).
 export type { LedgerWritePort } from '../../../visit/ph/sdk'

@@ -337,7 +337,10 @@ export class InternalTicketStore {
     await this.tx(async (c) => {
       const cur = await this.lock(c, seq)
       if (cur.flow_status === flowStatus) return
-      await c.query(`update internal_ticket set flow_status = $2, modified_at = now() where seq = $1`, [seq, flowStatus])
+      await c.query(
+        `update internal_ticket set flow_status = $2, modified_at = now() where seq = $1`,
+        [seq, flowStatus],
+      )
       await this.log(c, seq, actor, `workflow stage ${flowStatus}`)
     })
     return (await this.get(seq)) as InternalTicketRow

@@ -2,11 +2,24 @@
 // seen before its go, and the protected branch at exit. Pure over prefetched facts.
 import type { CheckManifest, CheckPlugin } from '../../../visit/ph/sdk'
 import { contentOf, manifestOf, verdict, type RedSpec } from '../../lib/plugin'
-import { goOf, ladderOf, levelOutcome, releaseEntries, type DeployRecord, type ProbeResult } from './lib/release'
+import {
+  goOf,
+  ladderOf,
+  levelOutcome,
+  releaseEntries,
+  type DeployRecord,
+  type ProbeResult,
+} from './lib/release'
 
 const m = (id: string) => manifestOf<CheckManifest>(id)
 
-type Declaration = { declPath: string; ciPath: string; deployJobs: string[]; pipelineJobs: string[]; ciFilePresent: boolean }
+type Declaration = {
+  declPath: string
+  ciPath: string
+  deployJobs: string[]
+  pipelineJobs: string[]
+  ciFilePresent: boolean
+}
 
 // K-375, F-221: every deploy job the release declaration names exists in the pipeline.
 export const RELEASE_DECLARATION: CheckPlugin = {
@@ -16,7 +29,11 @@ export const RELEASE_DECLARATION: CheckPlugin = {
     const d = contentOf<Declaration>(input.facts, 'pkd.pipeline-declaration@1')
     if (!d) {
       // Nothing declared: nothing can contradict the pipeline; stated, never silent.
-      return verdict(src, 'implementation', [], [], { advisory: [{ category: 'no-declaration', title: 'the repository has no release declaration' }] })
+      return verdict(src, 'implementation', [], [], {
+        advisory: [
+          { category: 'no-declaration', title: 'the repository has no release declaration' },
+        ],
+      })
     }
     const reds: RedSpec[] = d.deployJobs
       .filter((j) => !d.pipelineJobs.includes(j))
@@ -36,10 +53,17 @@ export const LEVEL_OUTCOME: CheckPlugin = {
   evaluate(input) {
     const src = this.manifest.id
     const deploy = contentOf<DeployRecord>(input.facts, 'pkd.deploy-record@1')
-    if (!deploy) return verdict(src, 'environment', [{ category: 'no-deploy-record', title: 'no deploy record for this level' }])
+    if (!deploy)
+      return verdict(src, 'environment', [
+        { category: 'no-deploy-record', title: 'no deploy record for this level' },
+      ])
     const probes = contentOf<{ probes?: ProbeResult[] }>(input.facts, 'pkd.probe-result@1')
     const level = (ladderOf(input.facts) ?? []).find((l) => l.index === deploy.level)
-    const o = levelOutcome(deploy, probes && Array.isArray(probes.probes) ? probes.probes : null, level?.probes ?? [])
+    const o = levelOutcome(
+      deploy,
+      probes && Array.isArray(probes.probes) ? probes.probes : null,
+      level?.probes ?? [],
+    )
     if (o.kind === 'passed') return verdict(src, 'environment', [])
     return verdict(src, 'environment', [
       {
@@ -64,7 +88,14 @@ export const DEPLOY_BEFORE_GO: CheckPlugin = {
     const go = goOf(entries, deploy.level, deploy.mergeSha)
     const early = !go || Date.parse(go.at) > Date.parse(deploy.observedAt)
     return verdict(src, 'environment', [], [], {
-      advisory: early ? [{ category: `deploy-before-go:${deploy.env}`, title: `${deploy.env} was deployed (build ${deploy.build}) before its go was recorded` }] : [],
+      advisory: early
+        ? [
+            {
+              category: `deploy-before-go:${deploy.env}`,
+              title: `${deploy.env} was deployed (build ${deploy.build}) before its go was recorded`,
+            },
+          ]
+        : [],
     })
   },
 }
@@ -77,12 +108,28 @@ export const PROTECTED_BRANCH_CHECK: CheckPlugin = {
   evaluate(input) {
     const src = this.manifest.id
     const p = contentOf<Protection>(input.facts, 'pkd.protected-branch@1')
-    if (!p) return verdict(src, 'environment', [{ category: 'protection-unknown', title: 'the target branch protection could not be read' }])
+    if (!p)
+      return verdict(src, 'environment', [
+        { category: 'protection-unknown', title: 'the target branch protection could not be read' },
+      ])
     const reds: RedSpec[] = []
-    if (!p.protected) reds.push({ category: `unprotected:${p.branch}`, title: `branch ${p.branch} is not protected` })
-    else if (p.allowForcePush) reds.push({ category: `force-push:${p.branch}`, title: `branch ${p.branch} allows force push` })
+    if (!p.protected)
+      reds.push({
+        category: `unprotected:${p.branch}`,
+        title: `branch ${p.branch} is not protected`,
+      })
+    else if (p.allowForcePush)
+      reds.push({
+        category: `force-push:${p.branch}`,
+        title: `branch ${p.branch} allows force push`,
+      })
     return verdict(src, 'environment', reds)
   },
 }
 
-export const S5_CHECKS: CheckPlugin[] = [RELEASE_DECLARATION, LEVEL_OUTCOME, DEPLOY_BEFORE_GO, PROTECTED_BRANCH_CHECK]
+export const S5_CHECKS: CheckPlugin[] = [
+  RELEASE_DECLARATION,
+  LEVEL_OUTCOME,
+  DEPLOY_BEFORE_GO,
+  PROTECTED_BRANCH_CHECK,
+]

@@ -24,12 +24,20 @@ export async function markLostArtifacts(
   const lostIds: string[] = []
   for (;;) {
     const { rows } = await pool.query<{ id: string; path: string; sha256: string; size: string }>(
-      `select id, path, sha256, size from artifact where state = 'stored' and id > $1 order by id limit $2`, [after, pageSize])
+      `select id, path, sha256, size from artifact where state = 'stored' and id > $1 order by id limit $2`,
+      [after, pageSize],
+    )
     if (rows.length === 0) break
     for (const r of rows) {
       checked++
       const file = join(root, r.path)
-      if (!(await stat(file).then(() => true, () => false))) lostIds.push(r.id)
+      if (
+        !(await stat(file).then(
+          () => true,
+          () => false,
+        ))
+      )
+        lostIds.push(r.id)
       else if (checked % hashEvery === 0 && Number(r.size) <= 64 * 2 ** 20) {
         hashed++
         if ((await sha256Of(file).catch(() => null)) !== r.sha256) lostIds.push(r.id)
@@ -38,7 +46,9 @@ export async function markLostArtifacts(
     after = rows[rows.length - 1].id
   }
   if (lostIds.length > 0) {
-    await pool.query(`update artifact set state = 'lost' where id = any($1) and state = 'stored'`, [lostIds])
+    await pool.query(`update artifact set state = 'lost' where id = any($1) and state = 'stored'`, [
+      lostIds,
+    ])
     await hlt.raise('sto', 'artifact-lost', { count: lostIds.length, sample: lostIds.slice(0, 5) })
   } else {
     await hlt.recover('sto', 'artifact-lost')
@@ -49,6 +59,9 @@ export async function markLostArtifacts(
 function sha256Of(file: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const h = createHash('sha256')
-    createReadStream(file).on('error', reject).on('data', (c) => h.update(c)).on('end', () => resolve(h.digest('hex')))
+    createReadStream(file)
+      .on('error', reject)
+      .on('data', (c) => h.update(c))
+      .on('end', () => resolve(h.digest('hex')))
   })
 }

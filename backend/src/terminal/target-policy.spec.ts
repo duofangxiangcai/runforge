@@ -52,7 +52,9 @@ describe('without TERMINAL_ALLOWED_TARGETS', () => {
 })
 
 describe('with an allowlist', () => {
-  const list = env('build01.example.internal, 10.20.0.0/16, [fd00::/8]:22, jump.example.internal:2222')
+  const list = env(
+    'build01.example.internal, 10.20.0.0/16, [fd00::/8]:22, jump.example.internal:2222',
+  )
 
   it('admits a listed hostname, CIDR member and IPv6 CIDR', async () => {
     await expect(

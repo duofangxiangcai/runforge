@@ -1,6 +1,13 @@
 // S3 `qa` Rules (PKD §6.4) and the CI-cause Deriver (§6.8). Rules are total over every FactValue
 // state: anything but content answers false (PI-4).
-import type { DeriverManifest, DeriverPlugin, FactBag, RuleManifest, RulePlugin, SignalOut } from '../../../visit/ph/sdk'
+import type {
+  DeriverManifest,
+  DeriverPlugin,
+  FactBag,
+  RuleManifest,
+  RulePlugin,
+  SignalOut,
+} from '../../../visit/ph/sdk'
 import { contentOf, manifestOf } from '../../lib/plugin'
 import { touches } from './lib/facts'
 import type { CiCauseRecord } from './lib/ports'
@@ -44,7 +51,8 @@ export const IS_PLAN_MEMBER: RulePlugin = {
 export function ciSignals(r: CiCauseRecord): SignalOut[] {
   const names: string[] = []
   if (r.cause === 'code') names.push('ci-code-red')
-  if (r.cause === 'infra' || r.cause === 'target-red' || r.cause === 'unclear') names.push('ci-attention')
+  if (r.cause === 'infra' || r.cause === 'target-red' || r.cause === 'unclear')
+    names.push('ci-attention')
   names.push('ci-attributed')
   return names.map((signal) => ({ signal, eventKey: `${signal}:${r.pipelineId}:${r.sha}` }))
 }
@@ -59,4 +67,9 @@ export const CI_CAUSE_DERIVER: DeriverPlugin = {
   },
 }
 
-export const S3_RULES: RulePlugin[] = [CI_CONCLUSIVE, UI_TOUCHED, SENSITIVE_PATHS_TOUCHED, IS_PLAN_MEMBER]
+export const S3_RULES: RulePlugin[] = [
+  CI_CONCLUSIVE,
+  UI_TOUCHED,
+  SENSITIVE_PATHS_TOUCHED,
+  IS_PLAN_MEMBER,
+]

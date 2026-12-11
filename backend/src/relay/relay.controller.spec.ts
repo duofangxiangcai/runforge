@@ -460,7 +460,9 @@ describe('RelayController', () => {
         BEARER,
       )
 
-      expect(calls).toContain('createWithAttachments:wang:Broken export::wang@cn.example.com|becker@de.example.com')
+      expect(calls).toContain(
+        'createWithAttachments:wang:Broken export::wang@cn.example.com|becker@de.example.com',
+      )
     })
 
     // A picker that sent nothing, or a hand-made request with junk in the field, must not take the
@@ -469,7 +471,12 @@ describe('RelayController', () => {
       const { ctrl, calls } = make()
 
       await ctrl.createWithAttachments([], TICKET_JSON, '{not json', BEARER)
-      await ctrl.createWithAttachments([], TICKET_JSON, JSON.stringify('wang@cn.example.com'), BEARER)
+      await ctrl.createWithAttachments(
+        [],
+        TICKET_JSON,
+        JSON.stringify('wang@cn.example.com'),
+        BEARER,
+      )
 
       expect(attachCalls(calls)).toEqual([
         'createWithAttachments:wang:Broken export::',

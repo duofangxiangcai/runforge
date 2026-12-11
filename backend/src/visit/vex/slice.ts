@@ -1,6 +1,11 @@
 // The VEX-side view of a pinned ResolvedWorkflow (VEX.md §8 "StationSlice"). Pure helpers: VEX reads the
 // resolved station directly instead of copying it into a second shape, and maps gates to JDG's GateDecl.
-import type { CounterCharge, CounterEvent, CounterPer, ResolvedCounterDecl } from '../../engine/la/la.types'
+import type {
+  CounterCharge,
+  CounterEvent,
+  CounterPer,
+  ResolvedCounterDecl,
+} from '../../engine/la/la.types'
 import { DEFAULT_COUNTERS } from '../../engine/la/loop-accounting'
 import type {
   ResolvedGate,
@@ -10,7 +15,12 @@ import type {
   ResolvedWorkflow,
 } from '../../engine/wfr/resolved'
 import type { RuleExpr as WfrRuleExpr } from '../../engine/wfr/workflow-source'
-import type { GateDecl, NotRunReason, OnAbsentMode, RuleExpr as JdgRuleExpr } from '../jdg/jdg.types'
+import type {
+  GateDecl,
+  NotRunReason,
+  OnAbsentMode,
+  RuleExpr as JdgRuleExpr,
+} from '../jdg/jdg.types'
 import type { FactTypeName, JsonValue, PluginId } from '../ph/sdk'
 import type { Disposition } from './vex.types'
 
@@ -21,14 +31,18 @@ export function stationOf(v: ResolvedWorkflow, id: string): ResolvedStation | nu
 /** ISO-8601 duration → seconds (WFR durations). */
 export function isoSeconds(d: string | undefined, fallback: number): number {
   if (!d) return fallback
-  const m = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(d)
+  const m =
+    /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(d)
   if (!m) return fallback
   const n = m.slice(1).map((x) => Number(x ?? 0))
-  return ((((n[0] * 365 + n[1] * 30 + n[2] * 7 + n[3]) * 24 + n[4]) * 60 + n[5]) * 60) + n[6]
+  return (((n[0] * 365 + n[1] * 30 + n[2] * 7 + n[3]) * 24 + n[4]) * 60 + n[5]) * 60 + n[6]
 }
 
 export const phasesByRank = (s: ResolvedStation): ResolvedPhase[] =>
-  s.phases.map((p, i) => ({ p, i })).sort((a, b) => a.p.rank - b.p.rank || a.i - b.i).map((x) => x.p)
+  s.phases
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => a.p.rank - b.p.rank || a.i - b.i)
+    .map((x) => x.p)
 
 export const needsWorkspace = (p: ResolvedPhase): boolean =>
   !!p.worker?.units || p.gates.some((g) => g.check?.runsIn === 'workspace')
@@ -47,11 +61,19 @@ export function failureClassOverride(
   cls: string,
 ): { disposition?: Disposition; counter?: CounterEvent } {
   const row = s.failureClasses?.find((f) => f.class === cls)
-  return row ? { disposition: row.disposition, counter: row.counter as CounterEvent | undefined } : {}
+  return row
+    ? { disposition: row.disposition, counter: row.counter as CounterEvent | undefined }
+    : {}
 }
 
-export function counterDecl(v: ResolvedWorkflow, station: string, event: CounterEvent): ResolvedCounterDecl {
-  return (v.counterTable[station]?.[event] as ResolvedCounterDecl | undefined) ?? DEFAULT_COUNTERS[event]
+export function counterDecl(
+  v: ResolvedWorkflow,
+  station: string,
+  event: CounterEvent,
+): ResolvedCounterDecl {
+  return (
+    (v.counterTable[station]?.[event] as ResolvedCounterDecl | undefined) ?? DEFAULT_COUNTERS[event]
+  )
 }
 
 /** The per-key of a charge, by the Counter's declared `per` (LA derives run / chain keys itself). */
@@ -59,15 +81,26 @@ export function charge(
   v: ResolvedWorkflow,
   station: string,
   event: CounterEvent,
-  ctx: { entryKey: string; unit?: string; attemptId?: string; artifact?: string; failureClass?: string; dedupeKey?: string },
+  ctx: {
+    entryKey: string
+    unit?: string
+    attemptId?: string
+    artifact?: string
+    failureClass?: string
+    dedupeKey?: string
+  },
 ): CounterCharge {
   const per: CounterPer = counterDecl(v, station, event).per
   const perKey =
-    per === 'unit' ? `${station}/${ctx.unit ?? '-'}`
-    : per === 'visit' ? ctx.entryKey
-    : per === 'attempt' ? ctx.attemptId ?? ctx.entryKey
-    : per === 'artifact' ? ctx.artifact ?? ctx.entryKey
-    : ''
+    per === 'unit'
+      ? `${station}/${ctx.unit ?? '-'}`
+      : per === 'visit'
+        ? ctx.entryKey
+        : per === 'attempt'
+          ? (ctx.attemptId ?? ctx.entryKey)
+          : per === 'artifact'
+            ? (ctx.artifact ?? ctx.entryKey)
+            : ''
   return {
     event,
     per,
@@ -78,15 +111,23 @@ export function charge(
 }
 
 const NOT_RUN_MAP: Record<string, NotRunReason> = {
-  threw: 'threw', unparsable: 'unparsable', undecided: 'undecided', 'no-verdict': 'no-verdict',
-  'not-implemented': 'not-implemented', 'missing-input': 'input-absent',
+  threw: 'threw',
+  unparsable: 'unparsable',
+  undecided: 'undecided',
+  'no-verdict': 'no-verdict',
+  'not-implemented': 'not-implemented',
+  'missing-input': 'input-absent',
 }
 const TREE_SCOPE = { tree: 'whole', codeTreeExcludingCi: 'code-no-ci', noReuse: 'none' } as const
 
 /** WFR ResolvedGate → JDG GateDecl (JDG.md §2; treeScope = verdictScope, minQuorum = quorum). */
-export function toGateDecl(g: ResolvedGate, factOf: (source: PluginId) => FactTypeName | null): GateDecl {
+export function toGateDecl(
+  g: ResolvedGate,
+  factOf: (source: PluginId) => FactTypeName | null,
+): GateDecl {
   const byReason: Partial<Record<NotRunReason, OnAbsentMode>> = {}
-  for (const [k, m] of Object.entries(g.onAbsent.byReason)) if (m && NOT_RUN_MAP[k]) byReason[NOT_RUN_MAP[k]] = m
+  for (const [k, m] of Object.entries(g.onAbsent.byReason))
+    if (m && NOT_RUN_MAP[k]) byReason[NOT_RUN_MAP[k]] = m
   const decl: GateDecl = {
     id: g.id,
     kind: g.kind,
@@ -118,7 +159,11 @@ export function toGateDecl(g: ResolvedGate, factOf: (source: PluginId) => FactTy
           ? 'core'
           : bySize.find((b) => b.add.includes(l.id))
             ? { sizeAtLeast: bySize.find((b) => b.add.includes(l.id))!.minChangedLines }
-            : { when: cond.find((c) => c.add.includes(l.id)) ? toJdgRule(cond.find((c) => c.add.includes(l.id))!.when) : { not: { all: [] } } },
+            : {
+                when: cond.find((c) => c.add.includes(l.id))
+                  ? toJdgRule(cond.find((c) => c.add.includes(l.id))!.when)
+                  : { not: { all: [] } },
+              },
         // A lane without a guide still judges against one criterion, its own id: with none, every
         // Finding fails the category check and a red lane could only ever be noVerdict (P7-E2E-2).
         criteria: [{ id: l.guide ?? l.id, text: l.guide ?? l.id }],
@@ -128,7 +173,9 @@ export function toGateDecl(g: ResolvedGate, factOf: (source: PluginId) => FactTy
       material: p.material.map((m) => ({
         input: m.name,
         fact: factOf(m.source.plugin as PluginId) ?? (`core.unknown@1` as FactTypeName),
-        visibleTo: p.lanes.filter((l) => !l.material || l.material.includes(m.name)).map((l) => l.id),
+        visibleTo: p.lanes
+          .filter((l) => !l.material || l.material.includes(m.name))
+          .map((l) => l.id),
       })),
       laneDurationS: isoSeconds(p.laneBudget.duration, 300),
       rejections: p.acceptRejections ?? false,
@@ -159,8 +206,14 @@ export function inputsForPhase(s: ResolvedStation, phase: ResolvedPhase): Resolv
  * K-156 Budget cut, pure: an advisory phase with an estimate is cut when the remaining duration Budget cannot
  * cover it plus the estimates of the gating phases still ahead. A gating phase is never cut.
  */
-export function advisoryCut(phase: ResolvedPhase, later: readonly ResolvedPhase[], remainingS: number | null): boolean {
+export function advisoryCut(
+  phase: ResolvedPhase,
+  later: readonly ResolvedPhase[],
+  remainingS: number | null,
+): boolean {
   if (phase.force !== 'advisory' || !phase.estimateS || remainingS === null) return false
-  const gatingAhead = later.filter((p) => p.force === 'gating').reduce((n, p) => n + (p.estimateS ?? 0), 0)
+  const gatingAhead = later
+    .filter((p) => p.force === 'gating')
+    .reduce((n, p) => n + (p.estimateS ?? 0), 0)
   return remainingS < phase.estimateS + gatingAhead
 }

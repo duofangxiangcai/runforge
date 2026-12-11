@@ -41,6 +41,10 @@ export class KbApiModule implements OnApplicationBootstrap {
     // `kb.refresh` is the manual refresh trigger the reader page owns; the six others are the write
     // path's routes, taken from the constant those routes audit under so the two cannot drift.
     this.gov.registerWrite('kb.refresh', ...Object.values(KB_WRITE_ACTIONS))
-    this.gov.registerWrite(STATION6_DRAFT_ACTIONS.confirm, STATION6_DRAFT_ACTIONS.discard, STATION6_DRAFT_ACTIONS.redraft)
+    this.gov.registerWrite(
+      STATION6_DRAFT_ACTIONS.confirm,
+      STATION6_DRAFT_ACTIONS.discard,
+      STATION6_DRAFT_ACTIONS.redraft,
+    )
   }
 }

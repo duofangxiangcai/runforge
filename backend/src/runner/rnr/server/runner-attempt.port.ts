@@ -1,4 +1,10 @@
-import type { Heartbeat, MountPlan, ResultCall, VerdictKeyAnswer, VerdictKeyRequest } from '../contract'
+import type {
+  Heartbeat,
+  MountPlan,
+  ResultCall,
+  VerdictKeyAnswer,
+  VerdictKeyRequest,
+} from '../contract'
 
 // What VEX binds behind the :3002 runner endpoints (VEX §2.3). The endpoints authenticate the call
 // (token → Attempt, 403 on a mismatch) and hand VEX an already-bound attemptId; VEX owns the state.

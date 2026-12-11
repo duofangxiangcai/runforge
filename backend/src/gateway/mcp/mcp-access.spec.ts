@@ -227,15 +227,19 @@ describe('the access policy', () => {
     expect(originAllowed('https://ui.example.internal', ['https://ui.example.internal'])).toBe(true)
     // The OPERATOR's entry is folded, so the endpoint works for the browser it was written for…
     expect(originAllowed('https://ui.example.internal', ['https://UI.Example.Internal'])).toBe(true)
-    expect(originAllowed('https://ui.example.internal', [' https://ui.example.internal '])).toBe(true)
+    expect(originAllowed('https://ui.example.internal', [' https://ui.example.internal '])).toBe(
+      true,
+    )
     // …but the CLIENT's header is compared verbatim, because the SDK behind this compares it
     // verbatim and cannot be told otherwise (F1). A browser never sends this — a serialised origin
     // is lower-case by construction — and admitting it here would only mean a 403 one layer down.
-    expect(originAllowed('https://UI.example.internal', ['https://ui.example.internal'])).toBe(false)
-    // Not a prefix or suffix match: `https://ui.example.internal.evil.example` must not pass.
-    expect(originAllowed('https://ui.example.internal.evil.example', ['https://ui.example.internal'])).toBe(
+    expect(originAllowed('https://UI.example.internal', ['https://ui.example.internal'])).toBe(
       false,
     )
+    // Not a prefix or suffix match: `https://ui.example.internal.evil.example` must not pass.
+    expect(
+      originAllowed('https://ui.example.internal.evil.example', ['https://ui.example.internal']),
+    ).toBe(false)
     expect(originAllowed('null', [])).toBe(false)
     expect(originAllowed('https://evil.example', [])).toBe(false)
   })
@@ -930,7 +934,12 @@ describe('one corpus, both layers', () => {
       'https://ops.example.internal',
       true,
     ],
-    ['an Origin in a case no browser sends', '127.0.0.1:4711', 'https://UI.Example.Internal', false],
+    [
+      'an Origin in a case no browser sends',
+      '127.0.0.1:4711',
+      'https://UI.Example.Internal',
+      false,
+    ],
     ['an Origin nobody named', '127.0.0.1:4711', 'https://evil.example', false],
   ]
 

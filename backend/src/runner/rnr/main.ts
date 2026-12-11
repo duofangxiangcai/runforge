@@ -1,4 +1,12 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { adapterFor } from '../../runtime/agt/cli/adapters'
@@ -17,7 +25,8 @@ import { UsageCounter } from './usage'
 // Paths come from RNR_HARNESS_DIR (/harness), RNR_WORK_DIR (/work), RNR_SPOOL_DIR (/spool),
 // RNR_AGENT_HOME (/home/agent); RNR_AGENT_UID / RNR_AGENT_GID name the Agent uid (inv 5).
 
-const log = (fields: Record<string, unknown>) => process.stdout.write(JSON.stringify({ at: new Date().toISOString(), ...fields }) + '\n')
+const log = (fields: Record<string, unknown>) =>
+  process.stdout.write(JSON.stringify({ at: new Date().toISOString(), ...fields }) + '\n')
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name)
@@ -31,9 +40,19 @@ function agentUid(): RunnerEnv['agentUid'] {
 }
 
 /** done_fail before the Attempt starts (unreadable spec, no Agent uid as root): reported when the attempt is addressable. */
-async function reportSpecInvalid(raw: unknown, error: string, token: string, spoolDir: string,
-  reason: 'core/runner:spec-invalid' | 'core/runner:uid-switch-failed' = 'core/runner:spec-invalid'): Promise<number> {
-  const r = raw as { attemptId?: unknown; unit?: unknown; repo?: { ref?: unknown }; backend?: { baseUrl?: unknown } } | null
+async function reportSpecInvalid(
+  raw: unknown,
+  error: string,
+  token: string,
+  spoolDir: string,
+  reason: 'core/runner:spec-invalid' | 'core/runner:uid-switch-failed' = 'core/runner:spec-invalid',
+): Promise<number> {
+  const r = raw as {
+    attemptId?: unknown
+    unit?: unknown
+    repo?: { ref?: unknown }
+    backend?: { baseUrl?: unknown }
+  } | null
   if (typeof r?.attemptId !== 'string' || typeof r.backend?.baseUrl !== 'string') {
     log({ msg: 'spec unreadable and not addressable', error })
     return 1
@@ -47,7 +66,12 @@ async function reportSpecInvalid(raw: unknown, error: string, token: string, spo
     outcome: 'provision-failed',
     failureReason: reason,
     evidence: { kind: reason, detail: error.slice(0, 2000) },
-    unitBranch: { ref: typeof r.repo?.ref === 'string' ? r.repo.ref : '', head: '', commits: 0, bundleRef: '' },
+    unitBranch: {
+      ref: typeof r.repo?.ref === 'string' ? r.repo.ref : '',
+      head: '',
+      commits: 0,
+      bundleRef: '',
+    },
     treeHashes: { whole: '', codeNoCi: '' },
     deliverables: [],
     journal: [],
@@ -84,7 +108,13 @@ async function runAttempt(): Promise<number> {
   // Inv 5: as root the Agent CLI must drop to the Agent uid; without one it would run as root, so never start.
   const uid = agentUid()
   if (process.geteuid?.() === 0 && !uid) {
-    return reportSpecInvalid(raw, 'running as root without RNR_AGENT_UID: the Agent CLI would run as root', token, spoolDir, 'core/runner:uid-switch-failed')
+    return reportSpecInvalid(
+      raw,
+      'running as root without RNR_AGENT_UID: the Agent CLI would run as root',
+      token,
+      spoolDir,
+      'core/runner:uid-switch-failed',
+    )
   }
   const runner = new Runner(spec, {
     harnessDir,
@@ -138,7 +168,8 @@ export async function sandbox(
     tickMs: 1000,
   })
   const end = await runner.run()
-  if (end.kind === 'done') writeFileSync(join(outDir, 'result.json'), JSON.stringify(end.result, null, 2))
+  if (end.kind === 'done')
+    writeFileSync(join(outDir, 'result.json'), JSON.stringify(end.result, null, 2))
   return { end, out: outDir, harnessDir }
 }
 
@@ -156,7 +187,12 @@ function replay(file: string, cli: string): number {
       counts[ev.type] = (counts[ev.type] ?? 0) + 1
     }
   }
-  log({ msg: 'replay', events: counts, metered: usage.metered, sessionReported: usage.sessionReported })
+  log({
+    msg: 'replay',
+    events: counts,
+    metered: usage.metered,
+    sessionReported: usage.sessionReported,
+  })
   return 0
 }
 
@@ -165,15 +201,19 @@ export function journalCheck(doc: unknown): string[] {
   const errors: string[] = []
   doc.forEach((e: unknown, i) => {
     const entry = e as { kind?: unknown; questions?: unknown }
-    if (!entry || typeof entry !== 'object' || typeof entry.kind !== 'string' || entry.kind === '') errors.push(`[${i}] has no kind`)
-    else if (entry.kind === 'escalate' && !Array.isArray(entry.questions)) errors.push(`[${i}] escalate without questions[]`)
+    if (!entry || typeof entry !== 'object' || typeof entry.kind !== 'string' || entry.kind === '')
+      errors.push(`[${i}] has no kind`)
+    else if (entry.kind === 'escalate' && !Array.isArray(entry.questions))
+      errors.push(`[${i}] escalate without questions[]`)
   })
   return errors
 }
 
 function variants(): number {
   const dir = process.env.RNR_SKILLS_DIR ?? '/opt/agentkit-plugin/skills'
-  const names = existsSync(dir) ? readdirSync(dir).filter((d) => existsSync(join(dir, d, 'SKILL.md'))) : []
+  const names = existsSync(dir)
+    ? readdirSync(dir).filter((d) => existsSync(join(dir, d, 'SKILL.md')))
+    : []
   for (const n of names.sort()) process.stdout.write(`/${n}\n`)
   return 0
 }

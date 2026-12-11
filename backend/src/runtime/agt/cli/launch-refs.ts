@@ -24,7 +24,10 @@ export const MGW_OPENAI_BASE = backendRef('/v1/mgw/openai/v1')
 export const isModelTokenRef = (value: string | undefined): boolean => value === MODEL_TOKEN_REF
 
 /** The blind-run guard: none of the CLI's credential variables carries the model-token reference. */
-export function launchesBlind(credentialEnv: readonly string[], env: Readonly<Record<string, string>>): boolean {
+export function launchesBlind(
+  credentialEnv: readonly string[],
+  env: Readonly<Record<string, string>>,
+): boolean {
   return credentialEnv.length > 0 && !credentialEnv.some((name) => isModelTokenRef(env[name]))
 }
 
@@ -34,7 +37,8 @@ export const SESSION_ID_SHAPES = {
 } as const
 
 export function assertSessionId(shape: string, sessionId: string): void {
-  if (!new RegExp(shape).test(sessionId)) throw new Error(`session id "${sessionId}" does not match ${shape}`)
+  if (!new RegExp(shape).test(sessionId))
+    throw new Error(`session id "${sessionId}" does not match ${shape}`)
 }
 
 export const STOP_SEQUENCE = [

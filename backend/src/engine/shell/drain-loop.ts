@@ -24,7 +24,10 @@ export interface DrainSpec {
   maxStepsPerTick?: number // cap so one busy queue cannot spin forever between ticks (default 100)
 }
 
-export async function withTransaction<T>(pool: Pool, fn: (tx: PoolClient) => Promise<T>): Promise<T> {
+export async function withTransaction<T>(
+  pool: Pool,
+  fn: (tx: PoolClient) => Promise<T>,
+): Promise<T> {
   const tx = await pool.connect()
   try {
     await tx.query('begin')

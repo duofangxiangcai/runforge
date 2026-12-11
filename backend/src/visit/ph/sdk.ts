@@ -113,7 +113,7 @@ export type FactValue<T extends JsonValue = JsonValue> =
       detail: Evidence
     }
 export interface FactBag {
-  get<T extends JsonValue = JsonValue>(type: FactTypeName): FactValue<T>   // the first value of the type
+  get<T extends JsonValue = JsonValue>(type: FactTypeName): FactValue<T> // the first value of the type
   // Every value of the type, in Input order: several Inputs may produce one type (two Ledgers read as
   // core.ledger@1). Empty for a type the plugin did not declare. Additive (D-06).
   all<T extends JsonValue = JsonValue>(type: FactTypeName): ReadonlyArray<FactValue<T>>
@@ -162,7 +162,8 @@ function reproductionPresent(r: Reproduction | undefined): boolean {
 // invocation wrapper maps to core/plugin-host:contract-violation (I7).
 export function makeFinding(f: Omit<Finding, 'ref'> & { category: string }): Finding {
   if (!f.fault) throw new FindingContractError('Finding without fault')
-  if (!reproductionPresent(f.reproduction)) throw new FindingContractError('Finding without reproduction')
+  if (!reproductionPresent(f.reproduction))
+    throw new FindingContractError('Finding without reproduction')
   if (!f.source || !f.category) throw new FindingContractError('Finding without source or category')
   const ref = `fr1:${sha256Hex(
     canonicalJson({
@@ -284,7 +285,12 @@ export interface CheckManifest extends ManifestBase<'Check'> {
 }
 export interface CheckInput {
   meta: InvocationMeta
-  artifacts: ReadonlyArray<{ type: ArtifactTypeName; version: number; hash: string; body: JsonValue }>
+  artifacts: ReadonlyArray<{
+    type: ArtifactTypeName
+    version: number
+    hash: string
+    body: JsonValue
+  }>
   facts: FactBag
   tree: { hash: string; scope: TreeScope }
   incremental?: { changedBlobs: ReadonlySet<string>; priorEvidence: ReadonlyMap<string, JsonValue> }
@@ -503,5 +509,8 @@ export interface LedgerWritePort {
     payload: JsonValue
     schemaVersion: number
     expect: string | null
-  }): Promise<{ outcome: 'written'; key: string; version: number } | { outcome: 'version-mismatch'; current: { version: number } | null }>
+  }): Promise<
+    | { outcome: 'written'; key: string; version: number }
+    | { outcome: 'version-mismatch'; current: { version: number } | null }
+  >
 }

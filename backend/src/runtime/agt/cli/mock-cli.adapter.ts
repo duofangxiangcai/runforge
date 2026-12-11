@@ -21,7 +21,8 @@ export class MockCliAdapter implements AgentCliPort {
   }
 
   resumeSpec(sessionId: string, ctx: AttemptContext): LaunchSpec {
-    if (!sessionId.startsWith('mock-')) throw new Error(`session id "${sessionId}" does not match ^mock-.+$`)
+    if (!sessionId.startsWith('mock-'))
+      throw new Error(`session id "${sessionId}" does not match ^mock-.+$`)
     return this.buildLaunch(ctx)
   }
 

@@ -13,7 +13,12 @@ export function hashFile(baseDir: string, path: string): string {
 
 /** Hash of several files: sorted by path, so the order a row lists them in does not matter. */
 export function hashFiles(baseDir: string, paths: readonly string[]): string {
-  return sha256Hex([...paths].sort().map((p) => `${p}\0${hashFile(baseDir, p)}`).join('\n'))
+  return sha256Hex(
+    [...paths]
+      .sort()
+      .map((p) => `${p}\0${hashFile(baseDir, p)}`)
+      .join('\n'),
+  )
 }
 
 // The adapter and inner-loop code as the process loads it (`.js` from dist, `.ts` under ts-node).
@@ -46,7 +51,13 @@ export interface FingerprintInput {
   innerReviewerModel?: string
 }
 
-export function fingerprintOf({ row, baseDir, cli, model, innerReviewerModel }: FingerprintInput): Fingerprint {
+export function fingerprintOf({
+  row,
+  baseDir,
+  cli,
+  model,
+  innerReviewerModel,
+}: FingerprintInput): Fingerprint {
   if (row.kind === 'pod') {
     const t = row.tuning
     if (!t) throw new Error(`${row.id}: pod agent without tuning`)

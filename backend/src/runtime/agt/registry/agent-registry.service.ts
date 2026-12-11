@@ -15,7 +15,12 @@ import type {
 import { backendEndpoint, type CapConfig } from '../../cap/cap.config'
 import { CAP_CONFIG } from '../../cap/cap.module'
 import { adapterFor } from '../cli/adapters'
-import { AGT_ALERT_PORT, MODEL_ROUTE_PORT, type AgtAlertPort, type ModelRoutePort } from '../model-route.port'
+import {
+  AGT_ALERT_PORT,
+  MODEL_ROUTE_PORT,
+  type AgtAlertPort,
+  type ModelRoutePort,
+} from '../model-route.port'
 import { decide, type AdmitDeps, type Decision } from './admit'
 import { fingerprintOf, versionOf } from './fingerprint'
 import { dnsResolver, type HostResolver } from './guardrail'
@@ -40,7 +45,9 @@ export class AgentRegistryService implements AgentRegistry, OnModuleInit {
     @Optional() @Inject(MODEL_ROUTE_PORT) route?: ModelRoutePort,
     @Optional() @Inject(AGT_ALERT_PORT) private readonly alerts?: AgtAlertPort,
     // Test seams.
-    @Optional() private readonly registryPath: string = process.env[AGT_REGISTRY_PATH_ENV]?.trim() || defaultRegistryPath(),
+    @Optional()
+    private readonly registryPath: string = process.env[AGT_REGISTRY_PATH_ENV]?.trim() ||
+      defaultRegistryPath(),
     @Optional() private readonly resolveHost: HostResolver = dnsResolver,
     // The backend address is CAP's (CAP_BACKEND_BASE_URL): it replaces the host/port of registry.yaml's
     // `backend` platformEgress entry, so the egress a guardrail opens is the URL Pods are given.
@@ -56,9 +63,12 @@ export class AgentRegistryService implements AgentRegistry, OnModuleInit {
     for (const l of this.content.rows.values()) {
       if (l.invalid === undefined) continue
       this.log.warn(`registry row "${l.id}" is invalid: ${l.invalid}`)
-      void Promise.resolve(this.alerts?.raise('registry', 'agent-registry-invalid', { agentId: l.id, error: l.invalid })).catch(
-        (e) => this.log.warn(`alert failed: ${errorMessage(e)}`),
-      )
+      void Promise.resolve(
+        this.alerts?.raise('registry', 'agent-registry-invalid', {
+          agentId: l.id,
+          error: l.invalid,
+        }),
+      ).catch((e) => this.log.warn(`alert failed: ${errorMessage(e)}`))
     }
   }
 
@@ -67,7 +77,9 @@ export class AgentRegistryService implements AgentRegistry, OnModuleInit {
       const content = readRegistryFile(this.registryPath, dirname(dirname(this.registryPath)))
       if (this.cap) {
         const at = backendEndpoint(this.cap)
-        content.platformEgress = content.platformEgress.map((e) => (e.name === 'backend' ? { ...e, ...at } : e))
+        content.platformEgress = content.platformEgress.map((e) =>
+          e.name === 'backend' ? { ...e, ...at } : e,
+        )
       }
       this.content = content
     } catch (err) {
@@ -106,7 +118,13 @@ export class AgentRegistryService implements AgentRegistry, OnModuleInit {
     const d: Decision = await decide(req, this.deps())
     const auditId = await this.audit(req, d)
     if (d.status === 'refused') {
-      return { status: 'refused', reason: d.reason, detail: d.detail, auditId, ...(d.owner ? { owner: d.owner } : {}) }
+      return {
+        status: 'refused',
+        reason: d.reason,
+        detail: d.detail,
+        auditId,
+        ...(d.owner ? { owner: d.owner } : {}),
+      }
     }
     return {
       status: d.status,
@@ -149,11 +167,16 @@ export class AgentRegistryService implements AgentRegistry, OnModuleInit {
 
   private versionOfRow(row: AgentRow, content: RegistryContent) {
     const cli = row.cli[0]
-    const m = row.tuning ? content.tierTable.find((t) => t.tier === row.tuning!.modelTier && t.cli === cli)?.model : undefined
-    const im = row.tuning?.innerReviewerTier
-      ? content.tierTable.find((t) => t.tier === row.tuning!.innerReviewerTier && t.cli === cli)?.model
+    const m = row.tuning
+      ? content.tierTable.find((t) => t.tier === row.tuning!.modelTier && t.cli === cli)?.model
       : undefined
-    return versionOf(fingerprintOf({ row, baseDir: content.baseDir, cli, model: m, innerReviewerModel: im }))
+    const im = row.tuning?.innerReviewerTier
+      ? content.tierTable.find((t) => t.tier === row.tuning!.innerReviewerTier && t.cli === cli)
+          ?.model
+      : undefined
+    return versionOf(
+      fingerprintOf({ row, baseDir: content.baseDir, cli, model: m, innerReviewerModel: im }),
+    )
   }
 
   async resolveIds(ids: string[]): Promise<Record<string, ResolveResult>> {
@@ -167,11 +190,15 @@ export class AgentRegistryService implements AgentRegistry, OnModuleInit {
       }
       const loaded = content.rows.get(id)
       if (!loaded) out[id] = { ok: false, reason: 'core/agent:unregistered' }
-      else if (loaded.invalid !== undefined) out[id] = { ok: false, reason: 'core/agent:config-contradiction' }
-      else if (!loaded.row.exemption && !loaded.row.owner?.person.trim()) out[id] = { ok: false, reason: 'core/agent:no-owner' }
+      else if (loaded.invalid !== undefined)
+        out[id] = { ok: false, reason: 'core/agent:config-contradiction' }
+      else if (!loaded.row.exemption && !loaded.row.owner?.person.trim())
+        out[id] = { ok: false, reason: 'core/agent:no-owner' }
       else if (
         loaded.row.tuning &&
-        content.tierTable.find((t) => t.tier === loaded.row.tuning!.modelTier && t.cli === loaded.row.cli[0]) === undefined
+        content.tierTable.find(
+          (t) => t.tier === loaded.row.tuning!.modelTier && t.cli === loaded.row.cli[0],
+        ) === undefined
       ) {
         out[id] = { ok: false, reason: 'core/agent:unknown-tier' }
       } else {
@@ -220,7 +247,9 @@ export class AgentRegistryService implements AgentRegistry, OnModuleInit {
   agentRef(agentId: string): { id: string; version: string } | undefined {
     try {
       const row = this.row(agentId)
-      return row && this.content ? { id: agentId, version: this.versionOfRow(row, this.content).version } : undefined
+      return row && this.content
+        ? { id: agentId, version: this.versionOfRow(row, this.content).version }
+        : undefined
     } catch {
       return undefined
     }

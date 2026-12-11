@@ -17,15 +17,28 @@ const WORKFLOWS = join(SRC, 'packs', 'workflows')
 // `release` (ENG §8.2), the `default` key of a resolved OnFail / OnAbsent (WFR §5.20), Run state
 // `done` (ENG §8.1), MoveResult / Visit outcome `aborted` (ENG §2), and the Kubernetes object field
 // `spec` (CAP Pod manifests).
-const VOCABULARY = new Set(['config', 'author', 'plan', 'release', 'default', 'done', 'aborted', 'spec'])
+const VOCABULARY = new Set([
+  'config',
+  'author',
+  'plan',
+  'release',
+  'default',
+  'done',
+  'aborted',
+  'spec',
+])
 
 // Plugin ids of a pack other than `core` (core/* are engine-generic plugins, PH §2.13).
-const PACK_PLUGIN_ID = /^(?!core\/)[a-z][a-z0-9-]*\/(source|compiler|check|rule|composer|locator|effector|deriver)\/[a-z0-9][a-z0-9-]*$/
+const PACK_PLUGIN_ID =
+  /^(?!core\/)[a-z][a-z0-9-]*\/(source|compiler|check|rule|composer|locator|effector|deriver)\/[a-z0-9][a-z0-9-]*$/
 
 function forbiddenNames(): Map<string, string> {
   const names = new Map<string, string>()
   for (const f of readdirSync(WORKFLOWS).filter((n) => n.endsWith('.yaml'))) {
-    const src = load(readFileSync(join(WORKFLOWS, f), 'utf8')) as { name: string; stations: Array<{ id: string }> }
+    const src = load(readFileSync(join(WORKFLOWS, f), 'utf8')) as {
+      name: string
+      stations: Array<{ id: string }>
+    }
     names.set(src.name, `workflow name (${f})`)
     for (const s of src.stations ?? []) names.set(s.id, `station id (${f})`)
   }
@@ -61,10 +74,14 @@ function main(): void {
     }
   }
   if (hits.length) {
-    console.error(`FF-02: ${hits.length} station / workflow / plugin id literal(s) in core components:\n${hits.join('\n')}`)
+    console.error(
+      `FF-02: ${hits.length} station / workflow / plugin id literal(s) in core components:\n${hits.join('\n')}`,
+    )
     process.exit(1)
   }
-  console.log(`FF-02 OK: no station / workflow / pack plugin id literal in ${CORE_DIRS.join(', ')} (${names.size} names checked)`)
+  console.log(
+    `FF-02 OK: no station / workflow / pack plugin id literal in ${CORE_DIRS.join(', ')} (${names.size} names checked)`,
+  )
 }
 
 main()

@@ -15,7 +15,15 @@ import type {
   SourceManifest,
   SourcePlugin,
 } from '../../../visit/ph/sdk'
-import { manifestOf, contentOf, artifactBody, verdict, sentences, isObj, sized } from '../../lib/plugin'
+import {
+  manifestOf,
+  contentOf,
+  artifactBody,
+  verdict,
+  sentences,
+  isObj,
+  sized,
+} from '../../lib/plugin'
 import type { LedgerReadPort, LedgerWritePort } from '../shared/ports'
 import { entryJson, readLedgerEntries } from '../shared/sources'
 import { mergeVerdicts, type PrePanelVerdict } from '../shared/prepanel/result'
@@ -27,7 +35,12 @@ import { runStation1SharedChecks } from './lib/prepanel/shared-phase'
 import { contractFidelityFacts } from './lib/prepanel/fidelity'
 import { contractFrom } from './lib/contract/parse'
 import type { ContractArtifact, WorkOrderGroup } from './lib/contract/contract-artifact'
-import { checkContract, type AcceptanceScenarios, type AcceptedSpecs, type ContractCheckVerdict } from './lib/contract/checks'
+import {
+  checkContract,
+  type AcceptanceScenarios,
+  type AcceptedSpecs,
+  type ContractCheckVerdict,
+} from './lib/contract/checks'
 
 export const PLAN_BUNDLE = 'pkd.plan-bundle@1'
 export const CONTRACT = 'pkd.contract@1'
@@ -42,7 +55,11 @@ export interface PlanBundle {
 export interface Unit {
   key: string
   dependsOn: string[]
-  contractSlice: { fulfills: ContractArtifact['modules'][number]['fulfills']; exposes: string[]; verifiedBy: string[] }
+  contractSlice: {
+    fulfills: ContractArtifact['modules'][number]['fulfills']
+    exposes: string[]
+    verifiedBy: string[]
+  }
   paths: string[]
 }
 export interface UnitList {
@@ -71,20 +88,26 @@ export const REPO_SET_SOURCE: SourcePlugin = {
     if (!r.ok) return r.result
     const latest = r.entries.at(-1)
     const repos = (latest?.payload as { repos?: string[] } | null)?.repos
-    if (!latest || !Array.isArray(repos)) return { kind: 'absent', why: 'no repository set decided' }
+    if (!latest || !Array.isArray(repos))
+      return { kind: 'absent', why: 'no repository set decided' }
     return sized({ home: req.run.repo, repos }, this.manifest.maxBytes)
   },
 }
 
 // ---------------- Compiler
 const splitPaths = (cell: string | undefined): string[] =>
-  (cell ?? '').split(/[,\s]+/).map((p) => p.replace(/^`|`$/g, '').trim()).filter((p) => p.length > 0 && p !== '-' && p !== '—')
+  (cell ?? '')
+    .split(/[,\s]+/)
+    .map((p) => p.replace(/^`|`$/g, '').trim())
+    .filter((p) => p.length > 0 && p !== '-' && p !== '—')
 
 /** The Unit list the contract's module table cuts (K-325); `paths` from its Paths column (fix-2 P2). */
 export function unitListOf(contract: ContractArtifact): UnitList {
   return {
     units: contract.modules.map((mod) => {
-      const pathsCell = Object.entries(mod.extra).find(([k]) => /^(paths|writes|write scope)$/i.test(k.trim()))?.[1]
+      const pathsCell = Object.entries(mod.extra).find(([k]) =>
+        /^(paths|writes|write scope)$/i.test(k.trim()),
+      )?.[1]
       return {
         key: mod.name,
         dependsOn: mod.dependsOn,
@@ -100,11 +123,20 @@ export const PLAN_BUNDLE_COMPILER: CompilerPlugin = {
   manifest: manifestOf<CompilerManifest>('pkd/compiler/plan-bundle'),
   compile({ deliverable }) {
     const files = workspaceFiles(deliverable.files, 'plan/')
-    if (files === null) return { kind: 'failed', reason: 'unparsable', detail: { message: 'a plan/ file is not UTF-8 text' } }
+    if (files === null)
+      return {
+        kind: 'failed',
+        reason: 'unparsable',
+        detail: { message: 'a plan/ file is not UTF-8 text' },
+      }
     const plan = parsePlan(files)
     const contract = contractFrom(files, { multiRepo: true })
     if (!plan.declared && !contract.declared) {
-      return { kind: 'failed', reason: 'unparsable', detail: { message: 'plan/ declares neither a plan nor a contract' } }
+      return {
+        kind: 'failed',
+        reason: 'unparsable',
+        detail: { message: 'plan/ declares neither a plan nor a contract' },
+      }
     }
     const bundle: PlanBundle = { plan, contract, variants: plan.options, files }
     const paths = files.map((f) => `plan/${f.path}`)
@@ -132,16 +164,31 @@ const asVerdict = (v: PlanCheckVerdict | ContractCheckVerdict): PrePanelVerdict 
  * facts, all run before any verdict is read, merged into ONE verdict (K-319, K-320).
  */
 export function planPrePanel(bundle: PlanBundle, spec: SpecBundle | null): PrePanelVerdict {
-  const accepted: AcceptedSpecs | null = spec ? spec.specs.map((s) => ({ id: s.id, version: s.version })) : null
-  const scenarios: AcceptanceScenarios | null = spec ? spec.acceptance.map((a) => ({ name: a.name, specId: a.specId })) : null
+  const accepted: AcceptedSpecs | null = spec
+    ? spec.specs.map((s) => ({ id: s.id, version: s.version }))
+    : null
+  const scenarios: AcceptanceScenarios | null = spec
+    ? spec.acceptance.map((a) => ({ name: a.name, specId: a.specId }))
+    : null
   const fileReds = checkArtifactFiles(bundle.files)
   return mergeVerdicts(
     asVerdict(checkPlan(bundle.plan)),
     asVerdict(checkContract(bundle.contract, accepted, scenarios, {})),
     runStation1SharedChecks(bundle.plan, bundle.contract, accepted, scenarios),
-    { passed: fileReds.length === 0, red: fileReds.map((cause) => ({ cause, detail: '' })), facts: [] },
+    {
+      passed: fileReds.length === 0,
+      red: fileReds.map((cause) => ({ cause, detail: '' })),
+      facts: [],
+    },
     // UC-S1-15 is a pairing the panel judges, never a gate: a verdict whose red is empty by construction.
-    { passed: true, red: [], facts: contractFidelityFacts(bundle.contract, spec ? spec.specs.map((s) => ({ id: s.id, version: s.version, body: s.body })) : null) },
+    {
+      passed: true,
+      red: [],
+      facts: contractFidelityFacts(
+        bundle.contract,
+        spec ? spec.specs.map((s) => ({ id: s.id, version: s.version, body: s.body })) : null,
+      ),
+    },
   )
 }
 
@@ -149,11 +196,24 @@ export const PLAN_BUNDLE_CHECK: CheckPlugin = {
   manifest: manifestOf<CheckManifest>('pkd/check/plan-bundle'),
   evaluate(input) {
     const bundle = artifactBody<PlanBundle>(input, PLAN_BUNDLE)
-    if (!bundle) return { kind: 'notRun', reason: 'unparsable', detail: { message: `no ${PLAN_BUNDLE} artifact reached the check` } }
+    if (!bundle)
+      return {
+        kind: 'notRun',
+        reason: 'unparsable',
+        detail: { message: `no ${PLAN_BUNDLE} artifact reached the check` },
+      }
     const v = planPrePanel(bundle, artifactBody<SpecBundle>(input, SPEC_BUNDLE))
-    const reds = sentences('plan', v.red.map((r) => (r.detail ? `${r.cause}: ${r.detail}` : r.cause))).map((r) => ({
+    const reds = sentences(
+      'plan',
+      v.red.map((r) => (r.detail ? `${r.cause}: ${r.detail}` : r.cause)),
+    ).map((r) => ({
       ...r,
-      reproduction: { kind: 'citation' as const, artifact: PLAN_BUNDLE, path: 'plan/', quote: r.title },
+      reproduction: {
+        kind: 'citation' as const,
+        artifact: PLAN_BUNDLE,
+        path: 'plan/',
+        quote: r.title,
+      },
     }))
     // The facts travel whether or not the verdict passed (the panel reads them); factsOut is empty,
     // so they ride as minor Findings, never red.
@@ -162,17 +222,37 @@ export const PLAN_BUNDLE_CHECK: CheckPlugin = {
       severity: 'minor' as const,
       title: f.slice(0, 200),
       detail: f,
-      reproduction: { kind: 'citation' as const, artifact: PLAN_BUNDLE, path: 'plan/', quote: f.slice(0, 200) || 'fact' },
+      reproduction: {
+        kind: 'citation' as const,
+        artifact: PLAN_BUNDLE,
+        path: 'plan/',
+        quote: f.slice(0, 200) || 'fact',
+      },
     }))
     return verdict(this.manifest.id, 'plan', reds, [], { advisory })
   },
 }
 
 // ---------------- Rules
-const rule = (id: string, test: RulePlugin['test']): RulePlugin => ({ manifest: manifestOf<RuleManifest>(id), test })
+const rule = (id: string, test: RulePlugin['test']): RulePlugin => ({
+  manifest: manifestOf<RuleManifest>(id),
+  test,
+})
 
-type Hold = { reason?: string; evidence?: { kind?: string; station?: string; counter?: { event?: string }; findings?: Array<{ gateKind?: string; severity?: string }> } }
-type PlanFact = { isLead?: boolean; isMember?: boolean; members?: Array<{ state?: string; station?: string }> }
+type Hold = {
+  reason?: string
+  evidence?: {
+    kind?: string
+    station?: string
+    counter?: { event?: string }
+    findings?: Array<{ gateKind?: string; severity?: string }>
+  }
+}
+type PlanFact = {
+  isLead?: boolean
+  isMember?: boolean
+  members?: Array<{ state?: string; station?: string }>
+}
 
 // K-323, X-018: plan-gate is reached only by escalation (a counter or finding Hold here).
 export const ESCALATED_HERE = rule('pkd/rule/escalated-here', (facts) => {
@@ -189,7 +269,10 @@ export const ONLY_REVIEWER_FAILURE = rule('pkd/rule/only-reviewer-failure', (fac
   return reds.length > 0 && reds.every((f) => f.gateKind === 'panel')
 })
 
-export const IS_PLAN_LEAD = rule('pkd/rule/is-plan-lead', (facts) => contentOf<PlanFact>(facts, 'core.plan@1')?.isLead === true)
+export const IS_PLAN_LEAD = rule(
+  'pkd/rule/is-plan-lead',
+  (facts) => contentOf<PlanFact>(facts, 'core.plan@1')?.isLead === true,
+)
 
 const TERMINAL = new Set(['done', 'cancelled', 'aborted', 'closed'])
 // The lead ends once every member is terminal (umbrella-follow, K-284).
@@ -200,7 +283,10 @@ export const PLAN_ALL_MEMBERS_TERMINAL = rule('pkd/rule/plan-all-members-termina
 })
 
 const groupsOf = (body: unknown): number => {
-  const g = isObj(body) && Array.isArray(body.groups) ? (body.groups as Array<{ noChange?: unknown; modules?: unknown[] }>) : []
+  const g =
+    isObj(body) && Array.isArray(body.groups)
+      ? (body.groups as Array<{ noChange?: unknown; modules?: unknown[] }>)
+      : []
   return g.length
 }
 // K-282: a Plan only for two or more groups.
@@ -221,13 +307,22 @@ export const CREATE_PLAN: EffectorPlugin = {
       return {
         kind: 'failed',
         reason: 'groups-invalid',
-        detail: { message: groups.length < 2 ? `a Plan needs two or more groups, found ${groups.length}` : `group(s) without repository or modules: ${bad.map((g) => g.order).join(', ')}` },
+        detail: {
+          message:
+            groups.length < 2
+              ? `a Plan needs two or more groups, found ${groups.length}`
+              : `group(s) without repository or modules: ${bad.map((g) => g.order).join(', ')}`,
+        },
       }
     }
     const r = await (ports['ledger.write'] as LedgerWritePort).write({
       ledger: 'plan',
       keyParts: {},
-      payload: { groups: groups as unknown as JsonValue, units: (body?.units ?? []) as unknown as JsonValue, relay: 'providerFirst' },
+      payload: {
+        groups: groups as unknown as JsonValue,
+        units: (body?.units ?? []) as unknown as JsonValue,
+        relay: 'providerFirst',
+      },
       schemaVersion: 1,
       expect: req.expectVersion,
     })

@@ -25,7 +25,10 @@ import { UiUxAgent } from './ui-ux.agent'
     {
       provide: CONFIRMING_JUDGE,
       useFactory: (agents: InProcessAgentsService) =>
-        new UiUxAgent(new InProcessTextGenerator(agents, IN_PROCESS_AGENTS.uiUx), UI_DESIGN_RULES_TEXT),
+        new UiUxAgent(
+          new InProcessTextGenerator(agents, IN_PROCESS_AGENTS.uiUx),
+          UI_DESIGN_RULES_TEXT,
+        ),
       inject: [InProcessAgentsService],
     },
   ],

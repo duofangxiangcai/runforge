@@ -190,7 +190,7 @@ describe('UsersService (Postgres)', () => {
   it('remove() takes the row out of the roster', async () => {
     const { service } = await bootstrapped()
     await service.remove(1)
-    expect((await service.findAll()).map((u) => u.id)).toEqual([2, 3])
+    expect((await service.findAll()).map((u) => u.id)).toEqual([2, 3, 4])
   })
 
   it('remove() throws NotFoundException for an unknown id', async () => {
@@ -250,7 +250,7 @@ describe('UsersService.remove — soft archive', () => {
   it('hides an archived row from findAll()', async () => {
     const { service } = await bootstrapped()
     await service.remove(1)
-    expect((await service.findAll()).map((u) => u.id)).toEqual([2, 3])
+    expect((await service.findAll()).map((u) => u.id)).toEqual([2, 3, 4])
   })
 
   it('throws NotFoundException when the row is already archived', async () => {

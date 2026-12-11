@@ -15,7 +15,6 @@ import { applySchemas } from '../../engine/shell/schema-registry'
 import './mgw.schema'
 import type { Queryable } from '../../engine/shell'
 
-
 interface Route {
   id: string
   provider: string
@@ -37,14 +36,91 @@ export const OPENROUTER_REF = 'aiprovider/openrouter'
 
 // Model names are AGT's tierTable names (agents/registry.yaml) plus the old gateway's reviewer model.
 export const DEV_ROUTES: Route[] = [
-  { id: 'openrouter:deepseek-v4.1-flash', provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash', protocol: 'openai', region: 'global', endpoint: OPENROUTER, credentialRef: OPENROUTER_REF, priceIn: 0.051, priceOut: 0.567, concurrency: 4 },
+  {
+    id: 'openrouter:deepseek-v4.1-flash',
+    provider: 'openrouter',
+    model: 'deepseek/deepseek-v4.1-flash',
+    protocol: 'openai',
+    region: 'global',
+    endpoint: OPENROUTER,
+    credentialRef: OPENROUTER_REF,
+    priceIn: 0.051,
+    priceOut: 0.567,
+    concurrency: 4,
+  },
   // the independent reviewer route (old STATION0_REVIEWER_MODEL); never the author's model (K-118)
-  { id: 'openrouter:mimo-v2.6-flash', provider: 'openrouter', model: 'xiaomi/mimo-v2.6-flash', protocol: 'openai', region: 'global', endpoint: OPENROUTER, credentialRef: OPENROUTER_REF, priceIn: 0.14, priceOut: 0.28, concurrency: 4 },
-  { id: 'opencode-go:glm-5.1', provider: 'opencode-go', model: 'opencode-go/glm-5.1', protocol: 'openai', region: 'global', endpoint: OPENCODE_GO, credentialRef: 'aiprovider/opencode-go', priceIn: 2, priceOut: 8, concurrency: 4 },
-  { id: 'opencode-go:deepseek-v4-pro', provider: 'opencode-go', model: 'opencode-go/deepseek-v4-pro', protocol: 'openai', region: 'global', endpoint: OPENCODE_GO, credentialRef: 'aiprovider/opencode-go', priceIn: 2, priceOut: 8, concurrency: 4 },
-  { id: 'anthropic:claude-sonnet', provider: 'anthropic', model: 'claude-sonnet', protocol: 'anthropic', region: 'us', endpoint: 'https://api.anthropic.com', credentialRef: 'anthropic.api-key', priceIn: 3, priceOut: 15, concurrency: 4 },
-  { id: 'anthropic:claude-opus', provider: 'anthropic', model: 'claude-opus', protocol: 'anthropic', region: 'us', endpoint: 'https://api.anthropic.com', credentialRef: 'anthropic.api-key', priceIn: 15, priceOut: 75, concurrency: 2 },
-  { id: 'glm:glm-flash', provider: 'glm', model: 'glm/glm-flash', protocol: 'anthropic', region: 'cn', endpoint: 'https://open.bigmodel.cn/api/anthropic', credentialRef: 'aiprovider/glm', priceIn: 1, priceOut: 4, concurrency: 4 },
+  {
+    id: 'openrouter:mimo-v2.6-flash',
+    provider: 'openrouter',
+    model: 'xiaomi/mimo-v2.6-flash',
+    protocol: 'openai',
+    region: 'global',
+    endpoint: OPENROUTER,
+    credentialRef: OPENROUTER_REF,
+    priceIn: 0.14,
+    priceOut: 0.28,
+    concurrency: 4,
+  },
+  {
+    id: 'opencode-go:glm-5.1',
+    provider: 'opencode-go',
+    model: 'opencode-go/glm-5.1',
+    protocol: 'openai',
+    region: 'global',
+    endpoint: OPENCODE_GO,
+    credentialRef: 'aiprovider/opencode-go',
+    priceIn: 2,
+    priceOut: 8,
+    concurrency: 4,
+  },
+  {
+    id: 'opencode-go:deepseek-v4-pro',
+    provider: 'opencode-go',
+    model: 'opencode-go/deepseek-v4-pro',
+    protocol: 'openai',
+    region: 'global',
+    endpoint: OPENCODE_GO,
+    credentialRef: 'aiprovider/opencode-go',
+    priceIn: 2,
+    priceOut: 8,
+    concurrency: 4,
+  },
+  {
+    id: 'anthropic:claude-sonnet',
+    provider: 'anthropic',
+    model: 'claude-sonnet',
+    protocol: 'anthropic',
+    region: 'us',
+    endpoint: 'https://api.anthropic.com',
+    credentialRef: 'anthropic.api-key',
+    priceIn: 3,
+    priceOut: 15,
+    concurrency: 4,
+  },
+  {
+    id: 'anthropic:claude-opus',
+    provider: 'anthropic',
+    model: 'claude-opus',
+    protocol: 'anthropic',
+    region: 'us',
+    endpoint: 'https://api.anthropic.com',
+    credentialRef: 'anthropic.api-key',
+    priceIn: 15,
+    priceOut: 75,
+    concurrency: 2,
+  },
+  {
+    id: 'glm:glm-flash',
+    provider: 'glm',
+    model: 'glm/glm-flash',
+    protocol: 'anthropic',
+    region: 'cn',
+    endpoint: 'https://open.bigmodel.cn/api/anthropic',
+    credentialRef: 'aiprovider/glm',
+    priceIn: 1,
+    priceOut: 4,
+    concurrency: 4,
+  },
 ]
 
 const AUTHOR_TEXT = 'openrouter:deepseek-v4.1-flash'
@@ -72,8 +148,14 @@ const EXPLICIT: Record<string, Array<[string, string]>> = {
     ['claude-sonnet', 'anthropic:claude-sonnet'],
     ['claude-opus', 'anthropic:claude-opus'],
   ],
-  'inner-review': [['opencode-go/glm-5.1', 'opencode-go:glm-5.1'], ['xiaomi/mimo-v2.6-flash', REVIEWER]],
-  'inner-review:opencode': [['opencode-go/glm-5.1', 'opencode-go:glm-5.1'], ['xiaomi/mimo-v2.6-flash', REVIEWER]],
+  'inner-review': [
+    ['opencode-go/glm-5.1', 'opencode-go:glm-5.1'],
+    ['xiaomi/mimo-v2.6-flash', REVIEWER],
+  ],
+  'inner-review:opencode': [
+    ['opencode-go/glm-5.1', 'opencode-go:glm-5.1'],
+    ['xiaomi/mimo-v2.6-flash', REVIEWER],
+  ],
   'inner-review:claude-code': [['claude-sonnet', 'anthropic:claude-sonnet']],
   'panel-review': [['xiaomi/mimo-v2.6-flash', REVIEWER]],
   'outer-review': [['xiaomi/mimo-v2.6-flash', REVIEWER]],
@@ -94,7 +176,8 @@ export interface SeedReport {
 export const E2E_AUTHOR = 'e2e-stub:author'
 export const E2E_REVIEWER = 'e2e-stub:reviewer'
 export const E2E_REF = 'aiprovider/e2e-stub'
-const e2eEndpoint = (): string => `http://127.0.0.1:${Number(process.env.E2E_STUB_PORT ?? 18089)}/v1`
+const e2eEndpoint = (): string =>
+  `http://127.0.0.1:${Number(process.env.E2E_STUB_PORT ?? 18089)}/v1`
 
 export async function seedDevRoutes(
   pool: Queryable,
@@ -104,7 +187,12 @@ export async function seedDevRoutes(
   for (const p of PURPOSES) {
     await pool.query(
       `insert into purpose (name, protocol, tools, counts_to_budget) values ($1, $2, $3, $4) on conflict (name) do nothing`,
-      [p.id, p.wire === 'text' ? null : p.wire, p.tools, p.chargesAttempt === true || p.group === 'review-lanes'],
+      [
+        p.id,
+        p.wire === 'text' ? null : p.wire,
+        p.tools,
+        p.chargesAttempt === true || p.group === 'review-lanes',
+      ],
     )
   }
   for (const [name, protocol, counts] of EXTRA_PURPOSES) {
@@ -117,23 +205,37 @@ export async function seedDevRoutes(
   // The OpenRouter credential: sealed under CONNECTOR_SECRET_KEY when the key is at hand, else whatever is stored.
   let credentialStored = false
   const master = parseOptionalMasterKey(opts.masterKeyHex, 'CONNECTOR_SECRET_KEY')
-  const store = opts.credentialPool && master ? new AiProviderCredentialStore(opts.credentialPool, master) : null
+  const store =
+    opts.credentialPool && master
+      ? new AiProviderCredentialStore(opts.credentialPool, master)
+      : null
   if (store) await store.onModuleInit()
   if (store && opts.openrouterKey?.trim()) {
-    await store.save('openrouter', OPENROUTER_REF, { kind: 'bearer', value: opts.openrouterKey.trim() })
+    await store.save('openrouter', OPENROUTER_REF, {
+      kind: 'bearer',
+      value: opts.openrouterKey.trim(),
+    })
     credentialStored = true
   }
   const have = new Set<string>()
-  const stored = await pool.query<{ auth_ref: string }>(`select auth_ref from ai_provider_credential`).catch(() => ({ rows: [] as Array<{ auth_ref: string }> }))
+  const stored = await pool
+    .query<{ auth_ref: string }>(`select auth_ref from ai_provider_credential`)
+    .catch(() => ({ rows: [] as Array<{ auth_ref: string }> }))
   for (const r of stored.rows) have.add(r.auth_ref)
   const anthropicEnv = !!process.env.ANTHROPIC_API_KEY?.trim()
 
   const e2e = opts.e2e === true
   if (e2e) {
-    if (!store) throw new Error('--e2e needs CONNECTOR_SECRET_KEY: the stub credential is a SecretStore placeholder')
+    if (!store)
+      throw new Error(
+        '--e2e needs CONNECTOR_SECRET_KEY: the stub credential is a SecretStore placeholder',
+      )
     await store.save('e2e-stub', E2E_REF, { kind: 'bearer', value: 'e2e-stub-placeholder' })
   }
-  for (const [id, model] of [[E2E_AUTHOR, 'e2e-stub/author'], [E2E_REVIEWER, 'e2e-stub/reviewer']]) {
+  for (const [id, model] of [
+    [E2E_AUTHOR, 'e2e-stub/author'],
+    [E2E_REVIEWER, 'e2e-stub/reviewer'],
+  ]) {
     await pool.query(
       `insert into provider_route (id, provider, model, protocol, region, endpoint, credential_ref,
          price_in_per_mtok, price_out_per_mtok, concurrency, local, supports_cache, enabled)
@@ -146,7 +248,10 @@ export async function seedDevRoutes(
 
   const report: SeedReport = { enabled: [], disabled: [], purposeRoutes: 0, credentialStored, e2e }
   for (const r of DEV_ROUTES) {
-    const ok = r.credentialRef === 'anthropic.api-key' ? anthropicEnv || have.has(r.credentialRef) : have.has(r.credentialRef) && !!master
+    const ok =
+      r.credentialRef === 'anthropic.api-key'
+        ? anthropicEnv || have.has(r.credentialRef)
+        : have.has(r.credentialRef) && !!master
     if (ok) report.enabled.push(r.id)
     else report.disabled.push({ route: r.id, why: `no credential for ${r.credentialRef}` })
     await pool.query(
@@ -157,17 +262,36 @@ export async function seedDevRoutes(
          region = excluded.region, endpoint = excluded.endpoint, credential_ref = excluded.credential_ref,
          price_in_per_mtok = excluded.price_in_per_mtok, price_out_per_mtok = excluded.price_out_per_mtok,
          concurrency = excluded.concurrency, enabled = excluded.enabled`,
-      [r.id, r.provider, r.model, r.protocol, r.region, r.endpoint, r.credentialRef, r.priceIn, r.priceOut, r.concurrency, ok],
+      [
+        r.id,
+        r.provider,
+        r.model,
+        r.protocol,
+        r.region,
+        r.endpoint,
+        r.credentialRef,
+        r.priceIn,
+        r.priceOut,
+        r.concurrency,
+        ok,
+      ],
     )
   }
 
   const byId = new Map(DEV_ROUTES.map((r) => [r.id, r]))
-  const { rows: purposes } = await pool.query<{ name: string; protocol: string | null; local_only: boolean }>(
-    `select name, protocol, local_only from purpose order by name`,
-  )
+  const { rows: purposes } = await pool.query<{
+    name: string
+    protocol: string | null
+    local_only: boolean
+  }>(`select name, protocol, local_only from purpose order by name`)
   for (const p of purposes) {
     if (p.local_only) continue // no local route in development; reported by MGW as not admitted
-    const rows = EXPLICIT[p.name] ?? [[byId.get(p.protocol === 'anthropic' ? ANTHROPIC_TEXT : AUTHOR_TEXT)!.model, p.protocol === 'anthropic' ? ANTHROPIC_TEXT : AUTHOR_TEXT]]
+    const rows = EXPLICIT[p.name] ?? [
+      [
+        byId.get(p.protocol === 'anthropic' ? ANTHROPIC_TEXT : AUTHOR_TEXT)!.model,
+        p.protocol === 'anthropic' ? ANTHROPIC_TEXT : AUTHOR_TEXT,
+      ],
+    ]
     for (const [model, real] of rows) {
       const routeId = !e2e ? real : real === REVIEWER ? E2E_REVIEWER : E2E_AUTHOR
       await pool.query(

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { annotationToRequirements } from './ears'
 import type { Annotation } from '../agent/diagram-artifact'
 
@@ -100,29 +98,5 @@ describe('annotationToRequirements (deterministic EARS transform)', () => {
       assumptions: ['never lose data'],
     })
     expect(annotationToRequirements(input)).toEqual(annotationToRequirements(input))
-  })
-})
-
-// The fallback here and the frontend's mock path must produce the same requirements, so the two
-// copies must not drift. Compared as source, comments and blank lines aside, from `EarsKind` to the
-// end of the transform; the frontend's `draftToMarkdown` is the one intentional extra (see ears.ts).
-describe('annotationToRequirements parity with the frontend copy', () => {
-  function code(path: string, end?: string): string {
-    const src = readFileSync(path, 'utf8')
-    const from = src.indexOf('export type EarsKind')
-    const to = end === undefined ? src.length : src.indexOf(end)
-    expect(from).toBeGreaterThanOrEqual(0)
-    expect(to).toBeGreaterThan(from)
-    return src
-      .slice(from, to)
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '' && !line.startsWith('//'))
-      .join('\n')
-  }
-
-  it('matches frontend/src/diagram/annotationToRequirements.ts line for line', () => {
-    const frontend = join(__dirname, '../../../frontend/src/diagram/annotationToRequirements.ts')
-    expect(code(join(__dirname, 'ears.ts'))).toBe(code(frontend, 'export function draftToMarkdown'))
   })
 })

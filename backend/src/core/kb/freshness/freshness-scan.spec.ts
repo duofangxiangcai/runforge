@@ -162,7 +162,10 @@ describe('scanWiki', () => {
   it('keeps scanning when the store cannot say when a page was edited', async () => {
     const report = await scanWiki({
       wiki: 'general-wiki',
-      pages: [page('a.md', "['sampleapp-core:src/**']"), page('b.md', "['sampleapp-core:gone/**']")],
+      pages: [
+        page('a.md', "['sampleapp-core:src/**']"),
+        page('b.md', "['sampleapp-core:gone/**']"),
+      ],
       lastEdited: async () => {
         throw new Error('store down')
       },

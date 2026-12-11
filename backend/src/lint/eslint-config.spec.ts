@@ -25,7 +25,9 @@ function eslintBin(): string {
 function lint(source: string): string[] {
   const run = spawnSync(
     process.execPath,
-    [eslintBin(), '--stdin', '--stdin-filename', 'src/__probe__.ts', '-f', 'json'],
+    // The typed project service requires a filename that exists in tsconfig's project. A virtual
+    // name is rejected before any rule runs, so use this real spec file as the lint target name.
+    [eslintBin(), '--stdin', '--stdin-filename', 'src/lint/eslint-config.spec.ts', '-f', 'json'],
     { cwd: BACKEND_ROOT, input: source, encoding: 'utf8' },
   )
   if (run.error) throw run.error

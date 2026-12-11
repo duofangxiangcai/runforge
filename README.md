@@ -88,7 +88,7 @@ cd backend  && npm run lint:check && npm run typecheck && npm run format:check
 cd frontend && npm run lint:check && npm run typecheck && npm run format:check
 ```
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full development flow. Changes are summarised in [`CHANGELOG.md`](CHANGELOG.md); the license is [MIT](LICENSE).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full development flow. Changes are summarised in [`CHANGELOG.md`](CHANGELOG.md); the license is [AGPL-3.0](LICENSE).
 
 ## Unified login (Keycloak)
 

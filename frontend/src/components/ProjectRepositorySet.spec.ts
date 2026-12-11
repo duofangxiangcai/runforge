@@ -13,9 +13,8 @@ vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-  ElMessage: Object.assign(vi.fn(), message),
-  ElMessageBox: { confirm: vi.fn(async () => undefined), alert: vi.fn(), prompt: vi.fn() },
-
+    ElMessage: Object.assign(vi.fn(), message),
+    ElMessageBox: { confirm: vi.fn(async () => undefined), alert: vi.fn(), prompt: vi.fn() },
   }
 })
 vi.mock('@/i18n/composable', () => ({
@@ -73,21 +72,21 @@ const focus = vi.fn()
 const UiSelectStub = {
   props: ['modelValue', 'options', 'disabled', 'allowCreate'],
   emits: ['update:modelValue', 'filter', 'enter'],
-    setup(
-      props: {
-        modelValue?: unknown
-        options?: { label: string; value: unknown }[]
-      },
-      {
-        emit,
-        expose,
-        slots,
-      }: {
-        emit: (event: string, ...args: unknown[]) => void
-        expose: (exposed: Record<string, unknown>) => void
-        slots: { default?: () => unknown[] }
-      },
-    ) {
+  setup(
+    props: {
+      modelValue?: unknown
+      options?: { label: string; value: unknown }[]
+    },
+    {
+      emit,
+      expose,
+      slots,
+    }: {
+      emit: (event: string, ...args: unknown[]) => void
+      expose: (exposed: Record<string, unknown>) => void
+      slots: { default?: () => unknown[] }
+    },
+  ) {
     const input = ref<HTMLInputElement | null>(null)
     let open = false
     let hover = -1
@@ -117,7 +116,7 @@ const UiSelectStub = {
         }
       }
       walk(slots.default?.() ?? [])
-      return result.length ? result : props.options ?? []
+      return result.length ? result : (props.options ?? [])
     }
     function close(): void {
       if (input.value) input.value.value = ''
@@ -149,7 +148,7 @@ const UiSelectStub = {
     expose({ elRef: { focus, blur: close } })
     return { input, onInput, onKeydown, commit }
   },
-    template: `<span :disabled="disabled">
+  template: `<span :disabled="disabled">
       <select :value="modelValue" :disabled="disabled" @change="$emit('update:modelValue', Number($event.target.value))">
         <option v-for="o in options" :key="String(o.value)" :value="o.value" @click="commit(o.value)">{{ o.label }}</option>
         <slot />
@@ -617,7 +616,9 @@ describe('ProjectRepositorySet repository groups', () => {
     expect(w.find('.list-row[data-repo="standalone"] [data-test="make-anchor"]').exists()).toBe(
       false,
     )
-    expect(w.find('.list-row[data-repo="example/docs"] [data-test="make-anchor"]').exists()).toBe(false)
+    expect(w.find('.list-row[data-repo="example/docs"] [data-test="make-anchor"]').exists()).toBe(
+      false,
+    )
   })
 
   it('keeps the entry row above the groups', async () => {
@@ -1002,7 +1003,9 @@ describe('ProjectRepositorySet repository groups', () => {
           depth: 1,
           via: 'bitbucket/PSA/person',
           member: null,
-          edges: [edge('bitbucket/PSA/billing', 'bitbucket/PSA/person', 'de.example:person-client')],
+          edges: [
+            edge('bitbucket/PSA/billing', 'bitbucket/PSA/person', 'de.example:person-client'),
+          ],
         },
         {
           project: 'example/docs',

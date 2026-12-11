@@ -22,18 +22,26 @@ export function verdictKey(i: VerdictKeyInput): string | null {
 }
 
 // K-161: a Plan with peer heads shares Verdicts across its Runs; otherwise per Run. No Run → no reuse.
-export function runScope(run: ChainRequest['run'], peerHeads: ChainRequest['peerHeads']): string | null {
+export function runScope(
+  run: ChainRequest['run'],
+  peerHeads: ChainRequest['peerHeads'],
+): string | null {
   if (!run.id) return null
   return run.planId && peerHeads.length > 0 ? `plan:${run.planId}` : `run:${run.id}`
 }
 
-export function treeHashFor(scope: GateDecl['treeScope'], tree: { whole: string; codeNoCi: string }): string {
+export function treeHashFor(
+  scope: GateDecl['treeScope'],
+  tree: { whole: string; codeNoCi: string },
+): string {
   return scope === 'code-no-ci' ? tree.codeNoCi : tree.whole
 }
 
 // sha256(sorted lane ids, criteria texts, reviewer Agent fingerprints).
 export function panelFingerprint(gate: GateDecl): string {
-  const lanes = [...(gate.panel?.lanes ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const lanes = [...(gate.panel?.lanes ?? [])].sort((a, b) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  )
   return `pfp1:${sha256Hex(
     canonicalJson(
       lanes.map((l) => ({
@@ -73,8 +81,15 @@ export function gateKey(
 }
 
 // NEW-R3-4: the content of a Finding, beside its stable ref, for override keys.
-export function findingContentHash(f: Pick<Finding, 'title' | 'detail' | 'reproduction' | 'locus'>): string {
+export function findingContentHash(
+  f: Pick<Finding, 'title' | 'detail' | 'reproduction' | 'locus'>,
+): string {
   return `fh1:${sha256Hex(
-    canonicalJson({ title: f.title, detail: f.detail, reproduction: f.reproduction, locus: f.locus ?? null }),
+    canonicalJson({
+      title: f.title,
+      detail: f.detail,
+      reproduction: f.reproduction,
+      locus: f.locus ?? null,
+    }),
   ).slice(0, 32)}`
 }

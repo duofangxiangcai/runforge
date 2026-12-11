@@ -178,7 +178,10 @@ describe('UsersController — authorisation (F-01)', () => {
   it('accepts a non-string role rather than rejecting it', async () => {
     const { controller } = await makeController()
     await expect(
-      controller.create({ name: 'Ada', email: 'ada@de.example.com', role: 5 as never }, ADMIN_TOKEN),
+      controller.create(
+        { name: 'Ada', email: 'ada@de.example.com', role: 5 as never },
+        ADMIN_TOKEN,
+      ),
     ).resolves.toMatchObject({ name: 'Ada', email: 'ada@de.example.com' })
   })
 

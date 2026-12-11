@@ -27,11 +27,17 @@ describe('loadOidcConfig', () => {
     expect(c.idpHint).toBe('entra')
     expect(c.allowInsecureHttp).toBe(true)
     expect(c.domainSides).toEqual({ 'de.example.com': 'DE', 'cn.example.com': 'CN' })
-    expect(c.groupSides).toEqual({ '/workbench-demo/side-cn': 'CN', '/workbench-demo/side-de': 'DE' })
+    expect(c.groupSides).toEqual({
+      '/workbench-demo/side-cn': 'CN',
+      '/workbench-demo/side-de': 'DE',
+    })
   })
 
   it('keeps group paths verbatim and drops pairs without a valid side', () => {
-    const c = loadOidcConfig({ ...ENV, OIDC_SIDE_GROUPS: '/workbench-demo/Side-CN:CN, /x:XX, :DE, /y' })
+    const c = loadOidcConfig({
+      ...ENV,
+      OIDC_SIDE_GROUPS: '/workbench-demo/Side-CN:CN, /x:XX, :DE, /y',
+    })
     expect(c.groupSides).toEqual({ '/workbench-demo/Side-CN': 'CN' })
   })
 
@@ -97,7 +103,9 @@ describe('sideFor', () => {
   })
 
   it('answers null when the groups name both sides', () => {
-    expect(sideFor(cfg, 'x@de.example.com', ['/workbench-demo/side-cn', '/workbench-demo/side-de'])).toBeNull()
+    expect(
+      sideFor(cfg, 'x@de.example.com', ['/workbench-demo/side-cn', '/workbench-demo/side-de']),
+    ).toBeNull()
   })
 
   it('agrees with itself when one side is named twice', () => {
@@ -107,7 +115,9 @@ describe('sideFor', () => {
   })
 
   it('matches group paths exactly and ignores inherited keys', () => {
-    expect(sideFor(cfg, 'x@de.example.com', ['/workbench-demo/SIDE-CN', 'constructor', '__proto__'])).toBe('DE')
+    expect(
+      sideFor(cfg, 'x@de.example.com', ['/workbench-demo/SIDE-CN', 'constructor', '__proto__']),
+    ).toBe('DE')
   })
 })
 
@@ -120,9 +130,9 @@ describe('isLoginAllowed', () => {
   })
 
   it('rejects even a mapped domain while OIDC is disabled', () => {
-    expect(isLoginAllowed(loadOidcConfig({ ...ENV, OIDC_ENABLED: 'false' }), 'a@de.example.com')).toBe(
-      false,
-    )
+    expect(
+      isLoginAllowed(loadOidcConfig({ ...ENV, OIDC_ENABLED: 'false' }), 'a@de.example.com'),
+    ).toBe(false)
   })
 
   it('rejects an unmapped domain', () => {

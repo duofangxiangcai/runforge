@@ -16,7 +16,10 @@ describe('hd-ticket mapping, the workbench project', () => {
   })
 
   it('reads an ERPNext without the fields as a ticket naming no project', () => {
-    const t = hdTicketToTicket({ name: 10, subject: 'x', status: 'Open', custom_repo: 'workbench-demo/a' }, [])
+    const t = hdTicketToTicket(
+      { name: 10, subject: 'x', status: 'Open', custom_repo: 'workbench-demo/a' },
+      [],
+    )
     expect(t).toMatchObject({ repo: 'workbench-demo/a', project: '', line: '' })
   })
 

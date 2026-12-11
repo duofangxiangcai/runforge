@@ -7,10 +7,25 @@ import {
 } from './commit-tag'
 
 const COMMITS: RawTagCommit[] = [
-  { authorEmail: 'Wang@cn.example.com', authorName: 'L. Wang', tagged: true, contribution: 'ai-reviewed' },
+  {
+    authorEmail: 'Wang@cn.example.com',
+    authorName: 'L. Wang',
+    tagged: true,
+    contribution: 'ai-reviewed',
+  },
   { authorEmail: 'wang@cn.example.com', authorName: 'L. Wang', tagged: false },
-  { authorEmail: 'becker@de.example.com', authorName: 'M. Becker', tagged: true, contribution: 'ai-auto' },
-  { authorEmail: 'becker@de.example.com', authorName: 'M. Becker', tagged: true, contribution: 'human' }, // tagged, not AI
+  {
+    authorEmail: 'becker@de.example.com',
+    authorName: 'M. Becker',
+    tagged: true,
+    contribution: 'ai-auto',
+  },
+  {
+    authorEmail: 'becker@de.example.com',
+    authorName: 'M. Becker',
+    tagged: true,
+    contribution: 'human',
+  }, // tagged, not AI
   { authorEmail: '', authorName: '', tagged: false }, // unattributable — org total only
 ]
 
@@ -28,7 +43,13 @@ describe('buildSnapshot', () => {
     // ai (ai-reviewed + ai-auto) ⊆ tagged ⊆ total; the `human`-tagged becker commit is tagged but not AI
     expect(snap.org).toEqual({ tagged: 3, ai: 2, total: 5 })
     const wang = snap.authors.find((a) => a.email === 'wang@cn.example.com')
-    expect(wang).toEqual({ email: 'wang@cn.example.com', name: 'L. Wang', tagged: 1, ai: 1, total: 2 })
+    expect(wang).toEqual({
+      email: 'wang@cn.example.com',
+      name: 'L. Wang',
+      tagged: 1,
+      ai: 1,
+      total: 2,
+    })
     const becker = snap.authors.find((a) => a.email === 'becker@de.example.com')
     expect(becker).toEqual({
       email: 'becker@de.example.com',

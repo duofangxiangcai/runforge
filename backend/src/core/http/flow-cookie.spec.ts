@@ -13,7 +13,8 @@ describe('flowCookieOptions', () => {
 
   it('is not Secure in production behind a plain http callback, which could never return it', () => {
     expect(
-      flowCookieOptions('HTTP://gitlab.example.com:8080/api/auth/oidc/callback', 'production').secure,
+      flowCookieOptions('HTTP://gitlab.example.com:8080/api/auth/oidc/callback', 'production')
+        .secure,
     ).toBe(false)
   })
 

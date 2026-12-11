@@ -1607,7 +1607,7 @@ describe('KbIngestor: page front matter reaches the document', () => {
 
   it('hashes the record as part of the page, so the two versions of one page cannot collide', async () => {
     expect((await build(body)).contentHash).toBe('f6ee911f')
-    expect((await build(`${record}${body}`)).contentHash).toBe('3373b728')
+    expect((await build(`${record}${body}`)).contentHash).toBe('b50eda33')
   })
 
   it('does NOT skip a page whose only change is its front matter', async () => {

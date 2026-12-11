@@ -67,7 +67,8 @@ const integrations: LocaleModule = {
       hint: {
         KB_WIKI_BRANCH:
           'Type the branch name: GitLab cannot list the branches of a wiki repository (usually main or master).',
-        KB_PROJECT_WIKIS: 'project=wiki pairs, comma separated, e.g. tv=example/tv-wiki,abo=example/abo',
+        KB_PROJECT_WIKIS:
+          'project=wiki pairs, comma separated, e.g. tv=example/tv-wiki,abo=example/abo',
         JIRA_PROJECT_KEYS:
           'Comma separated; the first key is where new tickets go. AIWB is reserved for the built-in tickets.',
         jiraField:
@@ -229,7 +230,8 @@ const integrations: LocaleModule = {
       pending: '已保存，本服务器尚未生效（正在重试）',
       hint: {
         KB_WIKI_BRANCH: '请输入分支名：GitLab 无法列出 wiki 仓库的分支（通常为 main 或 master）。',
-        KB_PROJECT_WIKIS: 'project=wiki 键值对，以逗号分隔，例如 tv=example/tv-wiki,abo=example/abo',
+        KB_PROJECT_WIKIS:
+          'project=wiki 键值对，以逗号分隔，例如 tv=example/tv-wiki,abo=example/abo',
         JIRA_PROJECT_KEYS: '以逗号分隔；新工单建在第一个项目里。AIWB 保留给内置工单。',
         jiraField: 'Jira 站点的自定义字段 ID，例如 customfield_10066；站点没有该字段时留空。',
         wikiOtherHost:

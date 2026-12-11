@@ -7,14 +7,24 @@ import { RunEngine } from '../eng/run-engine'
 import { WfrModule } from '../wfr/wfr.module'
 import { HacTerminalGateway, HacTerminals } from './hac-terminal'
 import { HacController } from './hac.controller'
-import { HAC_ASSIST_MODEL, HAC_ENGINE, HAC_PSEUDONYMS, HAC_TERMINAL, type AssistModelPort, type PseudonymReversalPort, type RunEnginePort } from './hac.ports'
+import {
+  HAC_ASSIST_MODEL,
+  HAC_ENGINE,
+  HAC_PSEUDONYMS,
+  HAC_TERMINAL,
+  type AssistModelPort,
+  type PseudonymReversalPort,
+  type RunEnginePort,
+} from './hac.ports'
 import { HacViews } from './hac.views'
 import { HumanActionsService } from './human-actions.service'
 import './hac.schema'
 
 const ASSIST_SYSTEM: Record<'translate' | 'draft', string> = {
-  translate: 'Translate the text for a reviewer. Keep identifiers, code and quoted strings unchanged. Output only the translation.',
-  draft: 'Draft a short, factual reason or comment the reviewer can edit and confirm. Output only the draft.',
+  translate:
+    'Translate the text for a reviewer. Keep identifiers, code and quoted strings unchanged. Output only the translation.',
+  draft:
+    'Draft a short, factual reason or comment the reviewer can edit and confirm. Output only the draft.',
 }
 
 // assist over MGW (K-136, HI-9): a stateless call in the person's operation; no Verdict, no Worker.
@@ -29,7 +39,9 @@ function assistOver(mgw: ModelGateway): AssistModelPort {
         ],
         maxOutputTokens: 2000,
       })
-      return r.ok ? { ok: true, text: r.text, usageLogId: r.usageLogId } : { ok: false, error: `${r.refusal}: ${r.evidence}` }
+      return r.ok
+        ? { ok: true, text: r.text, usageLogId: r.usageLogId }
+        : { ok: false, error: `${r.refusal}: ${r.evidence}` }
     },
   }
 }
@@ -48,10 +60,20 @@ function assistOver(mgw: ModelGateway): AssistModelPort {
     HacViews,
     HacTerminals,
     HacTerminalGateway,
-    { provide: HAC_ENGINE, inject: [RunEngine], useFactory: (engine: RunEngine): RunEnginePort => engine },
+    {
+      provide: HAC_ENGINE,
+      inject: [RunEngine],
+      useFactory: (engine: RunEngine): RunEnginePort => engine,
+    },
     { provide: HAC_TERMINAL, useExisting: DEBUG_TERMINAL_PORT },
     { provide: HAC_ASSIST_MODEL, inject: [MODEL_GATEWAY_V2], useFactory: assistOver },
-    { provide: HAC_PSEUDONYMS, inject: [MODEL_GATEWAY_V2], useFactory: (mgw: ModelGateway): PseudonymReversalPort => ({ reversePseudonym: (r) => mgw.reversePseudonym(r) }) },
+    {
+      provide: HAC_PSEUDONYMS,
+      inject: [MODEL_GATEWAY_V2],
+      useFactory: (mgw: ModelGateway): PseudonymReversalPort => ({
+        reversePseudonym: (r) => mgw.reversePseudonym(r),
+      }),
+    },
   ],
   exports: [HumanActionsService],
 })

@@ -11,13 +11,24 @@ import { walk } from './walk'
 const SRC = join(__dirname, '..')
 // Run-scoped components (the ones that act for one Run).
 const RUN_SCOPED = [
-  'engine/eng', 'engine/hac', 'engine/la', 'engine/swp', 'visit/vex', 'visit/jdg', 'runtime/cap', 'edges/ext/drain',
+  'engine/eng',
+  'engine/hac',
+  'engine/la',
+  'engine/swp',
+  'visit/vex',
+  'visit/jdg',
+  'runtime/cap',
+  'edges/ext/drain',
 ]
 const LEVELS = new Set(['log', 'debug', 'verbose', 'warn', 'error', 'info', 'fatal'])
 const LOGGERS = new Set(['logger', 'log'])
 
 const isFn = (n: ts.Node): n is ts.FunctionLikeDeclaration =>
-  ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ts.isConstructorDeclaration(n)
+  ts.isFunctionDeclaration(n) ||
+  ts.isMethodDeclaration(n) ||
+  ts.isArrowFunction(n) ||
+  ts.isFunctionExpression(n) ||
+  ts.isConstructorDeclaration(n)
 
 function bindsRunId(name: ts.BindingName): boolean {
   if (ts.isIdentifier(name)) return name.text === 'runId'
@@ -41,7 +52,11 @@ function loggerCall(call: ts.CallExpression): boolean {
   const e = call.expression
   if (!ts.isPropertyAccessExpression(e) || !LEVELS.has(e.name.text)) return false
   const target = e.expression
-  const base = ts.isPropertyAccessExpression(target) ? target.name.text : ts.isIdentifier(target) ? target.text : ''
+  const base = ts.isPropertyAccessExpression(target)
+    ? target.name.text
+    : ts.isIdentifier(target)
+      ? target.text
+      : ''
   return LOGGERS.has(base)
 }
 
@@ -53,9 +68,16 @@ export function correlationViolations(): string[] {
       const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
       const visit = (n: ts.Node, scoped: boolean): void => {
         const here = isFn(n) ? scoped || declaresRunId(n) : scoped
-        if (ts.isCallExpression(n) && here && loggerCall(n) && !n.arguments.some((a) => a.getText(sf).includes('runId'))) {
+        if (
+          ts.isCallExpression(n) &&
+          here &&
+          loggerCall(n) &&
+          !n.arguments.some((a) => a.getText(sf).includes('runId'))
+        ) {
           const { line } = sf.getLineAndCharacterOfPosition(n.getStart(sf))
-          bad.push(`${relative(SRC, file)}:${line + 1} log call without runId in a function that has it`)
+          bad.push(
+            `${relative(SRC, file)}:${line + 1} log call without runId in a function that has it`,
+          )
         }
         ts.forEachChild(n, (c) => visit(c, here))
       }

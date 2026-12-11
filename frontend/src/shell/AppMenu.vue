@@ -253,9 +253,7 @@
             @keydown="onTabKeydown($event, index)"
           >
             <span class="app-menu__tile">
-              <AppIcon
-                :name="c.icon"
-              />
+              <AppIcon :name="c.icon" />
             </span>
             <span class="app-menu__text">
               <span class="app-menu__category-label">{{ $t(categoryLabelKey(c)) }}</span>

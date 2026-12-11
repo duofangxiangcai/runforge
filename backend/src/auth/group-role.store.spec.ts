@@ -87,7 +87,10 @@ describe('GroupRoleStore', () => {
     // Inserted out of alphabetical order so the `order by group_path` assertion below is real.
     await s.upsert('/workbench-demo/b', 'Viewer', 'admin')
     await s.upsert('/workbench-demo/a', 'Admin', 'admin')
-    expect((await s.list()).map((r) => r.groupPath)).toEqual(['/workbench-demo/a', '/workbench-demo/b'])
+    expect((await s.list()).map((r) => r.groupPath)).toEqual([
+      '/workbench-demo/a',
+      '/workbench-demo/b',
+    ])
     await s.clear('/workbench-demo/a')
     expect((await s.list()).map((r) => r.groupPath)).toEqual(['/workbench-demo/b'])
   })
@@ -97,7 +100,10 @@ describe('GroupRoleStore', () => {
     await s.onApplicationBootstrap()
     await s.upsert('/workbench-demo/a', 'Admin', 'admin')
     await s.upsert('/workbench-demo/b', 'Viewer', 'admin')
-    expect(await s.mapping()).toEqual({ '/workbench-demo/a': 'Admin', '/workbench-demo/b': 'Viewer' })
+    expect(await s.mapping()).toEqual({
+      '/workbench-demo/a': 'Admin',
+      '/workbench-demo/b': 'Viewer',
+    })
   })
 
   it('mapping() is empty before anything is configured', async () => {

@@ -9,7 +9,9 @@ import {
 
 describe('repoSlug', () => {
   it('flattens the project path and drops the .git suffix', () => {
-    expect(repoSlug('https://gitlab.example.com/workbench-demo/ai-workbench.git')).toBe('example-ai-workbench')
+    expect(repoSlug('https://gitlab.example.com/workbench-demo/ai-workbench.git')).toBe(
+      'workbench-demo-ai-workbench',
+    )
   })
 
   it('keeps nested subgroups distinguishable', () => {

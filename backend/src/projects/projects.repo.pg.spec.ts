@@ -59,7 +59,13 @@ describe('ProjectsRepo.copy', () => {
     await store.write(p.id, async (current) =>
       edited(
         current,
-        { kind: 'repository', repo: 'workbench-demo/Docs', role: 'write', anchor: true, note: 'home' },
+        {
+          kind: 'repository',
+          repo: 'workbench-demo/Docs',
+          role: 'write',
+          anchor: true,
+          note: 'home',
+        },
         {
           kind: 'repository',
           repo: 'workbench-demo/legacy',
@@ -67,7 +73,12 @@ describe('ProjectsRepo.copy', () => {
           clone: { strategy: 'partial', paths: ['src'], historyDays: 30 },
         },
         { kind: 'line', line: 'default', refs: { 'workbench-demo/docs': 'develop' } },
-        { kind: 'line', line: 'version/5.0', label: '5.0', refs: { 'workbench-demo/legacy': 'version/5' } },
+        {
+          kind: 'line',
+          line: 'version/5.0',
+          label: '5.0',
+          refs: { 'workbench-demo/legacy': 'version/5' },
+        },
         { kind: 'settings', repoCap: 5, repoTickets: true, intake: true },
       ),
     )

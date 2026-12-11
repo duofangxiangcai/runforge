@@ -172,27 +172,69 @@ export interface GitHostPort {
   ): Promise<PortRead<PipelineFacts[]>>
   readJobs(project: string, pipelineId: number, ctx: CallContext): Promise<PortRead<JobFacts[]>>
   readApprovals(ref: MrRef, ctx: CallContext): Promise<PortRead<ApprovalFacts>>
-  readBranch(project: string, branch: string, ctx: CallContext): Promise<PortRead<{ headSha: string }>>
-  readFile(project: string, ref: string, path: string, maxBytes: number, ctx: CallContext): Promise<PortRead<string>>
+  readBranch(
+    project: string,
+    branch: string,
+    ctx: CallContext,
+  ): Promise<PortRead<{ headSha: string }>>
+  readFile(
+    project: string,
+    ref: string,
+    path: string,
+    maxBytes: number,
+    ctx: CallContext,
+  ): Promise<PortRead<string>>
   // `from` '' = the project's default branch.
-  compare(project: string, from: string, to: string, ctx: CallContext): Promise<PortRead<CompareFacts>>
+  compare(
+    project: string,
+    from: string,
+    to: string,
+    ctx: CallContext,
+  ): Promise<PortRead<CompareFacts>>
   // Repositories a ticket's work may touch: the Run's own, then projects whose MRs mention the ticket.
-  discoverRepoCandidates(project: string, ticket: string, ctx: CallContext): Promise<PortRead<Array<{ repo: string; why: string }>>>
-  readMrActivity(ref: MrRef, ctx: CallContext): Promise<PortRead<{ lastPushAt: string | null; changedFiles: number }>>
-  readProtectedBranch(project: string, branch: string, ctx: CallContext): Promise<PortRead<ProtectedBranchFacts>>
+  discoverRepoCandidates(
+    project: string,
+    ticket: string,
+    ctx: CallContext,
+  ): Promise<PortRead<Array<{ repo: string; why: string }>>>
+  readMrActivity(
+    ref: MrRef,
+    ctx: CallContext,
+  ): Promise<PortRead<{ lastPushAt: string | null; changedFiles: number }>>
+  readProtectedBranch(
+    project: string,
+    branch: string,
+    ctx: CallContext,
+  ): Promise<PortRead<ProtectedBranchFacts>>
   // Blob paths of the tree at `ref` down to maxDepth directories (PKT evidence scan); over the page cap
   // → truncated, never an error. absent: unknown ref / project.
-  listTree(project: string, ref: string, opts: { maxDepth: number }, ctx: CallContext): Promise<PortRead<{ paths: string[]; truncated: boolean }>>
+  listTree(
+    project: string,
+    ref: string,
+    opts: { maxDepth: number },
+    ctx: CallContext,
+  ): Promise<PortRead<{ paths: string[]; truncated: boolean }>>
 
   publishMr(req: PublishRequest, w: WriteContext): Promise<WriteOutcome<MrRef>>
   undraft(ref: MrRef, w: WriteContext): Promise<WriteOutcome<void>>
-  merge(ref: MrRef, w: WriteContext & { expect: string; message?: string }): Promise<WriteOutcome<{ mergeSha: string }>>
+  merge(
+    ref: MrRef,
+    w: WriteContext & { expect: string; message?: string },
+  ): Promise<WriteOutcome<{ mergeSha: string }>>
   // Closes an MR (publish-mr closes the same Run's older MR, PI-8). Closed already = applied.
   closeMr(ref: MrRef, w: WriteContext): Promise<WriteOutcome<void>>
   // Title and/or description (publish-mr-meta). The same values again = applied without a write.
-  updateMr(ref: MrRef, patch: { title?: string; description?: string }, w: WriteContext): Promise<WriteOutcome<void>>
+  updateMr(
+    ref: MrRef,
+    patch: { title?: string; description?: string },
+    w: WriteContext,
+  ): Promise<WriteOutcome<void>>
   comment(ref: MrRef, body: string, w: WriteContext): Promise<WriteOutcome<{ noteId: number }>>
-  retryJob(project: string, jobId: number, w: WriteContext): Promise<WriteOutcome<{ newJobId: number }>>
+  retryJob(
+    project: string,
+    jobId: number,
+    w: WriteContext,
+  ): Promise<WriteOutcome<{ newJobId: number }>>
 
   pushNormalised(req: NormalisedPush, w: WriteContext): Promise<WriteOutcome<{ headSha: string }>>
   pushUnitBranch(req: UnitBranchPush, w: WriteContext): Promise<WriteOutcome<{ headSha: string }>>
@@ -201,9 +243,15 @@ export interface GitHostPort {
   // the current head and no commit, so a retry after an unknown result never commits twice.
   commitFiles(req: CommitFilesRequest, w: WriteContext): Promise<WriteOutcome<{ headSha: string }>>
 
-  confirm(op: GitHostWriteOp, w: WriteContext): Promise<PortRead<{ applied: boolean; value?: unknown }>>
+  confirm(
+    op: GitHostWriteOp,
+    w: WriteContext,
+  ): Promise<PortRead<{ applied: boolean; value?: unknown }>>
 
-  issueCloneCredential(req: CloneCredentialRequest, ctx: CallContext): Promise<WriteOutcome<CloneCredential>>
+  issueCloneCredential(
+    req: CloneCredentialRequest,
+    ctx: CallContext,
+  ): Promise<WriteOutcome<CloneCredential>>
   revokeCloneCredentials(
     sel: { attemptId: string } | { runId: string },
     ctx: CallContext,

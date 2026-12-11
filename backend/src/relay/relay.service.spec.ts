@@ -954,10 +954,19 @@ describe('RelayService assignment', () => {
   it('assigns everyone in one call, after the ticket exists', async () => {
     const { svc, assigns } = makeWithAssign()
 
-    const res = await svc.createWithAttachments(WANG, CREATE, [], ['wang@cn.example.com', 'becker@de.example.com'])
+    const res = await svc.createWithAttachments(
+      WANG,
+      CREATE,
+      [],
+      ['wang@cn.example.com', 'becker@de.example.com'],
+    )
 
     expect(assigns).toEqual([
-      { doctype: 'HD Ticket', docname: '1', users: ['wang@cn.example.com', 'becker@de.example.com'] },
+      {
+        doctype: 'HD Ticket',
+        docname: '1',
+        users: ['wang@cn.example.com', 'becker@de.example.com'],
+      },
     ])
     expect(res.ticket.assignees).toEqual(['wang@cn.example.com', 'becker@de.example.com'])
     expect(res.failedAssignees).toEqual([])
@@ -972,9 +981,16 @@ describe('RelayService assignment', () => {
   it('records the assignment as a ticket activity', async () => {
     const { svc, activities } = makeWithAssign()
 
-    await svc.createWithAttachments(WANG, CREATE, [], ['wang@cn.example.com', 'becker@de.example.com'])
+    await svc.createWithAttachments(
+      WANG,
+      CREATE,
+      [],
+      ['wang@cn.example.com', 'becker@de.example.com'],
+    )
 
-    expect(activities).toEqual([{ ticket: '1', action: 'assigned wang@cn.example.com, becker@de.example.com' }])
+    expect(activities).toEqual([
+      { ticket: '1', action: 'assigned wang@cn.example.com, becker@de.example.com' },
+    ])
   })
 
   // The row says the assignment happened, so writing it when the assignment did not is worse than
@@ -1068,7 +1084,10 @@ describe('RelayService.list assignment', () => {
   })
 
   it('puts each ticket’s assignees on its own row', async () => {
-    const { svc } = makeWithTodos([todo('1', 'wang@cn.example.com'), todo('2', 'becker@de.example.com')])
+    const { svc } = makeWithTodos([
+      todo('1', 'wang@cn.example.com'),
+      todo('2', 'becker@de.example.com'),
+    ])
     await svc.create(WANG, CREATE)
     await svc.create(WANG, CREATE)
 
@@ -1653,7 +1672,10 @@ describe('RelayService.setAssignees', () => {
     const { svc, added, removed } = makeWithRoster(['wang@cn.example.com', 'becker@de.example.com'])
     const t = await svc.create(WANG, CREATE)
 
-    await svc.setAssignees(WANG, { id: t.id, assignees: ['becker@de.example.com', 'li@cn.example.com'] })
+    await svc.setAssignees(WANG, {
+      id: t.id,
+      assignees: ['becker@de.example.com', 'li@cn.example.com'],
+    })
 
     expect(added).toEqual([['li@cn.example.com']])
     expect(removed).toEqual(['wang@cn.example.com'])
@@ -1676,7 +1698,10 @@ describe('RelayService.setAssignees', () => {
     const { svc, activities } = makeWithRoster(['wang@cn.example.com', 'becker@de.example.com'])
     const t = await svc.create(WANG, CREATE)
 
-    await svc.setAssignees(WANG, { id: t.id, assignees: ['becker@de.example.com', 'li@cn.example.com'] })
+    await svc.setAssignees(WANG, {
+      id: t.id,
+      assignees: ['becker@de.example.com', 'li@cn.example.com'],
+    })
 
     expect(activities).toEqual([
       { ticket: t.id, action: 'assigned li@cn.example.com & unassigned wang@cn.example.com' },

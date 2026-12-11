@@ -348,15 +348,27 @@ describe('renderChangeSet over the chain own draft', () => {
 
 describe('renderChangeSet with the citations of an answered run', () => {
   const cited = [
-    { documentId: 'gitlab:workbench-demo/handbook/deploy', anchor: 'the-second-failure', label: 'Deploy' },
-    { documentId: 'wiki:workbench-demo/sampleapp/guidelines/node.md', anchor: '', label: 'Node guidelines' },
+    {
+      documentId: 'gitlab:workbench-demo/handbook/deploy',
+      anchor: 'the-second-failure',
+      label: 'Deploy',
+    },
+    {
+      documentId: 'wiki:workbench-demo/sampleapp/guidelines/node.md',
+      anchor: '',
+      label: 'Node guidelines',
+    },
   ]
 
   it('names each source and tells the author to cite it under the claim it supports', () => {
     const rendered = renderChangeSet({ ...request, citations: cited })
-    expect(rendered).toContain('- Deploy (gitlab:workbench-demo/handbook/deploy#the-second-failure)')
+    expect(rendered).toContain(
+      '- Deploy (gitlab:workbench-demo/handbook/deploy#the-second-failure)',
+    )
     // An empty anchor renders no hash, so a citation naming a whole page reads as one.
-    expect(rendered).toContain('- Node guidelines (wiki:workbench-demo/sampleapp/guidelines/node.md)')
+    expect(rendered).toContain(
+      '- Node guidelines (wiki:workbench-demo/sampleapp/guidelines/node.md)',
+    )
     expect(rendered).toContain('under the claim it supports')
     expect(rendered).toContain('Cite no source that is not in this list')
   })
@@ -371,7 +383,9 @@ describe('renderChangeSet with the citations of an answered run', () => {
   // `answerMaterialOf` instead, which is the second home this field took the citations away from.
   it('keeps the marker the answer numbered its source with', () => {
     const rendered = renderChangeSet({ ...request, citations: [{ ...cited[0], marker: 2 }] })
-    expect(rendered).toContain('- [2] Deploy (gitlab:workbench-demo/handbook/deploy#the-second-failure)')
+    expect(rendered).toContain(
+      '- [2] Deploy (gitlab:workbench-demo/handbook/deploy#the-second-failure)',
+    )
   })
 
   it('numbers nothing the answer did not number', () => {

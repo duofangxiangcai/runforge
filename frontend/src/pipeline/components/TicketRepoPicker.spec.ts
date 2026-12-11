@@ -26,9 +26,13 @@ function mountPicker(modelValue = '') {
 }
 
 const select = (w: ReturnType<typeof mountPicker>, test: string) =>
-  w.findAllComponents({ name: 'ElSelect' }).find((c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists())
+  w
+    .findAllComponents({ name: 'ElSelect' })
+    .find((c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists())
 const options = (w: ReturnType<typeof mountPicker>, test: string) =>
-  select(w, test)!.findAllComponents({ name: 'ElOption' }).map((o) => o.props('value'))
+  select(w, test)!
+    .findAllComponents({ name: 'ElOption' })
+    .map((o) => o.props('value'))
 
 beforeEach(() => {
   vi.clearAllMocks()

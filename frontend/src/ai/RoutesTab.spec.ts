@@ -285,10 +285,7 @@ describe('RoutesTab', () => {
 
     const undoOf = async (call: number) => {
       const opts = vi.mocked(ElMessage.success).mock.calls[call]![0] as { message: unknown }
-      const holder = mount(
-        { render: () => opts.message as never },
-        { global: { stubs: stubs } },
-      )
+      const holder = mount({ render: () => opts.message as never }, { global: { stubs: stubs } })
       await holder.get('button').trigger('click')
       await flushPromises()
     }

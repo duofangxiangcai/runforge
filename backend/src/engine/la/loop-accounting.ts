@@ -84,7 +84,10 @@ export const DEFAULT_COUNTERS: Record<CounterEvent, ResolvedCounterDecl> = {
   'pressure-requeue': d('pressure-requeue', 'unit', 3),
   takeover: d('takeover', 'visit', 5),
   'input-read': d('input-read', 'visit', 3, { window: 'consecutive' }),
-  'effect-retry': d('effect-retry', 'visit', 3, { window: 'consecutive', resetOn: ['humanDecision'] }),
+  'effect-retry': d('effect-retry', 'visit', 3, {
+    window: 'consecutive',
+    resetOn: ['humanDecision'],
+  }),
 }
 
 function d(
@@ -202,7 +205,8 @@ export class LoopAccounting {
     const seenDedupe = new Set<string>()
     for (const c of charges) {
       const decl = ctx.counterTable[c.event]
-      if (!decl) throw new Error(`counter ${c.event} is not in the resolved table of ${ctx.station}`)
+      if (!decl)
+        throw new Error(`counter ${c.event} is not in the resolved table of ${ctx.station}`)
       if (c.per !== decl.per && decl.per !== 'chain' && decl.per !== 'run') {
         throw new Error(`counter ${c.event}: charged per ${c.per}, declared per ${decl.per}`)
       }
@@ -210,7 +214,15 @@ export class LoopAccounting {
         decl.per === 'chain' ? chainKey(decl.chain ?? []) : decl.per === 'run' ? '' : c.perKey
       const key = { runId: ctx.runId, event: c.event, per: decl.per, perKey }
       if (c.failureClass !== undefined && decl.skip.includes(c.failureClass)) {
-        out.push({ key, before: 0, after: 0, effective: 0, limit: decl.limit, free: decl.free, op: 'skip' })
+        out.push({
+          key,
+          before: 0,
+          after: 0,
+          effective: 0,
+          limit: decl.limit,
+          free: decl.free,
+          op: 'skip',
+        })
         continue
       }
       if (decl.dedupe === 'questionFingerprint' && c.dedupeKey) {
@@ -219,7 +231,15 @@ export class LoopAccounting {
           [ctx.runId, c.event, c.dedupeKey],
         )
         if (rowCount || seenDedupe.has(c.dedupeKey)) {
-          out.push({ key, before: 0, after: 0, effective: 0, limit: decl.limit, free: decl.free, op: 'dedupeHit' })
+          out.push({
+            key,
+            before: 0,
+            after: 0,
+            effective: 0,
+            limit: decl.limit,
+            free: decl.free,
+            op: 'dedupeHit',
+          })
           continue
         }
         seenDedupe.add(c.dedupeKey)
@@ -288,7 +308,18 @@ export class LoopAccounting {
                   reached_at = coalesce(counter.reached_at, excluded.reached_at),
                   last_class = coalesce(excluded.last_class, counter.last_class),
                   updated_at = now()`,
-          [runId, event, per, perKey, r.after, r.free, r.limit, r.reached === true, r.failureClass ?? null, SCHEMA_VERSION],
+          [
+            runId,
+            event,
+            per,
+            perKey,
+            r.after,
+            r.free,
+            r.limit,
+            r.reached === true,
+            r.failureClass ?? null,
+            SCHEMA_VERSION,
+          ],
         )
         if (r.after > r.before) {
           await tx.query(
@@ -379,7 +410,12 @@ export class LoopAccounting {
         where scope_kind = $1 and scope_key = $2 and kind = $3`,
       [q.scope.kind, key, q.kind],
     )
-    if (rows.length === 0 && q.kind === 'cost' && q.scope.kind === 'run' && this.opts.costDefaultPerRun !== undefined) {
+    if (
+      rows.length === 0 &&
+      q.kind === 'cost' &&
+      q.scope.kind === 'run' &&
+      this.opts.costDefaultPerRun !== undefined
+    ) {
       await this.setBudget(db, { scope: q.scope, kind: 'cost', limit: this.opts.costDefaultPerRun })
       rows = [{ limit_value: String(this.opts.costDefaultPerRun), breached: false }]
     }
@@ -431,11 +467,20 @@ export class LoopAccounting {
   // ---------------------------------------------------------------- Deadlines
 
   async scheduleDeadline(tx: Queryable, dl: DeadlineSpec): Promise<string> {
-    if (dl.onExpire === 'dispose' && !dl.dispose) throw new Error('a dispose Deadline needs its cleanup')
+    if (dl.onExpire === 'dispose' && !dl.dispose)
+      throw new Error('a dispose Deadline needs its cleanup')
     const { rows } = await tx.query<{ id: string }>(
       `insert into deadline (run_id, subject, after, due_at, on_expire, dispose, audience, schema_version)
        values ($1, $2, $3::interval, now() + $3::interval, $4, $5, $6, $7) returning id`,
-      [dl.runId, JSON.stringify(dl.subject), dl.after, dl.onExpire, dl.dispose ?? null, JSON.stringify(dl.audience), SCHEMA_VERSION],
+      [
+        dl.runId,
+        JSON.stringify(dl.subject),
+        dl.after,
+        dl.onExpire,
+        dl.dispose ?? null,
+        JSON.stringify(dl.audience),
+        SCHEMA_VERSION,
+      ],
     )
     return rows[0].id
   }
@@ -462,7 +507,12 @@ export class LoopAccounting {
         order by due_at limit $1`,
       [limit],
     )
-    return rows.map((r) => ({ id: r.id, runId: r.run_id, subject: r.subject, onExpire: r.on_expire }))
+    return rows.map((r) => ({
+      id: r.id,
+      runId: r.run_id,
+      subject: r.subject,
+      onExpire: r.on_expire,
+    }))
   }
 
   /** ENG, inside the 'deadline' move: at most one remind notification per Run per local day (LI-8). */
@@ -484,9 +534,10 @@ export class LoopAccounting {
       return { notify: false, audience: [] } // cancelled, disposed or not due: never moves anything
     }
     if (dl.on_expire === 'dispose') {
-      await tx.query(`update deadline set state = 'disposed', fired_count = fired_count + 1 where id = $1`, [
-        deadlineId,
-      ])
+      await tx.query(
+        `update deadline set state = 'disposed', fired_count = fired_count + 1 where id = $1`,
+        [deadlineId],
+      )
       return { dispose: dl.dispose ?? '' }
     }
     let first = true

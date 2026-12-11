@@ -89,9 +89,19 @@ describe('ProjectRepositorySetStore', () => {
       edited(
         current,
         { kind: 'repository', repo: 'workbench-demo/Docs', role: 'write', anchor: true },
-        { kind: 'repository', repo: 'workbench-demo/legacy', role: 'read', clone: { strategy: 'shallow' } },
+        {
+          kind: 'repository',
+          repo: 'workbench-demo/legacy',
+          role: 'read',
+          clone: { strategy: 'shallow' },
+        },
         { kind: 'line', line: 'default', refs: { 'workbench-demo/docs': 'develop' } },
-        { kind: 'line', line: 'version/5.0', label: '5.0', refs: { 'workbench-demo/legacy': 'version/5' } },
+        {
+          kind: 'line',
+          line: 'version/5.0',
+          label: '5.0',
+          refs: { 'workbench-demo/legacy': 'version/5' },
+        },
         { kind: 'settings', repoCap: 5, repoTickets: true },
       ),
     )
@@ -204,8 +214,18 @@ describe('ProjectRepositorySetStore', () => {
     )
     const sizes = await store.cloneSizes(['workbench-demo/legacy', 'workbench-demo/none'])
     expect(sizes).toEqual([
-      { repo: 'workbench-demo/legacy', mode: 'full', bytes: 99, measuredAt: '2026-11-04T11:00:00.000Z' },
-      { repo: 'workbench-demo/legacy', mode: 'shallow', bytes: 12, measuredAt: '2026-11-04T11:00:00.000Z' },
+      {
+        repo: 'workbench-demo/legacy',
+        mode: 'full',
+        bytes: 99,
+        measuredAt: '2026-11-04T11:00:00.000Z',
+      },
+      {
+        repo: 'workbench-demo/legacy',
+        mode: 'shallow',
+        bytes: 12,
+        measuredAt: '2026-11-04T11:00:00.000Z',
+      },
     ])
   })
 })

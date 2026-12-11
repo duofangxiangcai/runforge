@@ -199,7 +199,12 @@ describe('ConnectorOAuthService', () => {
 
   it('a grant marked needsReconnect is offered again', async () => {
     const t = make()
-    await t.store.provide('Wang@de.example.com', 'gitlab', { ...oauthGrant(), needsReconnect: true }, NOW)
+    await t.store.provide(
+      'Wang@de.example.com',
+      'gitlab',
+      { ...oauthGrant(), needsReconnect: true },
+      NOW,
+    )
     expect((await t.svc.chain(ME, '/')).url).toContain(`${GL}/oauth/authorize`)
   })
 
@@ -270,7 +275,9 @@ describe('ConnectorOAuthService', () => {
     expect(out).toEqual({ redirect: '/settings', keepCookie: true })
     expect((await t.store.status('Wang@de.example.com', 'gitlab')).configured).toBe(false)
     expect(exchangeOf(t)).toBeUndefined()
-    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({ reason: 'state-mismatch' })
+    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({
+      reason: 'state-mismatch',
+    })
     // A stray callback cannot spend the flow: its own answer still connects, exactly once.
     const real = await t.svc.callback('gitlab', flowId, { code: 'CODE', state: stateOf(url!) })
     expect(real).toEqual({ redirect: '/settings' })
@@ -295,7 +302,9 @@ describe('ConnectorOAuthService', () => {
     const { url, flowId } = await t.svc.chain(ME, '/', 'gitlab')
     await t.svc.callback('erpnext', flowId, { code: 'CODE', state: stateOf(url!) })
     expect((await t.store.status('Wang@de.example.com', 'erpnext')).configured).toBe(false)
-    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({ reason: 'state-mismatch' })
+    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({
+      reason: 'state-mismatch',
+    })
   })
 
   it('an error= on the callback is recorded as denied', async () => {
@@ -339,7 +348,9 @@ describe('ConnectorOAuthService', () => {
     })
     const expiresIn = Date.parse((stored as OAuthConnectorSecret).expiresAt) - Date.now()
     expect(expiresIn).toBeGreaterThan(7_100_000)
-    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({ result: 'connected' })
+    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({
+      result: 'connected',
+    })
     const rows = t.audit.list({})
     expect(rows).toEqual(
       expect.arrayContaining([
@@ -413,7 +424,9 @@ describe('ConnectorOAuthService', () => {
       expect.objectContaining({ otherAccount: 'l***@de.example.com' }),
     )
     expect(JSON.stringify(record.mock.calls)).not.toContain('li@de.example.com')
-    expect(JSON.stringify(await t.svc.outcomes('Wang@de.example.com'))).not.toContain('li@de.example.com')
+    expect(JSON.stringify(await t.svc.outcomes('Wang@de.example.com'))).not.toContain(
+      'li@de.example.com',
+    )
     expect(
       t.audit.list({}).some((r) => r.action === 'connector.oauth.connect' && r.outcome === 'ok'),
     ).toBe(false)
@@ -446,7 +459,9 @@ describe('ConnectorOAuthService', () => {
       },
     })
     await connectFirst(t, 'gitlab')
-    expect(await t.store.resolve('Wang@de.example.com', 'gitlab')).toMatchObject({ accessToken: 'GL-AT' })
+    expect(await t.store.resolve('Wang@de.example.com', 'gitlab')).toMatchObject({
+      accessToken: 'GL-AT',
+    })
   })
 
   it('an unconfirmed secondary GitLab email does not match', async () => {
@@ -485,7 +500,9 @@ describe('ConnectorOAuthService', () => {
       state: stateOf(out.redirect),
     })
     expect(done).toEqual({ redirect: '/settings' })
-    expect(await t.store.resolve('Wang@de.example.com', 'erpnext')).toMatchObject({ accessToken: 'ERP-AT' })
+    expect(await t.store.resolve('Wang@de.example.com', 'erpnext')).toMatchObject({
+      accessToken: 'ERP-AT',
+    })
   })
 
   it('a skipped connector does not stop the chain', async () => {
@@ -505,7 +522,9 @@ describe('ConnectorOAuthService', () => {
     const t = make({ env: { ...ENV, ERPNEXT_OAUTH_CLIENT_ID: '' } })
     // The person reaches GitLab's sign-in page and closes the tab: no callback ever arrives.
     expect((await t.svc.chain(ME, '/')).url).toContain(`${GL}/oauth/authorize`)
-    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({ reason: 'interrupted' })
+    expect((await t.svc.outcomes('Wang@de.example.com')).gitlab).toMatchObject({
+      reason: 'interrupted',
+    })
 
     expect(await t.svc.chain(ME, '/')).toEqual({ url: null, reason: 'in-cooldown' })
     expect((await t.svc.chain(ME, '/', 'gitlab')).url).toContain(`${GL}/oauth/authorize`)
@@ -700,15 +719,17 @@ describe('ConnectorOAuthService', () => {
       const state = new InMemoryOAuthStateStore()
       jest.spyOn(state, 'setClientRejection').mockRejectedValue(new Error('connection terminated'))
       const t = make({ state, over: rejecting })
-      await expect(t.svc.refresh('a@de.example.com', 'gitlab', oauthGrant())).rejects.toBeInstanceOf(
-        ClientRejectedError,
-      )
+      await expect(
+        t.svc.refresh('a@de.example.com', 'gitlab', oauthGrant()),
+      ).rejects.toBeInstanceOf(ClientRejectedError)
     })
   })
 
   // E17: the anti-goal's own scenario is findable in the activity view.
   it('every skipped callback leaves a denied audit row with the reason only', async () => {
-    const t = make({ over: { [`${GL}/api/v4/user`]: () => json({ id: 9, email: 'li@de.example.com' }) } })
+    const t = make({
+      over: { [`${GL}/api/v4/user`]: () => json({ id: 9, email: 'li@de.example.com' }) },
+    })
     await connectFirst(t, 'gitlab')
     const { url, flowId } = await t.svc.chain(ME, '/', 'erpnext')
     await t.svc.callback('erpnext', flowId, { error: 'access_denied', state: stateOf(url!) })
@@ -797,7 +818,10 @@ describe('ConnectorOAuthService', () => {
     it('refuses to send a grant of another host to the token endpoint', async () => {
       const t = make()
       const err = await t.svc
-        .refresh('Wang@de.example.com', 'gitlab', { ...oauthGrant(), origin: 'https://old.example' })
+        .refresh('Wang@de.example.com', 'gitlab', {
+          ...oauthGrant(),
+          origin: 'https://old.example',
+        })
         .catch((e) => e)
       expect(err).toBeInstanceOf(Error)
       expect(t.calls).toEqual([])
@@ -817,9 +841,9 @@ describe('ConnectorOAuthService', () => {
       const t = make({
         over: { [`${GL}/oauth/token`]: () => json({ error: 'invalid_grant' }, status) },
       })
-      await expect(t.svc.refresh('Wang@de.example.com', 'gitlab', oauthGrant())).rejects.toBeInstanceOf(
-        GrantRefusedError,
-      )
+      await expect(
+        t.svc.refresh('Wang@de.example.com', 'gitlab', oauthGrant()),
+      ).rejects.toBeInstanceOf(GrantRefusedError)
     })
 
     // E9: a wrong or rotated client secret is not the person's grant being refused.
@@ -830,9 +854,9 @@ describe('ConnectorOAuthService', () => {
     ])('%s is a rejected client, not a refused grant', async (_, handler) => {
       const t = make({ over: { [`${GL}/oauth/token`]: handler } })
       jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
-      await expect(t.svc.refresh('Wang@de.example.com', 'gitlab', oauthGrant())).rejects.toBeInstanceOf(
-        ClientRejectedError,
-      )
+      await expect(
+        t.svc.refresh('Wang@de.example.com', 'gitlab', oauthGrant()),
+      ).rejects.toBeInstanceOf(ClientRejectedError)
       expect(await t.svc.clientRejected('gitlab')).toBe(true)
       expect(await t.svc.clientRejected('erpnext')).toBe(false)
     })
@@ -842,9 +866,9 @@ describe('ConnectorOAuthService', () => {
       ['a 400 without a readable body', () => new Response('', { status: 400 })],
     ])('%s is a refused grant', async (_, handler) => {
       const t = make({ over: { [`${ERP}${F}.get_token`]: handler } })
-      await expect(t.svc.refresh('Wang@de.example.com', 'erpnext', oauthGrant())).rejects.toBeInstanceOf(
-        GrantRefusedError,
-      )
+      await expect(
+        t.svc.refresh('Wang@de.example.com', 'erpnext', oauthGrant()),
+      ).rejects.toBeInstanceOf(GrantRefusedError)
     })
 
     it('a rejected client is logged at error once per connector and settings version', async () => {
@@ -877,8 +901,12 @@ describe('ConnectorOAuthService', () => {
         },
       })
       jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
-      await t.svc.refresh('Wang@de.example.com', 'gitlab', oauthGrant('AT-1')).catch(() => undefined)
-      await t.svc.refresh('Wang@de.example.com', 'erpnext', oauthGrant('AT-1')).catch(() => undefined)
+      await t.svc
+        .refresh('Wang@de.example.com', 'gitlab', oauthGrant('AT-1'))
+        .catch(() => undefined)
+      await t.svc
+        .refresh('Wang@de.example.com', 'erpnext', oauthGrant('AT-1'))
+        .catch(() => undefined)
       const rows = t.audit.list({}).filter((r) => r.action === 'connector.oauth.refresh')
       expect(rows).toEqual([
         expect.objectContaining({
@@ -901,7 +929,9 @@ describe('ConnectorOAuthService', () => {
       ['a network error', () => Promise.reject(new TypeError('fetch failed'))],
     ])('%s is transient, not a refusal, and names no token', async (_, handler) => {
       const t = make({ over: { [`${GL}/oauth/token`]: handler } })
-      const err = await t.svc.refresh('Wang@de.example.com', 'gitlab', oauthGrant('AT-1')).catch((e) => e)
+      const err = await t.svc
+        .refresh('Wang@de.example.com', 'gitlab', oauthGrant('AT-1'))
+        .catch((e) => e)
       expect(err).toBeInstanceOf(Error)
       expect(err).not.toBeInstanceOf(GrantRefusedError)
       expect(String(err)).not.toMatch(/AT-1|RT|gl-client-secret/)
@@ -938,7 +968,9 @@ describe('ConnectorOAuthService', () => {
   })
 
   it('a discarded grant has both its tokens revoked', async () => {
-    const t = make({ over: { [`${GL}/api/v4/user`]: () => json({ id: 9, email: 'li@de.example.com' }) } })
+    const t = make({
+      over: { [`${GL}/api/v4/user`]: () => json({ id: 9, email: 'li@de.example.com' }) },
+    })
     await connectFirst(t, 'gitlab')
     expect(revokes(t)).toEqual([
       { token: 'GL-RT', token_type_hint: 'refresh_token' },
@@ -948,9 +980,16 @@ describe('ConnectorOAuthService', () => {
 
   it('a Connect over an existing grant revokes the replaced grant after storing the new one', async () => {
     const t = make()
-    await t.store.provide('Wang@de.example.com', 'gitlab', { ...oauthGrant('AT-OLD'), origin: GL }, NOW)
+    await t.store.provide(
+      'Wang@de.example.com',
+      'gitlab',
+      { ...oauthGrant('AT-OLD'), origin: GL },
+      NOW,
+    )
     await connectFirst(t, 'gitlab')
-    expect(await t.store.resolve('Wang@de.example.com', 'gitlab')).toMatchObject({ accessToken: 'GL-AT' })
+    expect(await t.store.resolve('Wang@de.example.com', 'gitlab')).toMatchObject({
+      accessToken: 'GL-AT',
+    })
     expect(revokes(t)).toEqual([
       { token: 'RT', token_type_hint: 'refresh_token' },
       { token: 'AT-OLD', token_type_hint: 'access_token' },

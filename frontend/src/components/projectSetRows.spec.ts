@@ -91,7 +91,10 @@ describe('refRows', () => {
 describe('lineDraft and lineRefs', () => {
   it('starts a line form from its refs and sends them trimmed, empty meaning none', () => {
     const v = view()
-    expect(lineDraft(v, v.set.lines[0])).toEqual({ 'example/Docs': 'develop', 'example/legacy': '' })
+    expect(lineDraft(v, v.set.lines[0])).toEqual({
+      'example/Docs': 'develop',
+      'example/legacy': '',
+    })
     expect(lineDraft(v, null)).toEqual({ 'example/Docs': '', 'example/legacy': '' })
     expect(lineRefs({ 'example/Docs': ' main ', 'example/legacy': undefined })).toEqual({
       'example/Docs': 'main',

@@ -1,4 +1,4 @@
-import { ADMIN_ROLE, VIEWER_ROLE } from '../../core/governance/demo-accounts'
+import { ADMIN_ROLE, OPERATOR_ROLE, VIEWER_ROLE } from '../../core/governance/demo-accounts'
 import { KNOWN_ROLES, roleForGroups } from './group-role'
 
 const MAPPING = {
@@ -29,19 +29,29 @@ describe('roleForGroups', () => {
   // Admin is the only role that really gates permissions, so it has to win when several groups
   // match, and the order of the arguments must not affect that.
   it('lets Admin win over any other match, regardless of order', () => {
-    expect(roleForGroups(['/workbench-demo/ai-workbench-devs', '/workbench-demo/ai-workbench-admins'], MAPPING)).toBe(
-      ADMIN_ROLE,
-    )
-    expect(roleForGroups(['/workbench-demo/ai-workbench-admins', '/workbench-demo/ai-workbench-devs'], MAPPING)).toBe(
-      ADMIN_ROLE,
-    )
+    expect(
+      roleForGroups(
+        ['/workbench-demo/ai-workbench-devs', '/workbench-demo/ai-workbench-admins'],
+        MAPPING,
+      ),
+    ).toBe(ADMIN_ROLE)
+    expect(
+      roleForGroups(
+        ['/workbench-demo/ai-workbench-admins', '/workbench-demo/ai-workbench-devs'],
+        MAPPING,
+      ),
+    ).toBe(ADMIN_ROLE)
   })
 
   // Non-admin matches across several groups need a deterministic result; otherwise the same person
   // could get a different role on two consecutive logins.
   it('breaks non-admin ties by sorted group path, not input order', () => {
-    expect(roleForGroups(['/workbench-demo/zzz-late', '/workbench-demo/ai-workbench-devs'], MAPPING)).toBe('DE Developer')
-    expect(roleForGroups(['/workbench-demo/ai-workbench-devs', '/workbench-demo/zzz-late'], MAPPING)).toBe('DE Developer')
+    expect(
+      roleForGroups(['/workbench-demo/zzz-late', '/workbench-demo/ai-workbench-devs'], MAPPING),
+    ).toBe('DE Developer')
+    expect(
+      roleForGroups(['/workbench-demo/ai-workbench-devs', '/workbench-demo/zzz-late'], MAPPING),
+    ).toBe('DE Developer')
   })
 
   it('matches the full group path exactly — no prefix inference', () => {
@@ -65,6 +75,12 @@ describe('KNOWN_ROLES', () => {
   // Derived from demo-accounts.ts instead of spelled out; this pins that the derivation still yields
   // exactly the four roles the app knows, Admin first, with no duplicate.
   it('lists Admin, Viewer and the two developer roles', () => {
-    expect(KNOWN_ROLES).toEqual([ADMIN_ROLE, VIEWER_ROLE, 'CN Developer', 'DE Developer'])
+    expect(KNOWN_ROLES).toEqual([
+      ADMIN_ROLE,
+      VIEWER_ROLE,
+      'CN Developer',
+      'DE Developer',
+      OPERATOR_ROLE,
+    ])
   })
 })

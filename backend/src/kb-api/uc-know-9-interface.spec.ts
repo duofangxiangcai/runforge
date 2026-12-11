@@ -75,8 +75,10 @@ const NOT_REACHED = undefined as never
 
 // The use-case claim runner (harness/uc-runner) was removed with the old harness (P0); the claim is a
 // plain test named after its use-case, scenario anchor and wording.
-const ucScenario = (claim: { uc: string; anchor: string; scenario: string }, fn: () => Promise<void>): void =>
-  it(`${claim.uc} [${claim.anchor}] ${claim.scenario}`, fn)
+const ucScenario = (
+  claim: { uc: string; anchor: string; scenario: string },
+  fn: () => Promise<void>,
+): void => it(`${claim.uc} [${claim.anchor}] ${claim.scenario}`, fn)
 
 ucScenario(
   {

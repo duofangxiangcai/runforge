@@ -51,10 +51,14 @@ export function opencodeMcpToolName(server: string, tool: string): string {
  * is itself the declaration: `tuning.mcp`, K-131) and written explicitly. The wildcard deny comes first
  * so a kind the table does not name is denied too where opencode honours it.
  */
-export function translatePermission(declared: string[], mcp: McpServers = {}): TranslatedPermission {
+export function translatePermission(
+  declared: string[],
+  mcp: McpServers = {},
+): TranslatedPermission {
   const known = new Set<string>(OPENCODE_TOOL_KINDS)
   const permission: Record<string, 'allow' | 'deny'> = {}
-  for (const kind of OPENCODE_TOOL_KINDS) permission[kind] = declared.includes(kind) ? 'allow' : 'deny'
+  for (const kind of OPENCODE_TOOL_KINDS)
+    permission[kind] = declared.includes(kind) ? 'allow' : 'deny'
   for (const [server, def] of Object.entries(mcp)) {
     for (const tool of def.tools) permission[opencodeMcpToolName(server, tool)] = 'allow'
   }

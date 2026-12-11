@@ -72,7 +72,11 @@ export function selectLanes(
   return out
 }
 
-function materialFor(gate: GateDecl, lane: LaneDecl, facts: FactBag): LaneMaterial[] | { failed: string } {
+function materialFor(
+  gate: GateDecl,
+  lane: LaneDecl,
+  facts: FactBag,
+): LaneMaterial[] | { failed: string } {
   const out: LaneMaterial[] = []
   const known = new Set(facts.types())
   for (const m of gate.panel?.material ?? []) {
@@ -110,9 +114,11 @@ export function fold(
   for (const r of verdictRows) {
     for (const f0 of r.verdict!.findings) {
       const qfp = r.verdict!.questionOf?.[f0.ref]
-      const f: Finding = f0.kind !== 'question' && qfp && fps.has(qfp) ? { ...f0, kind: 'question' } : f0
+      const f: Finding =
+        f0.kind !== 'question' && qfp && fps.has(qfp) ? { ...f0, kind: 'question' } : f0
       const prev = byRef.get(f.ref)
-      if (!prev || SEV_RANK[f.severity] > SEV_RANK[prev.f.severity]) byRef.set(f.ref, { f, lane: r.lane })
+      if (!prev || SEV_RANK[f.severity] > SEV_RANK[prev.f.severity])
+        byRef.set(f.ref, { f, lane: r.lane })
     }
   }
   if (verdictRows.length === 0) {
@@ -121,7 +127,10 @@ export function fold(
       source: gateId,
       category: 'panel-empty',
       fault: 'environment',
-      reproduction: { kind: 'steps', steps: ['The review round produced no Lane verdict.', 'Rerun the gate.'] },
+      reproduction: {
+        kind: 'steps',
+        steps: ['The review round produced no Lane verdict.', 'Rerun the gate.'],
+      },
       title: 'panel-empty',
       detail: 'No Lane returned a verdict in this round (K-174).',
     })
@@ -161,22 +170,38 @@ export async function panelRound(
 
   // 1. open a round if idle (row lock only here and at fold, JDG §5)
   const opened = await store.tx(async (c) => {
-    const st = await store.lockPanel(c, chainId, { runId: req.run.id, entryKey: req.entryKey, gateId: gate.id })
+    const st = await store.lockPanel(c, chainId, {
+      runId: req.run.id,
+      entryKey: req.entryKey,
+      gateId: gate.id,
+    })
     if (st.roundState !== 'idle') return { st, roundNo: st.roundNo }
     const selected = selectLanes(gate, req.deliverable.changedLines, facts, deps.evalWhen)
     if (!Array.isArray(selected)) return { failed: selected.failed }
     const lanes = [...new Set([...st.lanesRun, ...selected])]
     const prevOpen = new Set(st.openFindings.map((o) => o.ref))
-    const rejections = panel.rejections ? req.rejections.filter((r) => prevOpen.has(r.findingRef)) : []
+    const rejections = panel.rejections
+      ? req.rejections.filter((r) => prevOpen.has(r.findingRef))
+      : []
     for (const r of req.rejections) {
       if (!rejections.includes(r)) {
-        await store.audit(req.attemptId, req.run.id, gate.id, 'rejectionIgnored', { findingRef: r.findingRef })
+        await store.audit(req.attemptId, req.run.id, gate.id, 'rejectionIgnored', {
+          findingRef: r.findingRef,
+        })
       }
     }
     const roundNo = await store.openRound(c, st, lanes, rejections)
-    return { st: { ...st, lanesRun: lanes, rejections, roundNo, roundState: 'reviewing' as const }, roundNo }
+    return {
+      st: { ...st, lanesRun: lanes, rejections, roundNo, roundState: 'reviewing' as const },
+      roundNo,
+    }
   })
-  if ('failed' in opened) return { kind: 'inputFailed', fact: opened.failed as string, message: 'Lane when rule input failed' }
+  if ('failed' in opened)
+    return {
+      kind: 'inputFailed',
+      fact: opened.failed as string,
+      message: 'Lane when rule input failed',
+    }
   const { st, roundNo } = opened
 
   // 2. resume after VEX charged lane-no-verdict
@@ -191,7 +216,10 @@ export async function panelRound(
     if (!g) continue
     if (g.result === 'counted') await store.openTry2(chainId, roundNo, lane)
     else {
-      await store.setLane(chainId, roundNo, lane, 1, { status: 'notRun', cause: 'lane-no-verdict-limit' })
+      await store.setLane(chainId, roundNo, lane, 1, {
+        status: 'notRun',
+        cause: 'lane-no-verdict-limit',
+      })
       return { kind: 'escalate', why: 'lane-no-verdict-at-limit', findings: [] } // K-169, X-020
     }
   }
@@ -219,7 +247,11 @@ export async function panelRound(
   const open = [...cur.values()].filter((r) => r.status === 'open')
   if (open.length > 0) {
     if (!deps.gateway) {
-      return { kind: 'failure', reason: { element: 'core/gateway', name: 'purpose-not-admitted' }, message: 'no model gateway bound' }
+      return {
+        kind: 'failure',
+        reason: { element: 'core/gateway', name: 'purpose-not-admitted' },
+        message: 'no model gateway bound',
+      }
     }
     const lease = await deps.gateway.reserveLanes({
       roundKey: chainId,
@@ -232,14 +264,20 @@ export async function panelRound(
     if (lease.granted === 0 || !('leaseId' in lease)) {
       const since = await store.setDeferred(chainId, true)
       if (since && Date.now() - Date.parse(since) >= config.starvedAlertS * 1000) {
-        await deps.raise('panel-admission', 'panel-starved', { chainId, gateId: gate.id, since }).catch(() => undefined)
+        await deps
+          .raise('panel-admission', 'panel-starved', { chainId, gateId: gate.id, since })
+          .catch(() => undefined)
       }
       return { kind: 'deferred', retryAfterS: config.deferS }
     }
     await store.setDeferred(chainId, false)
     const batch = open.slice(0, lease.granted)
     try {
-      await Promise.all(batch.map((r) => runLane(gate, decl.get(r.lane), r, roundNo, chainId, st, req, facts, deps)))
+      await Promise.all(
+        batch.map((r) =>
+          runLane(gate, decl.get(r.lane), r, roundNo, chainId, st, req, facts, deps),
+        ),
+      )
     } finally {
       deps.gateway.releaseLanes(lease.leaseId)
     }
@@ -249,7 +287,8 @@ export async function panelRound(
     const refused = [...cur.values()].find((r) => r.status === 'refused')
     if (refused) {
       const n = await store.recentRefusals(600)
-      if (n >= 3) await deps.raise('reviewer-route', 'reviewer-refusals', { count: n }).catch(() => undefined)
+      if (n >= 3)
+        await deps.raise('reviewer-route', 'reviewer-refusals', { count: n }).catch(() => undefined)
       return {
         kind: 'failure',
         reason: { element: 'core/gateway', name: refused.cause ?? 'content-refused' },
@@ -273,20 +312,32 @@ export async function panelRound(
         })),
       }
     }
-    if ([...cur.values()].some((r) => r.status === 'open')) return { kind: 'deferred', retryAfterS: config.deferS }
+    if ([...cur.values()].some((r) => r.status === 'open'))
+      return { kind: 'deferred', retryAfterS: config.deferS }
   }
 
   // 4. fold (§9.5) under the row lock
   return store.tx(async (c) => {
-    await store.lockPanel(c, chainId, { runId: req.run.id, entryKey: req.entryKey, gateId: gate.id })
-    const f = fold([...latest(await store.laneRows(chainId, roundNo)).values()], req.openQuestions, gate.id)
+    await store.lockPanel(c, chainId, {
+      runId: req.run.id,
+      entryKey: req.entryKey,
+      gateId: gate.id,
+    })
+    const f = fold(
+      [...latest(await store.laneRows(chainId, roundNo)).values()],
+      req.openQuestions,
+      gate.id,
+    )
     await store.closeRound(c, chainId, f.open)
-    if (f.escalate) return { kind: 'escalate', why: 'panel-escalate', findings: f.findings } as const
+    if (f.escalate)
+      return { kind: 'escalate', why: 'panel-escalate', findings: f.findings } as const
     return {
       kind: 'verdict',
       passed: f.passed,
       findings: f.findings,
-      charges: [{ event: 'panel-round', key: gate.id, requestId: panelRoundRequestId(chainId, roundNo) }],
+      charges: [
+        { event: 'panel-round', key: gate.id, requestId: panelRoundRequestId(chainId, roundNo) },
+      ],
     } as const
   })
 }
@@ -306,18 +357,27 @@ async function runLane(
   const panel = gate.panel!
   if (!lane) {
     // A Lane run earlier in the chain that the pinned version no longer declares cannot be called.
-    await store.setLane(chainId, roundNo, row.lane, row.try, { status: 'notRun', cause: 'lane-undeclared' })
+    await store.setLane(chainId, roundNo, row.lane, row.try, {
+      status: 'notRun',
+      cause: 'lane-undeclared',
+    })
     return
   }
   const material = materialFor(gate, lane, facts)
   if (!Array.isArray(material)) {
-    await store.setLane(chainId, roundNo, lane.id, row.try, { status: 'noVerdict', cause: `material-failed:${material.failed}` })
+    await store.setLane(chainId, roundNo, lane.id, row.try, {
+      status: 'noVerdict',
+      cause: `material-failed:${material.failed}`,
+    })
     return
   }
   const laneRefs = new Set(st.openFindings.filter((o) => o.lane === lane.id).map((o) => o.ref))
   const reasons = st.rejections.filter((r) => laneRefs.has(r.findingRef)).map((r) => r.reason)
   const prompt = lanePrompt(lane, material, reasons, req.openQuestions)
-  const deadlineMs = Math.min(panel.laneDurationS * 1000, Math.max(0, Date.parse(req.deadline) - Date.now()))
+  const deadlineMs = Math.min(
+    panel.laneDurationS * 1000,
+    Math.max(0, Date.parse(req.deadline) - Date.now()),
+  )
   const timeout = AbortSignal.timeout(Math.max(1, deadlineMs))
   // lateVerdicts keep: a decision elsewhere (req.signal) does not abort the call; only its own duration does.
   const signal = panel.lateVerdicts === 'keep' ? timeout : AbortSignal.any([timeout, req.signal])
@@ -357,7 +417,9 @@ async function runLane(
       status: 'noVerdict',
       cause: timeout.aborted ? 'timeout' : 'threw',
     })
-    deps.logger.warn(`lane ${lane.id} (${chainId}) failed: ${err instanceof Error ? err.message : String(err)}`)
+    deps.logger.warn(
+      `lane ${lane.id} (${chainId}) failed: ${err instanceof Error ? err.message : String(err)}`,
+    )
     return
   }
   const late = req.signal.aborted // arrived after the Visit moved on (lateVerdicts keep)
@@ -371,9 +433,20 @@ async function runLane(
     })
     return
   }
-  const parsed = parseLaneVerdict(res.text, lane, gate.id, req.deliverable.bundleRef, config.repairs)
+  const parsed = parseLaneVerdict(
+    res.text,
+    lane,
+    gate.id,
+    req.deliverable.bundleRef,
+    config.repairs,
+  )
   if (!parsed.ok) {
-    await store.setLane(chainId, roundNo, lane.id, row.try, { status: 'noVerdict', cause: parsed.cause, usageRef: res.usageLogId, late })
+    await store.setLane(chainId, roundNo, lane.id, row.try, {
+      status: 'noVerdict',
+      cause: parsed.cause,
+      usageRef: res.usageLogId,
+      late,
+    })
     return
   }
   if (parsed.stage !== 'strict' || parsed.enumFolded) {

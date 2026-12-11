@@ -9,8 +9,18 @@ export type PiiKind = 'email' | 'phone' | 'account' | 'person'
 
 export const DETECTOR_VERSION = 'mgw-filter-1'
 
-const LABEL: Record<PiiKind, string> = { email: 'EMAIL', phone: 'PHONE', account: 'ACCOUNT', person: 'PERSON' }
-const KIND_OF_LABEL: Record<string, PiiKind> = { EMAIL: 'email', PHONE: 'phone', ACCOUNT: 'account', PERSON: 'person' }
+const LABEL: Record<PiiKind, string> = {
+  email: 'EMAIL',
+  phone: 'PHONE',
+  account: 'ACCOUNT',
+  person: 'PERSON',
+}
+const KIND_OF_LABEL: Record<string, PiiKind> = {
+  EMAIL: 'email',
+  PHONE: 'phone',
+  ACCOUNT: 'account',
+  PERSON: 'person',
+}
 
 export const PSEUDONYM_RE = /<(EMAIL|PHONE|ACCOUNT|PERSON)_(\d+)>/g
 
@@ -74,10 +84,14 @@ export function detectPii(text: string): PiiHit[] {
   return hits.sort((a, b) => a.start - b.start)
 }
 
-export const piiKey = (kind: PiiKind, original: string): string => `${kind}\u0000${normalise(kind, original)}`
+export const piiKey = (kind: PiiKind, original: string): string =>
+  `${kind}\u0000${normalise(kind, original)}`
 
 /** Replaces each detected span with its pseudonym from `map` (keyed by piiKey); returns count applied. */
-export function applyPseudonyms(text: string, map: ReadonlyMap<string, string>): { text: string; applied: number } {
+export function applyPseudonyms(
+  text: string,
+  map: ReadonlyMap<string, string>,
+): { text: string; applied: number } {
   const hits = detectPii(text)
   if (hits.length === 0) return { text, applied: 0 }
   let out = ''
@@ -113,7 +127,9 @@ const TRIPWIRES: Record<string, RegExp> = {
  */
 export function tripwire(text: string, allowLoginToken = false): string | null {
   for (const [name, re] of Object.entries(TRIPWIRES)) {
-    for (const m of text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))) {
+    for (const m of text.matchAll(
+      new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'),
+    )) {
       if (allowLoginToken && m[0].startsWith('sk-ant-oat')) continue
       return name
     }

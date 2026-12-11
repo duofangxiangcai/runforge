@@ -12,7 +12,10 @@ const BARE_URL = /https?:\/\/\S+/g
 
 /** The page's prose: front matter, code and link targets blanked (offsets kept). */
 export function proseOf(content: string): string {
-  const withoutCode = content.replace(FRONT_MATTER, blank).replace(FENCED, blank).replace(INLINE, blank)
+  const withoutCode = content
+    .replace(FRONT_MATTER, blank)
+    .replace(FENCED, blank)
+    .replace(INLINE, blank)
   let out = ''
   let kept = 0
   LINK_OPENING.lastIndex = 0
@@ -28,7 +31,8 @@ export function proseOf(content: string): string {
 }
 
 /** Code blanked, link targets kept (the link check reads them). */
-export const codeBlankedOf = (content: string): string => content.replace(FENCED, blank).replace(INLINE, blank)
+export const codeBlankedOf = (content: string): string =>
+  content.replace(FENCED, blank).replace(INLINE, blank)
 
 const SENTENCE_END = /(?<=[.!?])(?=\s|$)/
 export function blockSentencesOf(text: string): string[] {
@@ -63,7 +67,9 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export function templateProblems(slug: string, content: string): string[] {
   const out: string[] = []
   if (content.length > MAX_PAGE_CHARACTERS) {
-    out.push(`the page is ${content.length} characters, past the ${MAX_PAGE_CHARACTERS} the guidelines set; split it by topic rather than condensing it`)
+    out.push(
+      `the page is ${content.length} characters, past the ${MAX_PAGE_CHARACTERS} the guidelines set; split it by topic rather than condensing it`,
+    )
   }
   const name = (slug.split('/').pop() ?? slug).replace(/\.md$/, '')
   if (!KEBAB.test(name)) out.push(`the page name "${name}" is not kebab-case`)
@@ -88,7 +94,11 @@ function resolveTarget(fromSlug: string, target: string): string | null {
 }
 
 /** Links that are absolute, climb above the wiki root, or point at a page this change removes. */
-export function linkProblems(slug: string, content: string, removed: ReadonlySet<string>): string[] {
+export function linkProblems(
+  slug: string,
+  content: string,
+  removed: ReadonlySet<string>,
+): string[] {
   const out: string[] = []
   for (const m of codeBlankedOf(content).matchAll(MARKDOWN_LINK)) {
     const target = m[1]
@@ -98,14 +108,25 @@ export function linkProblems(slug: string, content: string, removed: ReadonlySet
       continue
     }
     const resolved = resolveTarget(slug, target.split('#')[0])
-    if (resolved === null) out.push(`the link to "${target}" climbs above the wiki root, so it names no page`)
-    else if (removed.has(resolved)) out.push(`the link to "${target}" points at "${resolved}", which this change removes`)
+    if (resolved === null)
+      out.push(`the link to "${target}" climbs above the wiki root, so it names no page`)
+    else if (removed.has(resolved))
+      out.push(`the link to "${target}" points at "${resolved}", which this change removes`)
   }
   return out
 }
 
 // ---------------- doc-terminology (old banned-words + term-variants)
-export const BANNED_WORDS = ['seamless', 'robust', 'powerful', 'cutting-edge', 'effortless', 'world-class', 'next-generation', 'revolutionary'] as const
+export const BANNED_WORDS = [
+  'seamless',
+  'robust',
+  'powerful',
+  'cutting-edge',
+  'effortless',
+  'world-class',
+  'next-generation',
+  'revolutionary',
+] as const
 export const BRITISH_SPELLINGS: ReadonlyMap<string, string> = new Map([
   ['colour', 'color'],
   ['behaviour', 'behavior'],
@@ -159,11 +180,15 @@ export function terminologyProblems(content: string): string[] {
     }
   }
   for (const forms of byKey.values()) {
-    if (reportable(forms)) out.push(`the page writes one token under ${forms.size} forms: ${[...forms].map((f) => `"${f}"`).join(', ')}; pick one`)
+    if (reportable(forms))
+      out.push(
+        `the page writes one token under ${forms.size} forms: ${[...forms].map((f) => `"${f}"`).join(', ')}; pick one`,
+      )
   }
   const lowered = prose.toLowerCase()
   for (const [british, american] of BRITISH_SPELLINGS) {
-    if (new RegExp(`(?<![a-z])${british}(?![a-z])`).test(lowered)) out.push(`the page writes "${british}"; the writing standard asks for "${american}"`)
+    if (new RegExp(`(?<![a-z])${british}(?![a-z])`).test(lowered))
+      out.push(`the page writes "${british}"; the writing standard asks for "${american}"`)
   }
   return out
 }
@@ -185,11 +210,16 @@ const SECRET_SHAPES: Record<string, RegExp> = {
 export function secretProblems(content: string): string[] {
   return Object.entries(SECRET_SHAPES)
     .filter(([, re]) => re.test(content))
-    .map(([name]) => `the page carries a ${name} shaped credential; documentation never holds secret material`)
+    .map(
+      ([name]) =>
+        `the page carries a ${name} shaped credential; documentation never holds secret material`,
+    )
 }
 
 // ---------------- doc-claims
 const CODE_PATH = /`([A-Za-z0-9_.@-]+(?:\/[A-Za-z0-9_.@-]+)+\.[A-Za-z0-9]+)`/g
 
 /** Repository paths the page cites in inline code (`src/a/b.ts`). */
-export const citedPaths = (content: string): string[] => [...new Set([...content.matchAll(CODE_PATH)].map((m) => m[1]))]
+export const citedPaths = (content: string): string[] => [
+  ...new Set([...content.matchAll(CODE_PATH)].map((m) => m[1])),
+]

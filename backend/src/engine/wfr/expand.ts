@@ -44,17 +44,64 @@ export const RESERVED_SIGNALS: ReadonlyArray<{
 }> = [
   { name: 'accepted', emitter: 'engine', unmatched: 'hold', description: 'Visit outcome accepted' },
   { name: 'ended', emitter: 'engine', unmatched: 'hold', description: 'Visit outcome ended' },
-  { name: 'sendback', emitter: 'engine', unmatched: 'hold', description: 'send-back move carrying a resolved Route' },
-  { name: 'human-advanced', emitter: 'engine', unmatched: 'hold', description: 'human advance (K-198)' },
-  { name: 'agent-error', emitter: 'engine', unmatched: 'hold', description: 'Attempt row signal, consumed by VEX' },
-  { name: 'infrastructure-error', emitter: 'engine', unmatched: 'hold', description: 'Attempt row signal, consumed by VEX' },
-  { name: 'repeat-next', emitter: 'engine', unmatched: 'hold', description: 'Repeat instance book-keeping' },
-  { name: 'repeat-done', emitter: 'engine', unmatched: 'hold', description: 'Repeat instance book-keeping' },
-  { name: 'plan-member-moved', emitter: 'engine', unmatched: 'record', description: 'a Plan member changed station' },
-  { name: 'ticket-cancelled', emitter: 'global', unmatched: 'hold', description: 'ticket cancelled at the source' },
-  { name: 'hold-released', emitter: 'engine', unmatched: 'hold', description: 'Hold released to a declared station' },
+  {
+    name: 'sendback',
+    emitter: 'engine',
+    unmatched: 'hold',
+    description: 'send-back move carrying a resolved Route',
+  },
+  {
+    name: 'human-advanced',
+    emitter: 'engine',
+    unmatched: 'hold',
+    description: 'human advance (K-198)',
+  },
+  {
+    name: 'agent-error',
+    emitter: 'engine',
+    unmatched: 'hold',
+    description: 'Attempt row signal, consumed by VEX',
+  },
+  {
+    name: 'infrastructure-error',
+    emitter: 'engine',
+    unmatched: 'hold',
+    description: 'Attempt row signal, consumed by VEX',
+  },
+  {
+    name: 'repeat-next',
+    emitter: 'engine',
+    unmatched: 'hold',
+    description: 'Repeat instance book-keeping',
+  },
+  {
+    name: 'repeat-done',
+    emitter: 'engine',
+    unmatched: 'hold',
+    description: 'Repeat instance book-keeping',
+  },
+  {
+    name: 'plan-member-moved',
+    emitter: 'engine',
+    unmatched: 'record',
+    description: 'a Plan member changed station',
+  },
+  {
+    name: 'ticket-cancelled',
+    emitter: 'global',
+    unmatched: 'hold',
+    description: 'ticket cancelled at the source',
+  },
+  {
+    name: 'hold-released',
+    emitter: 'engine',
+    unmatched: 'hold',
+    description: 'Hold released to a declared station',
+  },
 ]
-export const RESERVED_SIGNAL_NAMES: ReadonlySet<string> = new Set(RESERVED_SIGNALS.map((s) => s.name))
+export const RESERVED_SIGNAL_NAMES: ReadonlySet<string> = new Set(
+  RESERVED_SIGNALS.map((s) => s.name),
+)
 
 // Engine-owned Rules of the generated Repeat Transitions (§5.14); ENG evaluates them through PH.
 export const REPEAT_HAS_NEXT_RULE = 'core/rule/repeat-has-next'
@@ -68,7 +115,10 @@ export const DEFAULT_COMPOSER = 'core/composer/all-gating'
 export const COUNTER_DEFAULTS: Readonly<Record<string, ResolvedCounter>> = DEFAULT_COUNTERS
 export const COUNTER_EVENT_NAMES: ReadonlySet<string> = new Set(Object.keys(COUNTER_DEFAULTS))
 
-export function normOnAbsent(x: OnAbsent | undefined, dflt: 'red' | 'notRun' = 'red'): ResolvedOnAbsent {
+export function normOnAbsent(
+  x: OnAbsent | undefined,
+  dflt: 'red' | 'notRun' = 'red',
+): ResolvedOnAbsent {
   if (x === undefined) return { default: dflt, byReason: {} }
   if (typeof x === 'string') return { default: x, byReason: {} }
   return { default: x.default, byReason: { ...(x.byReason ?? {}) } }
@@ -128,7 +178,11 @@ function normGate(g: Gate): ResolvedGate {
   if (g.panel) {
     r.panel = {
       ...g.panel,
-      select: { ...g.panel.select, bySize: g.panel.select.bySize ?? [], conditional: g.panel.select.conditional ?? [] },
+      select: {
+        ...g.panel.select,
+        bySize: g.panel.select.bySize ?? [],
+        conditional: g.panel.select.conditional ?? [],
+      },
       material: g.panel.material.map(normInput),
       acceptRejections: g.panel.acceptRejections ?? true,
       quorum: g.panel.quorum ?? g.panel.select.core.length,
@@ -155,7 +209,13 @@ function normWorker(w: NonNullable<Phase['worker']>): ResolvedWorker {
                 from: units.from,
                 order: units.order,
                 ...(units.join
-                  ? { join: { integrate: 'merge' as const, gates: units.join.gates.map(normGate), mode: units.join.mode ?? 'stopAtFirstRed' } }
+                  ? {
+                      join: {
+                        integrate: 'merge' as const,
+                        gates: units.join.gates.map(normGate),
+                        mode: units.join.mode ?? 'stopAtFirstRed',
+                      },
+                    }
                   : {}),
                 ...(units.carryOver ? { carryOver: units.carryOver } : {}),
               }
@@ -223,16 +283,22 @@ function defaultInputPhase(
   phases: ResolvedPhase[],
   manifestOf: ManifestOf,
 ): string {
-  const produced = (manifestOf(input.source.plugin)?.produces as { name?: string } | undefined)?.name
+  const produced = (manifestOf(input.source.plugin)?.produces as { name?: string } | undefined)
+    ?.name
   const consumes = (ref: RuleExpr | { plugin: string } | undefined): boolean =>
-    !!produced && pluginIdsOfRule(ref as RuleExpr | undefined).some((id) => factsInOf(manifestOf(id)).includes(produced))
+    !!produced &&
+    pluginIdsOfRule(ref as RuleExpr | undefined).some((id) =>
+      factsInOf(manifestOf(id)).includes(produced),
+    )
   for (const p of phases) {
     const vis = input.visibleTo
-    if (p.worker && (vis === 'station' || ('workers' in vis && vis.workers.includes(p.name)))) return p.name
+    if (p.worker && (vis === 'station' || ('workers' in vis && vis.workers.includes(p.name))))
+      return p.name
     if (consumes(p.when)) return p.name
     for (const g of p.gates) {
       if (consumes(g.when)) return p.name
-      if (g.check && factsInOf(manifestOf(g.check.plugin.plugin)).includes(produced ?? '\0')) return p.name
+      if (g.check && factsInOf(manifestOf(g.check.plugin.plugin)).includes(produced ?? '\0'))
+        return p.name
     }
   }
   return phases[0].name
@@ -250,14 +316,12 @@ export function pluginIdsOfRule(r: RuleExpr | undefined): string[] {
   return pluginIdsOfRule(r.not)
 }
 
-function normStation(
-  s: Station,
-  manifestOf: ManifestOf,
-): ResolvedStation {
+function normStation(s: Station, manifestOf: ManifestOf): ResolvedStation {
   const phases = [...s.phases].sort((a, b) => a.rank - b.rank).map(normPhase)
   const dispatches = phases.some((p) => !!p.worker)
   const inputs = (s.inputs ?? []).map(normInput)
-  for (const i of inputs) if (i.phase === undefined) i.phase = defaultInputPhase(i, phases, manifestOf)
+  for (const i of inputs)
+    if (i.phase === undefined) i.phase = defaultInputPhase(i, phases, manifestOf)
   const r: ResolvedStation = {
     ...s,
     mode: s.mode ?? 'auto',
@@ -266,8 +330,13 @@ function normStation(
     composer: s.composer ?? { plugin: DEFAULT_COMPOSER },
     effects: (s.effects ?? []).map((e) => normEffect(e, manifestOf)),
     ledgers: (s.ledgers ?? []).map((l) => ({ ...l, edit: normHumanPolicy(l.edit) })),
-    outcomeSignals: { accepted: s.outcomeSignals?.accepted ?? 'accepted', ended: s.outcomeSignals?.ended ?? 'ended' },
-    eligible: s.eligible ? { rule: s.eligible.rule, whenFalse: s.eligible.whenFalse ?? 'accepted' } : undefined,
+    outcomeSignals: {
+      accepted: s.outcomeSignals?.accepted ?? 'accepted',
+      ended: s.outcomeSignals?.ended ?? 'ended',
+    },
+    eligible: s.eligible
+      ? { rule: s.eligible.rule, whenFalse: s.eligible.whenFalse ?? 'accepted' }
+      : undefined,
   }
   if (!r.eligible) delete r.eligible
   if (dispatches && !s.clarification) r.clarification = { mode: 'levels' } // fix-2 I-19c
@@ -283,10 +352,18 @@ function mergeCounter(base: ResolvedCounter, o: CounterDecl): ResolvedCounter {
 // Generated Transitions (§5.13, §5.14). Declared first, then each origin; sendback Transitions are
 // deduplicated by (from, to) keeping the first (routing before manualIntervention).
 export function generateTransitions(src: WorkflowSource): ResolvedTransition[] {
-  const out: ResolvedTransition[] = src.transitions.map((t) => ({ ...t, origin: 'declared' as const }))
+  const out: ResolvedTransition[] = src.transitions.map((t) => ({
+    ...t,
+    origin: 'declared' as const,
+  }))
   const sendback = new Set<string>()
   const terminal = terminalStations(src)
-  const addSendback = (from: string, to: string, origin: ResolvedTransition['origin'], reopen?: ResolvedTransition['reopen']): void => {
+  const addSendback = (
+    from: string,
+    to: string,
+    origin: ResolvedTransition['origin'],
+    reopen?: ResolvedTransition['reopen'],
+  ): void => {
     const k = `${from}\0${to}`
     if (sendback.has(k)) return
     sendback.add(k)
@@ -298,7 +375,8 @@ export function generateTransitions(src: WorkflowSource): ResolvedTransition[] {
     }
   }
   for (const s of src.stations) {
-    if ((s.routing ?? []).some((r) => r.target === 'self' || r.target === s.id)) addSendback(s.id, s.id, 'self')
+    if ((s.routing ?? []).some((r) => r.target === 'self' || r.target === s.id))
+      addSendback(s.id, s.id, 'self')
   }
   if (src.manualIntervention.sendback) {
     const succ = declaredSuccessors(src)
@@ -346,7 +424,9 @@ export function generateTransitions(src: WorkflowSource): ResolvedTransition[] {
   return out
 }
 
-export function terminalStations(src: Pick<WorkflowSource, 'stations' | 'stationRoles'>): Map<string, 'success' | 'abort'> {
+export function terminalStations(
+  src: Pick<WorkflowSource, 'stations' | 'stationRoles'>,
+): Map<string, 'success' | 'abort'> {
   const roles = new Map(src.stationRoles.map((r) => [r.name, r.traits.terminal]))
   const out = new Map<string, 'success' | 'abort'>()
   for (const s of src.stations) {
@@ -356,7 +436,9 @@ export function terminalStations(src: Pick<WorkflowSource, 'stations' | 'station
   return out
 }
 
-export function declaredSuccessors(src: Pick<WorkflowSource, 'stations' | 'transitions'>): Map<string, Set<string>> {
+export function declaredSuccessors(
+  src: Pick<WorkflowSource, 'stations' | 'transitions'>,
+): Map<string, Set<string>> {
   const m = new Map<string, Set<string>>()
   for (const s of src.stations) m.set(s.id, new Set())
   for (const t of src.transitions) {
@@ -386,7 +468,12 @@ export function expand(src: WorkflowSource, manifestOf: ManifestOf): ResolvedBod
   const stations = src.stations.map((s) => normStation(s, manifestOf))
   const signals = [
     ...src.signals.map((s) => ({ ...s, unmatched: s.unmatched ?? ('hold' as const) })),
-    ...RESERVED_SIGNALS.map((s) => ({ name: s.name, emitter: s.emitter, description: s.description, unmatched: s.unmatched })),
+    ...RESERVED_SIGNALS.map((s) => ({
+      name: s.name,
+      emitter: s.emitter,
+      description: s.description,
+      unmatched: s.unmatched,
+    })),
   ]
 
   const stationIndex: Record<string, StationIndexRow> = {}
@@ -419,7 +506,9 @@ export function expand(src: WorkflowSource, manifestOf: ManifestOf): ResolvedBod
     ...src,
     start: {
       ...src.start,
-      ...(src.start.by === 'human' ? { accountRoles: src.start.accountRoles ?? ['Admin', 'Operator'] } : {}),
+      ...(src.start.by === 'human'
+        ? { accountRoles: src.start.accountRoles ?? ['Admin', 'Operator'] }
+        : {}),
       repoBinding: src.start.repoBinding ?? 'required',
     },
     signals,
@@ -433,13 +522,18 @@ export function expand(src: WorkflowSource, manifestOf: ManifestOf): ResolvedBod
     manualIntervention: {
       ...mi,
       policy: normHumanPolicy(mi.policy),
-      ...(mi.repin ? { repin: { ...mi.repin, accountRoles: mi.repin.accountRoles ?? ['Admin'] } } : {}),
+      ...(mi.repin
+        ? { repin: { ...mi.repin, accountRoles: mi.repin.accountRoles ?? ['Admin'] } }
+        : {}),
       fanout: mi.fanout ?? 'members',
     },
     holdRelease: {
       targets: src.holdRelease?.targets ?? [],
       policies: Object.fromEntries(
-        Object.entries(src.holdRelease?.policies ?? {}).map(([k, p]) => [k, normHumanPolicy(p as HumanPolicy)]),
+        Object.entries(src.holdRelease?.policies ?? {}).map(([k, p]) => [
+          k,
+          normHumanPolicy(p as HumanPolicy),
+        ]),
       ),
       deadline: src.holdRelease?.deadline ?? {},
     },

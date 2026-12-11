@@ -1,4 +1,16 @@
-import { BadRequestException, Body, Controller, Get, Inject, NotFoundException, Param, Post, Query, Req, ServiceUnavailableException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Inject,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Req,
+  ServiceUnavailableException,
+} from '@nestjs/common'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import { PG_POOL } from '../../core/db/database.module'
@@ -59,7 +71,10 @@ export class SatController {
   @Post('doc-sessions')
   @Access('authenticated')
   async startDoc(@Body() body: unknown, @Req() req: AuthedRequest) {
-    const b = parseBody(z.object({ page: z.string().trim().min(3), intent: z.string().trim().min(1) }), body)
+    const b = parseBody(
+      z.object({ page: z.string().trim().min(3), intent: z.string().trim().min(1) }),
+      body,
+    )
     const r = await this.docs.start({ page: b.page, intent: b.intent, by: who(req) })
     if ('kind' in r) throw new ServiceUnavailableException({ unavailable: r.why })
     return r

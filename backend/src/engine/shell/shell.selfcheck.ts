@@ -13,7 +13,6 @@ import { notify, WakeHub } from './wake'
 import { withScratchSchema } from './scratch-schema'
 import { sleep } from '../../core/util/sleep'
 
-
 async function registryInvariants(): Promise<void> {
   registerSchema({ name: 'sc.b', dependsOn: ['sc.a'], statements: [] })
   registerSchema({ name: 'sc.a', statements: [] })
@@ -103,8 +102,16 @@ async function drainInvariants(pool: Pool): Promise<void> {
       await sleep(2)
       return rows.rowCount ?? 0
     })
-  const a = new DrainLoop({ name: 'sc.a', intervalS: 60, liveness: true, step: step('a') }, loops, null)
-  const b = new DrainLoop({ name: 'sc.b', intervalS: 60, liveness: true, step: step('b') }, loops, null)
+  const a = new DrainLoop(
+    { name: 'sc.a', intervalS: 60, liveness: true, step: step('a') },
+    loops,
+    null,
+  )
+  const b = new DrainLoop(
+    { name: 'sc.b', intervalS: 60, liveness: true, step: step('b') },
+    loops,
+    null,
+  )
   loops.registerLoop('sc.a', 60, true)
   loops.registerLoop('sc.b', 60, true)
   const [na, nb] = await Promise.all([a.tick(), b.tick()])
@@ -138,7 +145,13 @@ async function drainInvariants(pool: Pool): Promise<void> {
   const hub = new WakeHub(pool)
   let woke = 0
   const waker = new DrainLoop(
-    { name: 'sc.wake', intervalS: 60, liveness: true, wakeChannels: ['sc_wake'], step: async () => (woke++, 0) },
+    {
+      name: 'sc.wake',
+      intervalS: 60,
+      liveness: true,
+      wakeChannels: ['sc_wake'],
+      step: async () => (woke++, 0),
+    },
     loops,
     hub,
   )

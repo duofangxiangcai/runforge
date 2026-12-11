@@ -18,7 +18,12 @@ import {
 import type { HltService } from '../../hlt/hlt.service'
 import { mask } from '../ports/mask'
 import type { NotifyPort } from '../ports/notify/notify.port'
-import { HOLD_AT_ONCE_REASONS, type ExtFailureReason, type OutboundWrapper, type Subject } from '../ports/types'
+import {
+  HOLD_AT_ONCE_REASONS,
+  type ExtFailureReason,
+  type OutboundWrapper,
+  type Subject,
+} from '../ports/types'
 import { TICKET_PROJECTION } from '../effectors/core-effectors'
 import type { EffectContextLoader } from '../effectors/effect-context'
 
@@ -64,7 +69,15 @@ export interface DrainDeps {
   loops: DrainLoops | null
 }
 
-type OutcomeKind = 'applied' | 'applied-by-operator' | 'transient' | 'mismatch' | 'refused' | 'holdAtOnce' | 'escalate' | 'dropped'
+type OutcomeKind =
+  | 'applied'
+  | 'applied-by-operator'
+  | 'transient'
+  | 'mismatch'
+  | 'refused'
+  | 'holdAtOnce'
+  | 'escalate'
+  | 'dropped'
 
 interface Claimed {
   id: string
@@ -86,7 +99,12 @@ interface Claimed {
 
 interface Applied {
   state: string
-  outcome?: { kind: OutcomeKind; reason?: string; needsRebase?: boolean; evidence?: Record<string, unknown> }
+  outcome?: {
+    kind: OutcomeKind
+    reason?: string
+    needsRebase?: boolean
+    evidence?: Record<string, unknown>
+  }
   nextAttemptS?: number
   externalRef?: string
   lastError?: string
@@ -101,7 +119,12 @@ const WRITE_PORT_SUBJECT: Record<string, Subject> = {
   'wiki.write': 'wiki',
   'notify.send': 'notify',
 }
-const HOLD_NAMES = new Set(['scope-refused', 'credential-rejected', 'scope-rejected', 'hook-rejected'])
+const HOLD_NAMES = new Set([
+  'scope-refused',
+  'credential-rejected',
+  'scope-rejected',
+  'hook-rejected',
+])
 
 const extReasonOf = (f: HostFailed): string | undefined => {
   const data = f.detail?.data as Record<string, unknown> | undefined
@@ -120,9 +143,19 @@ export function mergeShaFromRef(externalRef: string): { mergeSha?: string } {
 }
 
 // EXT §4.5: the key every external write carries (and its marker, written by the port).
-export function idempotencyKey(r: Pick<Claimed, 'subject_kind' | 'subject_id' | 'entry_key' | 'effect_name' | 'artifact_hash'>): string {
+export function idempotencyKey(
+  r: Pick<Claimed, 'subject_kind' | 'subject_id' | 'entry_key' | 'effect_name' | 'artifact_hash'>,
+): string {
   return createHash('sha256')
-    .update(canonicalJson([r.subject_kind, r.subject_id, r.entry_key, r.effect_name, r.artifact_hash ?? '']))
+    .update(
+      canonicalJson([
+        r.subject_kind,
+        r.subject_id,
+        r.entry_key,
+        r.effect_name,
+        r.artifact_hash ?? '',
+      ]),
+    )
     .digest('hex')
 }
 
@@ -238,18 +271,34 @@ export class EffectDrainer {
         `insert into effect_execution (id, idem_key, bound, kind, subject_kind, subject_id, entry_key, effect_name,
                                        breaker_subject, next_attempt_at, schema_version)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1) on conflict do nothing`,
-        [o.id, o.idem_key, o.bound, o.kind, o.subject_kind, o.subject_id, o.entry_key, o.effect_name,
-          this.breakerSubjectOf(o.kind, o.payload, o.ticket_ref), o.not_before],
+        [
+          o.id,
+          o.idem_key,
+          o.bound,
+          o.kind,
+          o.subject_kind,
+          o.subject_id,
+          o.entry_key,
+          o.effect_name,
+          this.breakerSubjectOf(o.kind, o.payload, o.ticket_ref),
+          o.not_before,
+        ],
       )
     }
   }
 
-  breakerSubjectOf(kind: string, payload: Record<string, unknown>, ticketRef: string | null): string {
+  breakerSubjectOf(
+    kind: string,
+    payload: Record<string, unknown>,
+    ticketRef: string | null,
+  ): string {
     if (kind === 'notify') return 'notify'
     const projection = payload.projection as { ticketRef?: string } | undefined
     if (projection) return this.ticketSubject(projection.ticketRef ?? ticketRef)
     const plugin = (payload.effector as { plugin?: string } | undefined)?.plugin
-    const m = plugin ? (this.d.ph.entry(plugin as PluginId)?.plugin.manifest as EffectorManifest | undefined) : undefined
+    const m = plugin
+      ? (this.d.ph.entry(plugin as PluginId)?.plugin.manifest as EffectorManifest | undefined)
+      : undefined
     for (const p of m?.ports ?? []) {
       if (p === 'ticket.write') {
         // ponytail: jira-owned refs share 'ticket:erpnext' for the pre-call park; the wrapper's own
@@ -277,7 +326,9 @@ export class EffectDrainer {
   private async claim(): Promise<{ go: Claimed[]; seen: number }> {
     const woken: string[] = []
     const out = await withTransaction(this.d.pool, async (tx) => {
-      const { rows } = await tx.query<Claimed & { last_outcome_id: string | null; consumed: boolean; cancelled: boolean }>(
+      const { rows } = await tx.query<
+        Claimed & { last_outcome_id: string | null; consumed: boolean; cancelled: boolean }
+      >(
         `select e.id, e.kind, e.state, e.idem_key, e.subject_kind, e.subject_id, o.run_id, e.entry_key,
                 e.effect_name, o.artifact_hash, e.bound, e.breaker_subject, e.tries, o.payload, e.last_outcome_id,
                 (e.last_outcome_id is null or exists (
@@ -305,7 +356,11 @@ export class EffectDrainer {
         if (r.kind === 'effect' && r.state === 'pending') {
           const stale = await this.staleReason(tx, r)
           if (stale) {
-            await this.finish(tx, r, { state: 'dropped', dropReason: stale, outcome: { kind: 'dropped', evidence: { why: stale } } })
+            await this.finish(tx, r, {
+              state: 'dropped',
+              dropReason: stale,
+              outcome: { kind: 'dropped', evidence: { why: stale } },
+            })
             woken.push(this.wakeKey(r))
             continue
           }
@@ -349,10 +404,10 @@ export class EffectDrainer {
   }
 
   private park(tx: PoolClient, id: string): Promise<unknown> {
-    return tx.query(`update effect_execution set next_attempt_at = now() + make_interval(secs => $2) where id = $1`, [
-      id,
-      this.opts.tickS,
-    ])
+    return tx.query(
+      `update effect_execution set next_attempt_at = now() + make_interval(secs => $2) where id = $1`,
+      [id, this.opts.tickS],
+    )
   }
 
   // stale(r) (EXT §4.4): a visit-bound run row whose Visit was left or whose Run was cancelled; a plan
@@ -399,13 +454,20 @@ export class EffectDrainer {
     return r.subject_kind === 'plan' ? `plan:${r.subject_id}` : r.run_id
   }
 
-  private async request(r: Claimed, signal: AbortSignal, ports: readonly string[]): Promise<EffectRequest> {
+  private async request(
+    r: Claimed,
+    signal: AbortSignal,
+    ports: readonly string[],
+  ): Promise<EffectRequest> {
     const p = r.payload
     const now = new Date()
     const ctx = this.d.context ? await this.d.context(r) : { params: {}, artifact: null }
     // Server-side Run context over the declared params (K-130); ENG's projection row carries its own.
-    const params: Record<string, unknown> = { ...((p.params as Record<string, unknown> | undefined) ?? {}), ...ctx.params,
-      ...(p.projection ? { projection: p.projection } : {}) }
+    const params: Record<string, unknown> = {
+      ...((p.params as Record<string, unknown> | undefined) ?? {}),
+      ...ctx.params,
+      ...(p.projection ? { projection: p.projection } : {}),
+    }
     // K-380: the wiki write is authorised by this execution id, accepted once while it is inFlight.
     if (ports.includes('wiki.write')) params.authorizationId = r.id
     return {
@@ -417,13 +479,18 @@ export class EffectDrainer {
         now: now.toISOString() as EffectRequest['meta']['now'],
       },
       idempotencyKey: idempotencyKey(r),
-      subject: { runId: r.subject_kind === 'plan' ? null : r.run_id, planId: r.subject_kind === 'plan' ? r.subject_id : null },
+      subject: {
+        runId: r.subject_kind === 'plan' ? null : r.run_id,
+        planId: r.subject_kind === 'plan' ? r.subject_id : null,
+      },
       entryKey: r.entry_key,
       conclusion: (p.conclusion as EffectRequest['conclusion']) ?? null,
       artifact: (ctx.artifact ?? p.artifact ?? null) as EffectRequest['artifact'],
       params: params as EffectRequest['params'],
       expectVersion: (p.expectVersion as string | undefined) ?? null,
-      deadline: new Date(now.getTime() + this.opts.claimLeaseS * 1000).toISOString() as EffectRequest['deadline'],
+      deadline: new Date(
+        now.getTime() + this.opts.claimLeaseS * 1000,
+      ).toISOString() as EffectRequest['deadline'],
       signal,
     }
   }
@@ -432,7 +499,8 @@ export class EffectDrainer {
     try {
       const res = r.kind === 'notify' ? await this.deliver(r) : await this.effect(r, signal)
       const ok = await withTransaction(this.d.pool, (tx) => this.finish(tx, r, res, true))
-      if (ok && (res.outcome || r.kind === 'effect')) await notify(this.d.pool, 'sweep_wake', this.wakeKey(r))
+      if (ok && (res.outcome || r.kind === 'effect'))
+        await notify(this.d.pool, 'sweep_wake', this.wakeKey(r))
     } catch (err) {
       // Our own failure (DB, bug): a claimed effect may have reached the system → confirm first.
       this.logger.warn(`execution ${r.id}: ${errorMessage(err)}`)
@@ -440,7 +508,13 @@ export class EffectDrainer {
         .query(
           `update effect_execution set state = $3, next_attempt_at = now() + make_interval(secs => $4), last_error = $5
             where id = $1 and attempt_token = $2`,
-          [r.id, r.attempt_token, r.kind === 'effect' ? 'confirming' : 'pending', this.opts.tickS, mask(errorMessage(err)).slice(0, 2000)],
+          [
+            r.id,
+            r.attempt_token,
+            r.kind === 'effect' ? 'confirming' : 'pending',
+            this.opts.tickS,
+            mask(errorMessage(err)).slice(0, 2000),
+          ],
         )
         .catch(() => undefined)
     }
@@ -449,24 +523,39 @@ export class EffectDrainer {
   private async effect(r: Claimed, signal: AbortSignal): Promise<Applied> {
     // ENG's ticket projection rows (effect_name 'ticket-projection', payload {projection: {ticketRef,
     // state, round}}) run through EXT's own Effector; onFail is ignore, ENG re-projects (projection_due).
-    const plugin = (r.payload.projection
-      ? TICKET_PROJECTION.manifest.id
-      : ((r.payload.effector as { plugin?: string } | undefined)?.plugin ?? '')) as PluginId
+    const plugin = (
+      r.payload.projection
+        ? TICKET_PROJECTION.manifest.id
+        : ((r.payload.effector as { plugin?: string } | undefined)?.plugin ?? '')
+    ) as PluginId
     const entry = this.d.ph.entry(plugin)
     const m = entry?.plugin.manifest as EffectorManifest | undefined
-    const hasConfirm = !!(entry?.plugin as { confirm?: unknown } | undefined)?.confirm && m?.confirm !== false
+    const hasConfirm =
+      !!(entry?.plugin as { confirm?: unknown } | undefined)?.confirm && m?.confirm !== false
     // A notification has no read-back (at least once, deduplicated by the channel; EXT §4.5 table).
     const notifyOnly = !!m && m.ports.length > 0 && m.ports.every((p) => p === 'notify.send')
     if (!entry || m?.slot !== 'Effector' || (!hasConfirm && !notifyOnly)) {
       // Inv 9 (FF-04 at run time): an external write without a confirm read is a config failure.
-      const reason = !entry ? 'core/plugin-host:plugin-missing' : 'core/plugin-host:contract-violation'
-      return { state: 'failed', outcome: { kind: 'escalate', reason, evidence: { plugin, why: !entry ? 'not in catalogue' : 'no confirm()' } } }
+      const reason = !entry
+        ? 'core/plugin-host:plugin-missing'
+        : 'core/plugin-host:contract-violation'
+      return {
+        state: 'failed',
+        outcome: {
+          kind: 'escalate',
+          reason,
+          evidence: { plugin, why: !entry ? 'not in catalogue' : 'no confirm()' },
+        },
+      }
     }
     const req = await this.request(r, signal, m.ports)
-    if (r.state === 'confirming' && hasConfirm) return this.confirmed(await this.d.ph.confirmEffect(plugin, req), r)
+    if (r.state === 'confirming' && hasConfirm)
+      return this.confirmed(await this.d.ph.confirmEffect(plugin, req), r)
     const out = this.classify(await this.d.ph.invokeEffector(plugin, req), r)
     // No confirm read: an unknown delivery is retried in place (the channel deduplicates).
-    return out.state === 'confirming' && !hasConfirm ? { ...out, state: 'pending', nextAttemptS: this.backoff(r.tries) } : out
+    return out.state === 'confirming' && !hasConfirm
+      ? { ...out, state: 'pending', nextAttemptS: this.backoff(r.tries) }
+      : out
   }
 
   // The fixed table of EXT §4.4: credential / scope / hook first (holdAtOnce), then outage (no
@@ -474,53 +563,126 @@ export class EffectDrainer {
   classify(out: Hosted<EffectResult>, r: Pick<Claimed, 'tries' | 'breaker_subject'>): Applied {
     switch (out.kind) {
       case 'done':
-        return { state: 'done', externalRef: out.externalRef, outcome: { kind: 'applied', evidence: { externalRef: out.externalRef, confirmedByReadBack: false, ...(out.version ? { version: out.version } : {}), ...mergeShaFromRef(out.externalRef) } } }
+        return {
+          state: 'done',
+          externalRef: out.externalRef,
+          outcome: {
+            kind: 'applied',
+            evidence: {
+              externalRef: out.externalRef,
+              confirmedByReadBack: false,
+              ...(out.version ? { version: out.version } : {}),
+              ...mergeShaFromRef(out.externalRef),
+            },
+          },
+        }
       case 'unknown':
         return { state: 'confirming', nextAttemptS: 0, lastError: out.detail.message }
       case 'expectMismatch':
-        return { state: 'pending', nextAttemptS: this.opts.transientFirstS, outcome: { kind: 'mismatch', evidence: { current: out.observed } } }
+        return {
+          state: 'pending',
+          nextAttemptS: this.opts.transientFirstS,
+          outcome: { kind: 'mismatch', evidence: { current: out.observed } },
+        }
       case 'refused':
         return {
           state: 'refused',
-          outcome: { kind: 'refused', needsRebase: out.needsRebase, ...(out.reason ? { reason: out.reason } : {}), evidence: { verbatim: mask(out.message) } },
+          outcome: {
+            kind: 'refused',
+            needsRebase: out.needsRebase,
+            ...(out.reason ? { reason: out.reason } : {}),
+            evidence: { verbatim: mask(out.message) },
+          },
         }
     }
     const f = out as HostFailed
     const ext = extReasonOf(f)
-    const evidence = { reason: f.reasonRef, message: mask(f.detail.message), ...(f.detail.data ? { data: f.detail.data } : {}) }
-    if (HOLD_NAMES.has(f.reasonRef.name) || (ext && HOLD_AT_ONCE_REASONS.has(ext as ExtFailureReason))) {
-      return { state: 'held', lastError: f.detail.message, outcome: { kind: 'holdAtOnce', reason: ext ?? refString(f), evidence } }
+    const evidence = {
+      reason: f.reasonRef,
+      message: mask(f.detail.message),
+      ...(f.detail.data ? { data: f.detail.data } : {}),
     }
-    if (ext === 'core/external:outage' || (this.breakerOpen(r.breaker_subject) && this.d.ph.reason(f.reasonRef)?.persistence === 'transient')) {
+    if (
+      HOLD_NAMES.has(f.reasonRef.name) ||
+      (ext && HOLD_AT_ONCE_REASONS.has(ext as ExtFailureReason))
+    ) {
+      return {
+        state: 'held',
+        lastError: f.detail.message,
+        outcome: { kind: 'holdAtOnce', reason: ext ?? refString(f), evidence },
+      }
+    }
+    if (
+      ext === 'core/external:outage' ||
+      (this.breakerOpen(r.breaker_subject) &&
+        this.d.ph.reason(f.reasonRef)?.persistence === 'transient')
+    ) {
       return { state: 'pending', nextAttemptS: this.opts.tickS, lastError: f.detail.message } // OutageWindow: not charged
     }
-    if (ext === 'core/external:compensation-unavailable' || f.reasonRef.name === 'compensation-unavailable') {
-      return { state: 'failed', lastError: f.detail.message, outcome: { kind: 'escalate', reason: 'core/external:compensation-unavailable', evidence } }
+    if (
+      ext === 'core/external:compensation-unavailable' ||
+      f.reasonRef.name === 'compensation-unavailable'
+    ) {
+      return {
+        state: 'failed',
+        lastError: f.detail.message,
+        outcome: { kind: 'escalate', reason: 'core/external:compensation-unavailable', evidence },
+      }
     }
     if ((this.d.ph.reason(f.reasonRef)?.persistence ?? 'permanent') === 'permanent') {
-      return { state: 'failed', lastError: f.detail.message, outcome: { kind: 'escalate', reason: refString(f), evidence } }
+      return {
+        state: 'failed',
+        lastError: f.detail.message,
+        outcome: { kind: 'escalate', reason: refString(f), evidence },
+      }
     }
     return {
       state: 'pending',
       nextAttemptS: this.backoff(r.tries),
       lastError: f.detail.message,
-      outcome: { kind: 'transient', reason: ext ?? refString(f), evidence: { ...evidence, try: r.tries } },
+      outcome: {
+        kind: 'transient',
+        reason: ext ?? refString(f),
+        evidence: { ...evidence, try: r.tries },
+      },
     }
   }
 
   // confirming: read back first, never rewrite blind (K-222).
   confirmed(c: ConfirmResult, r: Pick<Claimed, 'tries'>): Applied {
     if (c.kind === 'applied') {
-      return { state: 'done', externalRef: c.externalRef, outcome: { kind: 'applied', evidence: { externalRef: c.externalRef, confirmedByReadBack: true, ...mergeShaFromRef(c.externalRef) } } }
+      return {
+        state: 'done',
+        externalRef: c.externalRef,
+        outcome: {
+          kind: 'applied',
+          evidence: {
+            externalRef: c.externalRef,
+            confirmedByReadBack: true,
+            ...mergeShaFromRef(c.externalRef),
+          },
+        },
+      }
     }
     if (c.kind === 'notApplied') {
-      return { state: 'pending', nextAttemptS: this.backoff(r.tries), outcome: { kind: 'transient', reason: 'core/external:transient', evidence: { confirm: 'notApplied', try: r.tries } } }
+      return {
+        state: 'pending',
+        nextAttemptS: this.backoff(r.tries),
+        outcome: {
+          kind: 'transient',
+          reason: 'core/external:transient',
+          evidence: { confirm: 'notApplied', try: r.tries },
+        },
+      }
     }
     return { state: 'confirming', nextAttemptS: this.opts.tickS, lastError: c.detail.message }
   }
 
   private backoff(tries: number): number {
-    return Math.min(this.opts.transientFirstS * 2 ** Math.max(0, tries - 1), this.opts.transientMaxS)
+    return Math.min(
+      this.opts.transientFirstS * 2 ** Math.max(0, tries - 1),
+      this.opts.transientMaxS,
+    )
   }
 
   // Notifications: own retries (first try + 6, 5 min doubling), never ENG; no staleness (EXT §3.1).
@@ -531,7 +693,8 @@ export class EffectDrainer {
     const fallback = given.length === 0 // E8: no audience → AccountRole Admin, recorded
     const audience = fallback ? ['role:Admin'] : given
     const record = { audience, fallback }
-    if (!this.d.notifyPort) return { state: 'deliveryFailed', lastError: 'NotifyPort not configured', record }
+    if (!this.d.notifyPort)
+      return { state: 'deliveryFailed', lastError: 'NotifyPort not configured', record }
     const res = await this.d.notifyPort.deliver(
       {
         audience,
@@ -542,38 +705,78 @@ export class EffectDrainer {
       },
       { correlation: { runId: r.run_id, outboxId: r.id, effectExecutionId: r.id } },
     )
-    if (res.kind === 'delivered') return { state: 'delivered', externalRef: res.channelMessageId, record }
+    if (res.kind === 'delivered')
+      return { state: 'delivered', externalRef: res.channelMessageId, record }
     const error = res.evidence.error
-    if (res.kind === 'permanent' || r.tries >= this.opts.notifyTries) return { state: 'deliveryFailed', lastError: error, record }
-    return { state: 'pending', nextAttemptS: this.opts.notifyFirstDelayMin * 60 * 2 ** (r.tries - 1), lastError: error }
+    if (res.kind === 'permanent' || r.tries >= this.opts.notifyTries)
+      return { state: 'deliveryFailed', lastError: error, record }
+    return {
+      state: 'pending',
+      nextAttemptS: this.opts.notifyFirstDelayMin * 60 * 2 ** (r.tries - 1),
+      lastError: error,
+    }
   }
 
   // One transaction: execution state (guarded by the attempt token when `guard`) + its outcome row.
   private async finish(tx: PoolClient, r: Claimed, a: Applied, guard = false): Promise<boolean> {
-    const terminal = ['done', 'dropped', 'refused', 'held', 'failed', 'cancelled', 'delivered', 'deliveryFailed'].includes(a.state)
+    const terminal = [
+      'done',
+      'dropped',
+      'refused',
+      'held',
+      'failed',
+      'cancelled',
+      'delivered',
+      'deliveryFailed',
+    ].includes(a.state)
     const upd = await tx.query(
       `update effect_execution set state = $2, next_attempt_at = now() + make_interval(secs => $3),
               external_ref = coalesce($4, external_ref), last_error = coalesce($5, last_error),
               drop_reason = coalesce($6, drop_reason), finished_at = case when $7 then now() else null end
         where id = $1 ${guard ? 'and attempt_token = $8' : ''}`,
-      [r.id, a.state, a.nextAttemptS ?? 0, a.externalRef ?? null, a.lastError ? mask(a.lastError).slice(0, 2000) : null,
-        a.dropReason ?? null, terminal, ...(guard ? [r.attempt_token] : [])],
+      [
+        r.id,
+        a.state,
+        a.nextAttemptS ?? 0,
+        a.externalRef ?? null,
+        a.lastError ? mask(a.lastError).slice(0, 2000) : null,
+        a.dropReason ?? null,
+        terminal,
+        ...(guard ? [r.attempt_token] : []),
+      ],
     )
     if (!upd.rowCount) return false // an operator action took the row meanwhile
     if (a.outcome) {
       const { rows } = await tx.query<{ id: string }>(
         `insert into effect_outcome (execution_id, kind, failure_reason, needs_rebase, try, evidence)
          values ($1, $2, $3, $4, $5, $6) returning id`,
-        [r.id, a.outcome.kind, a.outcome.reason ?? null, a.outcome.needsRebase ?? false, r.tries, JSON.stringify(a.outcome.evidence ?? {})],
+        [
+          r.id,
+          a.outcome.kind,
+          a.outcome.reason ?? null,
+          a.outcome.needsRebase ?? false,
+          r.tries,
+          JSON.stringify(a.outcome.evidence ?? {}),
+        ],
       )
-      await tx.query(`update effect_execution set last_outcome_id = $2 where id = $1`, [r.id, rows[0].id])
+      await tx.query(`update effect_execution set last_outcome_id = $2 where id = $1`, [
+        r.id,
+        rows[0].id,
+      ])
     }
     const rec = a.record
     if (rec && (a.state === 'delivered' || a.state === 'deliveryFailed')) {
       await tx.query(
         `insert into effect_notification_delivery (execution_id, audience, audience_fallback, tries, state, last_error)
          values ($1, $2, $3, $4, $5, $6)`,
-        [r.id, JSON.stringify(rec.audience), rec.fallback, r.tries, a.state, a.lastError ? mask(a.lastError) : null],
+        [
+          r.id,
+          JSON.stringify(rec.audience),
+          rec.fallback,
+          r.tries,
+          a.state,
+          a.lastError ? mask(a.lastError) : null,
+        ],
       )
     }
     return true
@@ -582,7 +785,9 @@ export class EffectDrainer {
   // HLT's normal-path notifications (X24): deliver through the same NotifyPort, then markNotified.
   private async drainHealthNotifications(): Promise<number> {
     if (!this.d.notifyPort || !this.d.hlt) return 0
-    const { rows: has } = await this.d.pool.query<{ ok: boolean }>(`select to_regclass('hlt_notification_pending') is not null as ok`)
+    const { rows: has } = await this.d.pool.query<{ ok: boolean }>(
+      `select to_regclass('hlt_notification_pending') is not null as ok`,
+    )
     if (!has[0].ok) return 0
     const { rows } = await this.d.pool.query<{
       id: string
@@ -592,7 +797,9 @@ export class EffectDrainer {
       cause: string
       runbook_url: string
       evidence: unknown
-    }>(`select id, kind, audience_role, subject, cause, runbook_url, evidence from hlt_notification_pending order by id limit 20`)
+    }>(
+      `select id, kind, audience_role, subject, cause, runbook_url, evidence from hlt_notification_pending order by id limit 20`,
+    )
     let delivered = 0
     for (const n of rows) {
       const res = await this.d.notifyPort.deliver(
@@ -615,7 +822,11 @@ export class EffectDrainer {
 
   // ------------------------------------------------------------------ OperatorEffectActions (HAC, D-13.11)
 
-  async retryNow(executionId: string, _by: string, expectState: 'pending' | 'confirming'): Promise<'ok' | 'stale'> {
+  async retryNow(
+    executionId: string,
+    _by: string,
+    expectState: 'pending' | 'confirming',
+  ): Promise<'ok' | 'stale'> {
     const { rowCount } = await this.d.pool.query(
       `update effect_execution set next_attempt_at = now() where id = $1 and state = $2`,
       [executionId, expectState],
@@ -624,7 +835,11 @@ export class EffectDrainer {
     return rowCount ? 'ok' : 'stale'
   }
 
-  async markResolvedExternally(executionId: string, by: string, note: string): Promise<'ok' | 'stale'> {
+  async markResolvedExternally(
+    executionId: string,
+    by: string,
+    note: string,
+  ): Promise<'ok' | 'stale'> {
     const r = await withTransaction(this.d.pool, async (tx) => {
       const { rows } = await tx.query<Claimed>(
         `select e.id, e.tries, e.subject_kind, e.subject_id, o.run_id

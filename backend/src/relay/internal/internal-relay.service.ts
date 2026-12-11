@@ -439,15 +439,22 @@ export class InternalRelayService {
   // The stage goes into its own column (flow_status): the six statuses stay the people's.
   async projectFlowStatus(identity: Identity, id: string, flowStatus: string): Promise<void> {
     const stage = flowStatus.trim()
-    if (stage === '' || stage.length > 64) throw new BadRequestException('workflow stage must be 1..64 characters')
-    await this.governWrite({ identity, action: 'relay.ticket.status', write: true, target: id }, async () => {
-      const row = await this.readRow(id)
-      await this.store.setFlowStatus(identity.username, row.seq, stage)
-    })
+    if (stage === '' || stage.length > 64)
+      throw new BadRequestException('workflow stage must be 1..64 characters')
+    await this.governWrite(
+      { identity, action: 'relay.ticket.status', write: true, target: id },
+      async () => {
+        const row = await this.readRow(id)
+        await this.store.setFlowStatus(identity.username, row.seq, stage)
+      },
+    )
   }
 
   async flowStatusReflects(identity: Identity, id: string, flowStatus: string): Promise<boolean> {
-    return this.gov.govern({ identity, action: 'relay.ticket.read', target: id }, async () => (await this.readRow(id)).flowStatus === flowStatus.trim())
+    return this.gov.govern(
+      { identity, action: 'relay.ticket.read', target: id },
+      async () => (await this.readRow(id)).flowStatus === flowStatus.trim(),
+    )
   }
 
   async setAssignees(identity: Identity, input: SetAssigneesInput): Promise<RelayTicket> {

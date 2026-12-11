@@ -1,4 +1,10 @@
-import type { AgentCliPort, AttemptContext, LaunchSpec, TokenUsage, UnifiedEvent } from '../agt.types'
+import type {
+  AgentCliPort,
+  AttemptContext,
+  LaunchSpec,
+  TokenUsage,
+  UnifiedEvent,
+} from '../agt.types'
 // The Pod-side variable the model token travels in. Not HARNESS_*: the runner refuses a launch that sets
 // those (core/runner:harness-var-override). opencode reads it only through the config's `{env:...}`.
 export const OPENCODE_POD_KEY_ENV = 'AIW_OPENCODE_API_KEY'
@@ -59,11 +65,11 @@ export class OpenCodeAdapter implements AgentCliPort {
       ctx.innerLoop === 'none'
         ? null
         : innerLoopAgents(ctx.innerLoop, model, `${GATEWAY_PROVIDER}/${reviewerAlias}`, ctx.lanes)
-    const mcp = Object.fromEntries(ctx.mcp.map((n) => [n, ctx.mcpServers?.[n]]).filter(([, v]) => v !== undefined)) as Record<
-      string,
-      { url: string; tools: string[] }
-    >
-    if (ctx.mcp.length !== Object.keys(mcp).length) throw new Error('an mcp server named in the launch is not declared')
+    const mcp = Object.fromEntries(
+      ctx.mcp.map((n) => [n, ctx.mcpServers?.[n]]).filter(([, v]) => v !== undefined),
+    ) as Record<string, { url: string; tools: string[] }>
+    if (ctx.mcp.length !== Object.keys(mcp).length)
+      throw new Error('an mcp server named in the launch is not declared')
     const { permission, unexpressible } = translatePermission(ctx.tools, mcp)
     const requestTimeoutMs = ctx.budget.durationSec * 1000
     const config = {
@@ -71,7 +77,11 @@ export class OpenCodeAdapter implements AgentCliPort {
         [GATEWAY_PROVIDER]: {
           npm: '@ai-sdk/openai-compatible',
           name: GATEWAY_PROVIDER,
-          options: { baseURL: `{env:${OPENCODE_POD_BASE_ENV}}`, apiKey: `{env:${OPENCODE_POD_KEY_ENV}}`, timeout: requestTimeoutMs },
+          options: {
+            baseURL: `{env:${OPENCODE_POD_BASE_ENV}}`,
+            apiKey: `{env:${OPENCODE_POD_KEY_ENV}}`,
+            timeout: requestTimeoutMs,
+          },
           models: Object.fromEntries(aliases.map((a) => [a, {}])),
         },
       },
@@ -82,7 +92,16 @@ export class OpenCodeAdapter implements AgentCliPort {
       // Allowlist translated to opencode's per-tool rules, and MCP servers (config-only in opencode):
       // carried in the config itself, so the runner writes no opencode-specific file.
       permission,
-      ...(Object.keys(mcp).length ? { mcp: Object.fromEntries(Object.entries(mcp).map(([n, d]) => [n, { type: 'remote', url: d.url, enabled: true }])) } : {}),
+      ...(Object.keys(mcp).length
+        ? {
+            mcp: Object.fromEntries(
+              Object.entries(mcp).map(([n, d]) => [
+                n,
+                { type: 'remote', url: d.url, enabled: true },
+              ]),
+            ),
+          }
+        : {}),
     }
     const env: Record<string, string> = {
       // By reference, in env and not argv: argv is visible to `ps` and the Job manifest.
@@ -94,12 +113,19 @@ export class OpenCodeAdapter implements AgentCliPort {
       OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
     }
     if (launchesBlind(this.credentialEnv, env)) return { refused: 'core/agent:blind-run' }
-    const prompt =
-      ctx.variant === undefined ? ctx.prompt : `/${ctx.variant}\n${ctx.prompt}`
+    const prompt = ctx.variant === undefined ? ctx.prompt : `/${ctx.variant}\n${ctx.prompt}`
     return {
       // No message argument: `opencode run` takes a non-terminal stdin as the message (PROMPT_FILE).
       // `--auto` is deliberately not passed: it points the opposite way from an allowlist.
-      argv: [OPENCODE_BIN, 'run', ...(agents ? ['--agent', COORDINATOR_AGENT] : []), '--model', model, '--format', 'json'],
+      argv: [
+        OPENCODE_BIN,
+        'run',
+        ...(agents ? ['--agent', COORDINATOR_AGENT] : []),
+        '--model',
+        model,
+        '--format',
+        'json',
+      ],
       env,
       files: [{ path: PROMPT_FILE, content: prompt }],
       sessionIdShape: SESSION_ID_SHAPES.opencode,
@@ -140,14 +166,20 @@ export class OpenCodeAdapter implements AgentCliPort {
       reason?: unknown
       tool?: unknown
       state?: { input?: { subagent_type?: unknown } }
-      tokens?: { total?: number; input?: number; output?: number; cache?: { read?: number; write?: number } }
+      tokens?: {
+        total?: number
+        input?: number
+        output?: number
+        cache?: { read?: number; write?: number }
+      }
     }
     if (p.type === 'step_start') return [{ type: 'turn-start' }]
     const tokens = (p.tokens ?? part.tokens) as typeof part.tokens
     if (p.type === 'step_finish') {
       const out: UnifiedEvent[] = []
       if (tokens && typeof tokens.total === 'number') {
-        const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
+        const n = (v: unknown): number =>
+          typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
         const usage: TokenUsage = {
           input: n(tokens.input),
           output: n(tokens.output),
@@ -156,17 +188,24 @@ export class OpenCodeAdapter implements AgentCliPort {
         }
         // step_finish fires once per step with that step's own counters; its id names the message.
         const id = part.messageID ?? part.id
-        out.push({ type: 'usage-delta', messageId: typeof id === 'string' && id ? id : `step:${trimmed.length}:${tokens.total}`, usage })
+        out.push({
+          type: 'usage-delta',
+          messageId: typeof id === 'string' && id ? id : `step:${trimmed.length}:${tokens.total}`,
+          usage,
+        })
       }
       // `finish: unknown` is a request the provider or opencode cut (measured: 300 s default, zero tokens).
-      out.push({ type: part.reason === 'unknown' || part.reason === 'error' ? 'stream-cut' : 'turn-end' })
+      out.push({
+        type: part.reason === 'unknown' || part.reason === 'error' ? 'stream-cut' : 'turn-end',
+      })
       return out
     }
     if (p.type === 'tool_use' && part.tool === 'task') {
       const sub = part.state?.input?.subagent_type
       if (typeof sub === 'string') {
         const out: UnifiedEvent[] = [{ type: 'subagent', name: sub }]
-        if (sub === AUTHOR_AGENT && ++this.authorStarts > 1) out.push({ type: 'inner-revision', n: ++this.revisions })
+        if (sub === AUTHOR_AGENT && ++this.authorStarts > 1)
+          out.push({ type: 'inner-revision', n: ++this.revisions })
         return out
       }
     }

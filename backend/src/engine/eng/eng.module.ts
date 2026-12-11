@@ -1,4 +1,11 @@
-import { Global, Inject, Logger, Module, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common'
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import type { Pool } from 'pg'
 import { PG_POOL } from '../../core/db/database.module'
@@ -25,12 +32,37 @@ import { RunEngine } from './run-engine'
   providers: [
     {
       provide: RunEngine,
-      inject: [PG_POOL, PluginHost, LoopAccounting, WorkflowRegistry, LedgerStore, ArtifactStore, HltService, ConfigService],
-      useFactory: (pool: Pool, ph: PluginHost, la: LoopAccounting, wfr: WorkflowRegistry, ledger: LedgerStore,
-                   artifacts: ArtifactStore, hlt: HltService, config: ConfigService) =>
-        new RunEngine({ pool, ph, la, wfr, ledger, artifacts, hlt,
+      inject: [
+        PG_POOL,
+        PluginHost,
+        LoopAccounting,
+        WorkflowRegistry,
+        LedgerStore,
+        ArtifactStore,
+        HltService,
+        ConfigService,
+      ],
+      useFactory: (
+        pool: Pool,
+        ph: PluginHost,
+        la: LoopAccounting,
+        wfr: WorkflowRegistry,
+        ledger: LedgerStore,
+        artifacts: ArtifactStore,
+        hlt: HltService,
+        config: ConfigService,
+      ) =>
+        new RunEngine({
+          pool,
+          ph,
+          la,
+          wfr,
+          ledger,
+          artifacts,
+          hlt,
           remindTimezone: config.get<string>('ENG_REMIND_TIMEZONE') ?? 'Asia/Shanghai',
-          multiRepo: config.get<string>('WORKFLOW_MULTI_REPO') === 'true' }),
+          multiRepo: config.get<string>('WORKFLOW_MULTI_REPO') === 'true',
+        }),
     },
   ],
   exports: [RunEngine],
@@ -54,11 +86,16 @@ export class EngModule implements OnApplicationBootstrap, OnModuleDestroy {
   async onApplicationBootstrap(): Promise<void> {
     // ENG §12 metrics on HLT's /api/metrics; the DB-backed gauges refresh every 60 s.
     this.hlt.registerMetrics('eng', () => this.engine.metrics.text())
-    const refresh = () => this.engine.metrics.refresh(this.pool).catch((err) => this.logger.warn(`metrics refresh failed: ${errorMessage(err)}`))
+    const refresh = () =>
+      this.engine.metrics
+        .refresh(this.pool)
+        .catch((err) => this.logger.warn(`metrics refresh failed: ${errorMessage(err)}`))
     void refresh()
     this.timer = setInterval(() => void refresh(), 60_000)
     this.timer.unref()
-    await this.engine.startup().catch((err) => this.logger.error(`startup check failed: ${errorMessage(err)}`))
+    await this.engine
+      .startup()
+      .catch((err) => this.logger.error(`startup check failed: ${errorMessage(err)}`))
     await this.loops.start({
       name: 'eng.outbox',
       intervalS: 5,

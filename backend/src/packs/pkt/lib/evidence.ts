@@ -32,7 +32,11 @@ export interface RepoEvidence {
 }
 
 export interface TreeReader {
-  listTree?(repo: string, ref: string, maxDepth: number): Promise<PortRead<{ paths: string[]; truncated: boolean }>>
+  listTree?(
+    repo: string,
+    ref: string,
+    maxDepth: number,
+  ): Promise<PortRead<{ paths: string[]; truncated: boolean }>>
   readFile(repo: string, ref: string, path: string): Promise<PortRead<string>>
 }
 
@@ -54,7 +58,11 @@ const BY_BASENAME = new Map<string, MarkerKind>([
   ['Dockerfile', 'Dockerfile'],
 ])
 // Probed when the port cannot list the tree.
-export const ROOT_PROBES = [...BY_BASENAME.keys(), '.devcontainer/devcontainer.json', '.gitlab-ci.yml']
+export const ROOT_PROBES = [
+  ...BY_BASENAME.keys(),
+  '.devcontainer/devcontainer.json',
+  '.gitlab-ci.yml',
+]
 
 export function kindOf(path: string): MarkerKind | undefined {
   if (path === '.gitlab-ci.yml') return 'ci-config'
@@ -74,8 +82,13 @@ const EXTRACT: Partial<Record<MarkerKind, (text: string) => string | undefined>>
   },
   'package.json': (t) => first(t, /"engines"\s*:\s*\{[^}]*?"node"\s*:\s*"([^"]*)"/),
   '.nvmrc': (t) => t.trim() || undefined,
-  'pom.xml': (t) => first(t, /<maven\.compiler\.release>([^<]+)</) ?? first(t, /<maven\.compiler\.source>([^<]+)</) ?? first(t, /<java\.version>([^<]+)</),
-  'build.gradle': (t) => first(t, /JavaLanguageVersion\.of\(\s*(\d+)\s*\)/) ?? first(t, /(?:sourceCompatibility|jvmTarget)\s*=?\s*['"]?([\w.]+)/),
+  'pom.xml': (t) =>
+    first(t, /<maven\.compiler\.release>([^<]+)</) ??
+    first(t, /<maven\.compiler\.source>([^<]+)</) ??
+    first(t, /<java\.version>([^<]+)</),
+  'build.gradle': (t) =>
+    first(t, /JavaLanguageVersion\.of\(\s*(\d+)\s*\)/) ??
+    first(t, /(?:sourceCompatibility|jvmTarget)\s*=?\s*['"]?([\w.]+)/),
   'pyproject.toml': (t) => first(t, /^\s*requires-python\s*=\s*["']([^"']+)["']/m),
   '.tool-versions': (t) =>
     t
@@ -84,7 +97,8 @@ const EXTRACT: Partial<Record<MarkerKind, (text: string) => string | undefined>>
       .filter(Boolean)
       .join('; ') || undefined,
   'devcontainer.json': (t) => first(t, /"image"\s*:\s*"([^"]+)"/),
-  Dockerfile: (t) => [...t.matchAll(/^FROM\s+(?:--\S+\s+)*(\S+)/gim)].map((m) => m[1]).join(', ') || undefined,
+  Dockerfile: (t) =>
+    [...t.matchAll(/^FROM\s+(?:--\S+\s+)*(\S+)/gim)].map((m) => m[1]).join(', ') || undefined,
 }
 
 const matches = (text: string, re: RegExp): string[] => [...text.matchAll(re)].map((m) => m[1])
@@ -107,7 +121,11 @@ const TOOLS: Partial<Record<MarkerKind, (text: string) => string[]>> = {
 }
 
 /** The scan; a failed port read is returned as is (never folded into "no marker"). */
-export async function scanEvidence(tree: TreeReader, repo: string, ref: string): Promise<PortRead<RepoEvidence>> {
+export async function scanEvidence(
+  tree: TreeReader,
+  repo: string,
+  ref: string,
+): Promise<PortRead<RepoEvidence>> {
   let paths: string[]
   let truncated: boolean
   if (tree.listTree) {
@@ -139,7 +157,12 @@ export async function scanEvidence(tree: TreeReader, repo: string, ref: string):
     }
     const version = text === null || !extract ? undefined : extract(text)
     const tools = text === null || !toolsOf ? [] : [...new Set(toolsOf(text))]
-    markers.push({ path, kind, ...(version === undefined ? {} : { version }), ...(tools.length ? { tools } : {}) })
+    markers.push({
+      path,
+      kind,
+      ...(version === undefined ? {} : { version }),
+      ...(tools.length ? { tools } : {}),
+    })
   }
   return { kind: 'content', value: { repo, ref, markers, truncated } }
 }

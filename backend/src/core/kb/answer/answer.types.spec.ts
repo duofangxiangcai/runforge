@@ -7,7 +7,11 @@ describe('citationLabels', () => {
   it('leaves a label alone while nothing collides with it', () => {
     expect(
       citationLabels([
-        { documentId: 'gitlab:pk/projects/sampleapp/sampleapp', anchor: 'Aufbau', title: 'SampleApp' },
+        {
+          documentId: 'gitlab:pk/projects/sampleapp/sampleapp',
+          anchor: 'Aufbau',
+          title: 'SampleApp',
+        },
         { documentId: 'gitlab:pk/projects/psa/psa', anchor: 'PSAs', title: 'PSA' },
       ]),
     ).toEqual(['SampleApp · Aufbau', 'PSA · PSAs'])

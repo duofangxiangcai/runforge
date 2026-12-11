@@ -1,7 +1,13 @@
 import { stripTrailingSlashes } from '../../../../core/util/trailing-slash'
 import { registerSecret } from '../mask'
 import { ABSENT, ABSENT_RESPONSE, failedRead, read, spec } from '../port-support'
-import { ExtPortError, type CallContext, type OutboundWrapper, type PortRead, type RawResponse } from '../types'
+import {
+  ExtPortError,
+  type CallContext,
+  type OutboundWrapper,
+  type PortRead,
+  type RawResponse,
+} from '../types'
 import { mapArgoCdApplication, type ArgoCdApplication } from './argocd-deploy.mapper'
 
 // DeployObservationPort (EXT §2.3) over Argo CD. Read only: nothing here syncs, merges or approves
@@ -67,9 +73,20 @@ export class ArgoCdDeployObservation implements DeployObservationPort {
     if (cfg) registerSecret(cfg.token)
   }
 
-  readDeployments(env: string, app: string, ctx: CallContext): Promise<PortRead<DeploymentFacts[]>> {
+  readDeployments(
+    env: string,
+    app: string,
+    ctx: CallContext,
+  ): Promise<PortRead<DeploymentFacts[]>> {
     return this.withApp('readDeployments', app, ctx, (a) =>
-      mapArgoCdApplication(a).map((d) => ({ env, app, id: d.buildId, commit: d.sha, result: d.result })))
+      mapArgoCdApplication(a).map((d) => ({
+        env,
+        app,
+        id: d.buildId,
+        commit: d.sha,
+        result: d.result,
+      })),
+    )
   }
 
   readProbe(env: string, app: string, ctx: CallContext): Promise<PortRead<ProbeFacts>> {
@@ -91,28 +108,57 @@ export class ArgoCdDeployObservation implements DeployObservationPort {
     }))
   }
 
-  private withApp<T>(op: string, app: string, ctx: CallContext, f: (a: ArgoApp) => T): Promise<PortRead<T>> {
+  private withApp<T>(
+    op: string,
+    app: string,
+    ctx: CallContext,
+    f: (a: ArgoApp) => T,
+  ): Promise<PortRead<T>> {
     const cfg = this.cfg
-    if (!cfg) return Promise.resolve(failedRead('deploy', op, 'core/plugin-host:port-unconfigured', 'Argo CD is not configured'))
-    return read(this.w, spec('deploy', op, 'read', async (signal): Promise<RawResponse<T | typeof ABSENT>> => {
-      const res = await this.fetchFn(`${cfg.baseUrl}/api/v1/applications/${encodeURIComponent(app)}`, {
-        headers: { Authorization: `Bearer ${cfg.token}` },
-        redirect: 'manual',
-        signal,
-      })
-      const text = await res.text()
-      if (res.status === 404) return ABSENT_RESPONSE
-      if (!res.ok) {
-        const ra = res.headers.get('retry-after')
-        return { ok: false, status: res.status, error: text.slice(0, 300), ...(ra && /^\d+$/.test(ra) ? { retryAfterS: Number(ra) } : {}) }
-      }
-      let app0: ArgoApp
-      try {
-        app0 = JSON.parse(text) as ArgoApp
-      } catch {
-        throw new ExtPortError('core/external:malformed', `Argo CD answered non-JSON for ${app}`)
-      }
-      return { ok: true, value: f(app0) }
-    }, `${op}:${app}`), ctx)
+    if (!cfg)
+      return Promise.resolve(
+        failedRead('deploy', op, 'core/plugin-host:port-unconfigured', 'Argo CD is not configured'),
+      )
+    return read(
+      this.w,
+      spec(
+        'deploy',
+        op,
+        'read',
+        async (signal): Promise<RawResponse<T | typeof ABSENT>> => {
+          const res = await this.fetchFn(
+            `${cfg.baseUrl}/api/v1/applications/${encodeURIComponent(app)}`,
+            {
+              headers: { Authorization: `Bearer ${cfg.token}` },
+              redirect: 'manual',
+              signal,
+            },
+          )
+          const text = await res.text()
+          if (res.status === 404) return ABSENT_RESPONSE
+          if (!res.ok) {
+            const ra = res.headers.get('retry-after')
+            return {
+              ok: false,
+              status: res.status,
+              error: text.slice(0, 300),
+              ...(ra && /^\d+$/.test(ra) ? { retryAfterS: Number(ra) } : {}),
+            }
+          }
+          let app0: ArgoApp
+          try {
+            app0 = JSON.parse(text) as ArgoApp
+          } catch {
+            throw new ExtPortError(
+              'core/external:malformed',
+              `Argo CD answered non-JSON for ${app}`,
+            )
+          }
+          return { ok: true, value: f(app0) }
+        },
+        `${op}:${app}`,
+      ),
+      ctx,
+    )
   }
 }

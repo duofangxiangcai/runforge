@@ -110,13 +110,19 @@ describe('log files', () => {
     await new Promise((r) => stream.once('open', r))
     stream.write('b\n')
     await new Promise((r) => stream.end(r))
-    expect(fs.readFileSync(path.join(dir, `example-workbench-all-${today}.log`), 'utf8')).toBe('b\n')
+    expect(fs.readFileSync(path.join(dir, `example-workbench-all-${today}.log`), 'utf8')).toBe(
+      'b\n',
+    )
     expect(fs.existsSync(path.join(dir, `example-workbench-all-${today}.log.gz`))).toBe(true)
   })
 
   it("gzips this role's active files from an earlier UTC day into the next free rotated name", async () => {
     fs.writeFileSync(path.join(dir, 'example-workbench-all-2026-10-20.log'), 'old\n')
-    fs.utimesSync(path.join(dir, 'example-workbench-all-2026-10-20.log'), 1_700_000_000, 1_700_000_000)
+    fs.utimesSync(
+      path.join(dir, 'example-workbench-all-2026-10-20.log'),
+      1_700_000_000,
+      1_700_000_000,
+    )
     aged('example-workbench-all-2026-10-20.log.gz', 2)
     aged('example-workbench-all-2026-10-22.log', 0)
     aged('example-workbench-worker-2026-10-20.log', 2)
@@ -138,7 +144,9 @@ describe('log files', () => {
     // The old mtime stays, so the retention sweep ages it from its last write.
     expect(fs.statSync(gz).mtimeMs).toBe(1_700_000_000_000)
     // dirMaxSize counts it from the next rotation on.
-    expect(fs.readFileSync(path.join(dir, 'example-workbench-all-history.txt'), 'utf8')).toBe(`${gz}\n`)
+    expect(fs.readFileSync(path.join(dir, 'example-workbench-all-history.txt'), 'utf8')).toBe(
+      `${gz}\n`,
+    )
   })
 
   it('compresses the stale files when it opens the log file', async () => {

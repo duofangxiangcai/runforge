@@ -23,7 +23,10 @@ const tuningSchema = z.strictObject({
   modelTier: z.enum(MODEL_TIERS),
   tools: z.array(nonEmpty),
   mcp: z.array(nonEmpty),
-  budget: z.strictObject({ durationSec: z.number().int().positive(), tokens: z.number().int().positive() }),
+  budget: z.strictObject({
+    durationSec: z.number().int().positive(),
+    tokens: z.number().int().positive(),
+  }),
   guide: nonEmpty,
   prompts: z.array(nonEmpty).optional(),
   variant: nonEmpty.optional(),
@@ -53,7 +56,10 @@ const rowSchema = z.strictObject({
   sources: z.array(nonEmpty).optional(),
   sessionHostCapable: z.boolean().optional(),
   exemption: z
-    .strictObject({ kind: z.enum(['grader', 'local-session', 'mock-cli', 'legacy']), reason: nonEmpty })
+    .strictObject({
+      kind: z.enum(['grader', 'local-session', 'mock-cli', 'legacy']),
+      reason: nonEmpty,
+    })
     .optional(),
 })
 
@@ -62,10 +68,17 @@ const fileSchema = z.strictObject({
   tierTable: z.array(z.strictObject({ tier: z.enum(MODEL_TIERS), cli: nonEmpty, model: nonEmpty })),
   cliAllowList: z.array(nonEmpty),
   platformEgress: z.array(
-    z.strictObject({ name: nonEmpty, host: nonEmpty, port: z.number().int().min(1).max(65535), note: z.string().optional() }),
+    z.strictObject({
+      name: nonEmpty,
+      host: nonEmpty,
+      port: z.number().int().min(1).max(65535),
+      note: z.string().optional(),
+    }),
   ),
   // MCP servers a Pod CLI may be given; `tuning.mcp` names entries here (undeclared ones are absent, K-131).
-  mcpServers: z.record(nonEmpty, z.strictObject({ url: nonEmpty, tools: z.array(nonEmpty) })).default({}),
+  mcpServers: z
+    .record(nonEmpty, z.strictObject({ url: nonEmpty, tools: z.array(nonEmpty) }))
+    .default({}),
   agents: z.array(z.unknown()),
 })
 
@@ -75,7 +88,9 @@ export interface PlatformEgress {
   port: number
   note?: string
 }
-export type LoadedRow = { id: string; row: AgentRow; invalid?: undefined } | { id: string; row?: undefined; invalid: string }
+export type LoadedRow =
+  | { id: string; row: AgentRow; invalid?: undefined }
+  | { id: string; row?: undefined; invalid: string }
 
 export interface RegistryContent {
   tierTable: { tier: ModelTier; cli: string; model: string }[]
@@ -96,28 +111,43 @@ export function resolveSource(baseDir: string, path: string): string {
   return isAbsolute(path) ? path : join(baseDir, path)
 }
 
-function validateRow(row: AgentRow, file: { cliAllowList: string[]; mcpServers: Record<string, unknown> }, baseDir: string): string | null {
+function validateRow(
+  row: AgentRow,
+  file: { cliAllowList: string[]; mcpServers: Record<string, unknown> },
+  baseDir: string,
+): string | null {
   const bare = row.id.replace(/^agent:/, '')
   if (!AGENT_ID_RE.test(row.id)) return `id "${row.id}" is not kebab-case`
   if (STATION_SHAPE.test(bare)) return `id "${row.id}" looks like a Station id (K-139)`
-  if (file.cliAllowList.includes(bare) || row.cli.includes(bare)) return `id "${row.id}" equals a CLI family name (K-139)`
-  if (row.kind === 'pod' && row.id.startsWith('agent:')) return `kind pod with in-process id prefix "agent:"`
-  if (row.kind !== 'pod' && !row.id.startsWith('agent:')) return `kind ${row.kind} needs an "agent:" id prefix`
+  if (file.cliAllowList.includes(bare) || row.cli.includes(bare))
+    return `id "${row.id}" equals a CLI family name (K-139)`
+  if (row.kind === 'pod' && row.id.startsWith('agent:'))
+    return `kind pod with in-process id prefix "agent:"`
+  if (row.kind !== 'pod' && !row.id.startsWith('agent:'))
+    return `kind ${row.kind} needs an "agent:" id prefix`
   if (row.kind === 'pod') {
     if (!row.tuning) return 'pod agent without tuning'
     if (row.sources) return 'pod agent may not carry sources'
     const t = row.tuning
-    if (t.innerLoop === 'panel-lanes' && !t.subagents) return 'innerLoop panel-lanes with subagents:false'
-    if (row.sessionHostCapable && t.innerLoop === 'none') return 'sessionHostCapable without an inner loop'
-    if (t.innerLoop !== 'none' && !t.innerReviewerTier) return 'inner loop without innerReviewerTier'
-    if (t.innerLoop === 'none' && t.innerReviewerTier) return 'innerReviewerTier without an inner loop'
+    if (t.innerLoop === 'panel-lanes' && !t.subagents)
+      return 'innerLoop panel-lanes with subagents:false'
+    if (row.sessionHostCapable && t.innerLoop === 'none')
+      return 'sessionHostCapable without an inner loop'
+    if (t.innerLoop !== 'none' && !t.innerReviewerTier)
+      return 'inner loop without innerReviewerTier'
+    if (t.innerLoop === 'none' && t.innerReviewerTier)
+      return 'innerReviewerTier without an inner loop'
     for (const f of [t.guide, ...(t.prompts ?? [])]) {
       if (!existsSync(resolveSource(baseDir, f))) return `file "${f}" does not resolve`
     }
-    for (const m of t.mcp) if (!(m in file.mcpServers)) return `mcp "${m}" is not a declared mcpServer`
+    for (const m of t.mcp)
+      if (!(m in file.mcpServers)) return `mcp "${m}" is not a declared mcpServer`
     if (row.purposes.length === 0) return 'pod agent without purposes'
-    const blind = row.cli.filter((c) => !(MCP_CAPABLE_CLI_FAMILIES as readonly string[]).includes(c))
-    if (t.mcp.length > 0 && blind.length > 0) return `mcp declared but ${blind.join(', ')} cannot be given an MCP config`
+    const blind = row.cli.filter(
+      (c) => !(MCP_CAPABLE_CLI_FAMILIES as readonly string[]).includes(c),
+    )
+    if (t.mcp.length > 0 && blind.length > 0)
+      return `mcp declared but ${blind.join(', ')} cannot be given an MCP config`
   } else {
     if (row.tuning) return `${row.kind} agent may not carry tuning`
     if (!row.sources || row.sources.length === 0) return `${row.kind} agent needs sources`
@@ -146,14 +176,20 @@ export function parseRegistry(text: string, baseDir: string): RegistryContent {
   }
   const rows = new Map<string, LoadedRow>()
   for (const item of file.agents) {
-    const id = typeof (item as { id?: unknown })?.id === 'string' ? (item as { id: string }).id : `#${rows.size}`
+    const id =
+      typeof (item as { id?: unknown })?.id === 'string'
+        ? (item as { id: string }).id
+        : `#${rows.size}`
     if (rows.has(id)) {
       rows.set(id, { id, invalid: `id "${id}" listed twice` })
       continue
     }
     const parsed = rowSchema.safeParse(item)
     if (!parsed.success) {
-      rows.set(id, { id, invalid: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') })
+      rows.set(id, {
+        id,
+        invalid: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      })
       continue
     }
     const row = parsed.data as AgentRow

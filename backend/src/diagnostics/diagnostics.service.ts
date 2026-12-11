@@ -21,19 +21,8 @@ import { JiraRestClient } from '../relay/jira/jira-rest-client'
 import { readJiraConfigOrNull } from '../relay/jira/jira-config'
 import { APPROVAL_IDENTITY } from '../core/identity/approval-identity'
 import { SWEEP_IDENTITY } from '../core/identity/sweep-identity'
-import {
-  cliProbes,
-  harnessArtifactsProbe,
-  secretsProbe,
-  teamsProbe,
-} from './config-probes'
-import {
-  confluenceProbe,
-  jiraProbe,
-  oidcProbe,
-  teiProbes,
-  victoriaLogsProbe,
-} from './http-probes'
+import { cliProbes, harnessArtifactsProbe, secretsProbe, teamsProbe } from './config-probes'
+import { confluenceProbe, jiraProbe, oidcProbe, teiProbes, victoriaLogsProbe } from './http-probes'
 import type { DiagnosticsReport, Probe } from './diagnostics.types'
 import {
   connectorProbe,

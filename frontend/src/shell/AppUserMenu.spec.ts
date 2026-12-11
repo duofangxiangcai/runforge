@@ -74,7 +74,7 @@ describe('AppUserMenu', () => {
 
   it('names the signed-in person with initials, account and role', () => {
     const w = mountMenu()
-    expect(w.get('.avatar').text()).toBe('AO')
+    expect(w.get('.avatar').text()).toBe('AE')
     expect(w.text()).toContain('Alice Example')
     expect(w.text()).toContain('shell.user.signedIn')
     expect(w.get('.tag').text()).toBe('users.roleAdmin')

@@ -22,9 +22,13 @@ vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-  ElMessage: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
-  ElMessageBox: { confirm: vi.fn(), alert: vi.fn(), prompt: vi.fn() },
-
+    ElMessage: Object.assign(vi.fn(), {
+      success: vi.fn(),
+      error: vi.fn(),
+      warning: vi.fn(),
+      info: vi.fn(),
+    }),
+    ElMessageBox: { confirm: vi.fn(), alert: vi.fn(), prompt: vi.fn() },
   }
 })
 vi.mock('@/ai/aiProviderApi', () => ({

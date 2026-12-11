@@ -291,7 +291,9 @@ describe('ticketUpdateToHd', () => {
   // Re-picking the repo before the ticket is accepted is a real edit: the picker is on the detail
   // panel too, and until intake freezes the repo onto the JobRun it is still changeable.
   it('maps the repo', () => {
-    expect(ticketUpdateToHd({ repo: 'workbench-demo/tools' })).toEqual({ custom_repo: 'workbench-demo/tools' })
+    expect(ticketUpdateToHd({ repo: 'workbench-demo/tools' })).toEqual({
+      custom_repo: 'workbench-demo/tools',
+    })
   })
 
   // '' is how the panel says "I cleared it", and it has to survive as a write — dropping falsy
@@ -361,7 +363,9 @@ describe('hdTicketToTicket attachments', () => {
   // this ticket, not on the ticket document.
   it('carries the assignees off the ticket’s ToDo documents', () => {
     const doc: FrappeDoc = { name: 'HD-0011', subject: 'Assigned', status: 'Open' }
-    const todos: FrappeDoc[] = [{ name: 'TODO-1', allocated_to: 'wang@cn.example.com', status: 'Open' }]
+    const todos: FrappeDoc[] = [
+      { name: 'TODO-1', allocated_to: 'wang@cn.example.com', status: 'Open' },
+    ]
     expect(hdTicketToTicket(doc, [], [], todos).assignees).toEqual(['wang@cn.example.com'])
   })
 
@@ -435,7 +439,9 @@ describe('todosToAssignees', () => {
   })
 
   it('does not list the same person twice', () => {
-    expect(todosToAssignees([todo('wang@cn.example.com'), todo('wang@cn.example.com')])).toEqual(['wang@cn.example.com'])
+    expect(todosToAssignees([todo('wang@cn.example.com'), todo('wang@cn.example.com')])).toEqual([
+      'wang@cn.example.com',
+    ])
   })
 })
 
@@ -556,7 +562,12 @@ describe('activitiesToComments / activitiesToActivity', () => {
   // is, and an entry with a blank name reads as a system message nobody sent.
   it('falls back to the raw owner column when the user join is absent', () => {
     const [c] = activitiesToComments([
-      { name: 'c1', commented_by: 'wang@cn.example.com', content: 'x', creation: '2026-07-30 10:00:00' },
+      {
+        name: 'c1',
+        commented_by: 'wang@cn.example.com',
+        content: 'x',
+        creation: '2026-07-30 10:00:00',
+      },
     ])
     const [a] = activitiesToActivity([
       {

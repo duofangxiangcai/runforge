@@ -37,7 +37,9 @@ describe('wikiPagePath', () => {
   it('produces a path the accepted layer table classifies', () => {
     expect(layerOf('general-wiki', wikiPagePath('memory', 'markdown'))).toBe('L1')
     expect(layerOf('workbench-demo/sampleapp', wikiPagePath('memory', 'markdown'))).toBe('L2')
-    expect(layerOf('workbench-demo/sampleapp', wikiPagePath('guidelines/prose', 'markdown'))).toBe('L3')
+    expect(layerOf('workbench-demo/sampleapp', wikiPagePath('guidelines/prose', 'markdown'))).toBe(
+      'L3',
+    )
   })
 
   // The id the reader writes has to be the id the corpus reader parses back. Both go through one

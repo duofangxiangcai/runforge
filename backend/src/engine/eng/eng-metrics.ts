@@ -31,13 +31,15 @@ export class EngMetrics {
   async refresh(pool: Pool): Promise<void> {
     const out: string[] = []
     const holds = await pool.query<{ reason: string; n: number }>(
-      `select reason, count(*)::int as n from hold where released_at is null group by reason`)
+      `select reason, count(*)::int as n from hold where released_at is null group by reason`,
+    )
     out.push('# TYPE eng_hold_open gauge')
     for (const r of holds.rows) out.push(`eng_hold_open{reason="${esc(r.reason)}"} ${r.n}`)
     const def = await pool.query<{ cause: string; n: number }>(
       `select coalesce(d.cause->>'kind', 'unknown') as cause, count(*)::int as n
          from dispatch_deferral d join run r on r.id = d.run_id and r.entry_key = d.entry_key
-        where r.state in ('active','held') and r.dispatched_gen <> r.dispatch_gen group by 1`)
+        where r.state in ('active','held') and r.dispatched_gen <> r.dispatch_gen group by 1`,
+    )
     out.push('# TYPE eng_dispatch_deferred gauge')
     for (const r of def.rows) out.push(`eng_dispatch_deferred{cause="${esc(r.cause)}"} ${r.n}`)
     // Q-001 part: history `enter` → outbox `dispatch` row of the same Visit, last hour.
@@ -45,7 +47,8 @@ export class EngMetrics {
       `select avg(extract(epoch from o.created_at - h.at))::float8 as avg, max(extract(epoch from o.created_at - h.at))::float8 as max
          from run_history h join lateral (select min(created_at) as created_at from outbox o
                                            where o.run_id = h.run_id and o.entry_key = h.entry_key and o.kind = 'dispatch') o on true
-        where h.kind = 'enter' and h.at > now() - interval '1 hour' and o.created_at is not null`)
+        where h.kind = 'enter' and h.at > now() - interval '1 hour' and o.created_at is not null`,
+    )
     out.push('# TYPE eng_transition_to_dispatch_seconds gauge')
     out.push(`eng_transition_to_dispatch_seconds{stat="avg"} ${t.rows[0]?.avg ?? 0}`)
     out.push(`eng_transition_to_dispatch_seconds{stat="max"} ${t.rows[0]?.max ?? 0}`)
@@ -59,7 +62,9 @@ export class EngMetrics {
       out.push(`eng_move_total{kind="${esc(kind)}",result="${esc(result)}"} ${n}`)
     }
     out.push('# TYPE eng_move_duration_seconds histogram')
-    BUCKETS.forEach((b, i) => out.push(`eng_move_duration_seconds_bucket{le="${b}"} ${this.buckets[i]}`))
+    BUCKETS.forEach((b, i) =>
+      out.push(`eng_move_duration_seconds_bucket{le="${b}"} ${this.buckets[i]}`),
+    )
     out.push(`eng_move_duration_seconds_bucket{le="+Inf"} ${this.count}`)
     out.push(`eng_move_duration_seconds_sum ${this.sum}`)
     out.push(`eng_move_duration_seconds_count ${this.count}`)

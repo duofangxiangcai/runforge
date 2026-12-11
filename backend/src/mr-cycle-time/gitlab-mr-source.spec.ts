@@ -40,7 +40,7 @@ describe('readMergedMrs', () => {
       { createdAt: '2026-05-25T08:00:00Z', mergedAt: '2026-05-26T20:00:00Z' },
     ])
     const u = urls[0]
-    expect(u).toContain('/api/v4/groups/workbench-demo/merge_requests')
+    expect(u).toContain('/api/v4/groups/example/merge_requests')
     expect(u).toContain('scope=all')
     expect(u).toContain('state=merged')
     expect(u).toContain('updated_after=' + encodeURIComponent(SINCE))
@@ -68,6 +68,8 @@ describe('readMergedMrs', () => {
       status: 401,
       json: async () => ({}),
     })) as unknown as typeof fetch
-    await expect(readMergedMrs(f, 'http://gl.test', 'bad', 'example', 'all', SINCE)).rejects.toThrow()
+    await expect(
+      readMergedMrs(f, 'http://gl.test', 'bad', 'example', 'all', SINCE),
+    ).rejects.toThrow()
   })
 })

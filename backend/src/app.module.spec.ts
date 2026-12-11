@@ -46,8 +46,20 @@ describe('the application graph', () => {
   // Every downward port of HAC is `@Optional()`: an unbound one refuses its actions instead of failing
   // the boot, so only the composed graph shows that each owner really binds its token.
   it('binds every downward port HAC calls', () => {
-    const hac = moduleRef.get(HumanActionsService, { strict: false }) as unknown as Record<string, unknown>
-    for (const port of ['eng', 'vex', 'external', 'operatorEffects', 'sweep', 'model', 'satSwitches', 'advisor']) {
+    const hac = moduleRef.get(HumanActionsService, { strict: false }) as unknown as Record<
+      string,
+      unknown
+    >
+    for (const port of [
+      'eng',
+      'vex',
+      'external',
+      'operatorEffects',
+      'sweep',
+      'model',
+      'satSwitches',
+      'advisor',
+    ]) {
       expect([port, hac[port] !== undefined && hac[port] !== null]).toEqual([port, true])
     }
   })

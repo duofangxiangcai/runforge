@@ -1,4 +1,11 @@
-import { Global, Inject, Module, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common'
+import {
+  Global,
+  Inject,
+  Module,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+  Optional,
+} from '@nestjs/common'
 import type { Pool } from 'pg'
 import { PG_POOL } from '../../core/db/database.module'
 import { ExtPortsModule } from '../../edges/ext/ports/ext-ports.module'
@@ -24,7 +31,17 @@ import './swp.schema'
   providers: [
     {
       provide: SweepService,
-      inject: [PG_POOL, PluginHost, WorkflowRegistry, RunEngine, LoopAccounting, HltService, TICKET_PORT, DrainLoops, WakeHub],
+      inject: [
+        PG_POOL,
+        PluginHost,
+        WorkflowRegistry,
+        RunEngine,
+        LoopAccounting,
+        HltService,
+        TICKET_PORT,
+        DrainLoops,
+        WakeHub,
+      ],
       useFactory: (
         pool: Pool,
         ph: PluginHost,
@@ -44,7 +61,8 @@ import './swp.schema'
       useFactory: (s: SweepService) => ({
         requestRound: async (target: { runId: string } | { slotKey: string }, by: string) => {
           if ('runId' in target) await s.requestRound({ runId: target.runId }, by)
-          else if (target.slotKey.startsWith('intake:')) await s.requestRound({ intake: target.slotKey.slice(7) }, by)
+          else if (target.slotKey.startsWith('intake:'))
+            await s.requestRound({ intake: target.slotKey.slice(7) }, by)
           else await s.requestRound({ runId: target.slotKey.replace(/^run:/, '') }, by)
         },
       }),

@@ -1,10 +1,20 @@
 import { Body, Controller, Get, Headers, Inject, Optional, Param, Post, Res } from '@nestjs/common'
 import { Public } from '../../../core/governance/public.decorator'
 import { HltService } from '../../../edges/hlt/hlt.service'
-import { RESULT_VERSION, type Heartbeat, type ResultCall, type VerdictKeyRequest } from '../contract'
+import {
+  RESULT_VERSION,
+  type Heartbeat,
+  type ResultCall,
+  type VerdictKeyRequest,
+} from '../contract'
 import { MODEL_GATEWAY_V2, type ModelGateway } from '../../../runtime/mgw/mgw.types'
 import { authorizeRunnerCall, type TokenScope, type TokenVerifier } from './attempt-tokens'
-import { RUNNER_ATTEMPT_HANDLER, type BoundAttempt, type HandlerReply, type RunnerAttemptHandler } from './runner-attempt.port'
+import {
+  RUNNER_ATTEMPT_HANDLER,
+  type BoundAttempt,
+  type HandlerReply,
+  type RunnerAttemptHandler,
+} from './runner-attempt.port'
 
 interface Reply {
   status(code: number): Reply
@@ -28,18 +38,30 @@ export class RunnerEndpointsController {
     private readonly hlt: HltService,
     // The guard is MGW's verifyScopedToken (integration R12): it also revokes once the Attempt or Run ended.
     @Inject(MODEL_GATEWAY_V2) mgw: Pick<ModelGateway, 'verifyScopedToken'>,
-    @Optional() @Inject(RUNNER_ATTEMPT_HANDLER) private readonly handler: RunnerAttemptHandler | null,
+    @Optional()
+    @Inject(RUNNER_ATTEMPT_HANDLER)
+    private readonly handler: RunnerAttemptHandler | null,
   ) {
     this.verifier = { verify: (b, s) => mgw.verifyScopedToken(b, s) }
   }
 
   @Post(':attemptId/started')
-  started(@Param('attemptId') id: string, @Headers('authorization') auth: string, @Body() body: { podName: string; startedAt: string }, @Res() res: Reply) {
+  started(
+    @Param('attemptId') id: string,
+    @Headers('authorization') auth: string,
+    @Body() body: { podName: string; startedAt: string },
+    @Res() res: Reply,
+  ) {
     return this.handle(id, auth, 'heartbeat', res, (h, a) => h.started(a, body))
   }
 
   @Post(':attemptId/heartbeat')
-  heartbeat(@Param('attemptId') id: string, @Headers('authorization') auth: string, @Body() body: Heartbeat, @Res() res: Reply) {
+  heartbeat(
+    @Param('attemptId') id: string,
+    @Headers('authorization') auth: string,
+    @Body() body: Heartbeat,
+    @Res() res: Reply,
+  ) {
     return this.handle(id, auth, 'heartbeat', res, (h, a) => h.heartbeat(a, body))
   }
 
@@ -54,9 +76,16 @@ export class RunnerEndpointsController {
   }
 
   @Post(':attemptId/verdict-keys')
-  verdictKeys(@Param('attemptId') id: string, @Headers('authorization') auth: string, @Body() body: VerdictKeyRequest, @Res() res: Reply) {
+  verdictKeys(
+    @Param('attemptId') id: string,
+    @Headers('authorization') auth: string,
+    @Body() body: VerdictKeyRequest,
+    @Res() res: Reply,
+  ) {
     return this.handle(id, auth, 'heartbeat', res, (h, a) =>
-      ACCEPTED_VERSIONS.has(body?.schemaVersion) ? h.verdictKeys(a, body) : Promise.resolve({ status: 400, body: { message: 'schemaVersion' } }),
+      ACCEPTED_VERSIONS.has(body?.schemaVersion)
+        ? h.verdictKeys(a, body)
+        : Promise.resolve({ status: 400, body: { message: 'schemaVersion' } }),
     )
   }
 
@@ -72,11 +101,23 @@ export class RunnerEndpointsController {
   }
 
   @Post(':attemptId/result')
-  result(@Param('attemptId') id: string, @Headers('authorization') auth: string, @Body() body: ResultCall, @Res() res: Reply) {
+  result(
+    @Param('attemptId') id: string,
+    @Headers('authorization') auth: string,
+    @Body() body: ResultCall,
+    @Res() res: Reply,
+  ) {
     return this.handle(id, auth, 'result', res, (h, a) => {
       const okBody =
-        ACCEPTED_VERSIONS.has(body?.schemaVersion) && typeof body.artifactRef === 'string' && /^[0-9a-f]{64}$/.test(body.sha256 ?? '')
-      return okBody ? h.result(a, body) : Promise.resolve({ status: 400, body: { message: 'result body { schemaVersion, artifactRef, sha256 }' } })
+        ACCEPTED_VERSIONS.has(body?.schemaVersion) &&
+        typeof body.artifactRef === 'string' &&
+        /^[0-9a-f]{64}$/.test(body.sha256 ?? '')
+      return okBody
+        ? h.result(a, body)
+        : Promise.resolve({
+            status: 400,
+            body: { message: 'result body { schemaVersion, artifactRef, sha256 }' },
+          })
     })
   }
 
@@ -89,7 +130,11 @@ export class RunnerEndpointsController {
   ): Promise<void> {
     const g = await authorizeRunnerCall(this.verifier, authorization, scope, pathId)
     if (!g.ok) {
-      if (g.status === 403) void this.hlt.raise('runner-auth', 'cross-attempt', { tokenAttempt: g.tokenAttemptId, pathAttempt: pathId })
+      if (g.status === 403)
+        void this.hlt.raise('runner-auth', 'cross-attempt', {
+          tokenAttempt: g.tokenAttemptId,
+          pathAttempt: pathId,
+        })
       return res.status(g.status).json({ statusCode: g.status, message: g.message })
     }
     if (!this.handler) {
@@ -97,7 +142,11 @@ export class RunnerEndpointsController {
       res.setHeader('Retry-After', '60')
       return res.status(503).json({ statusCode: 503, message: 'attempt handler not bound' })
     }
-    const r = await call(this.handler, { attemptId: g.attemptId, runId: g.runId, ...(g.ticketRef ? { ticketRef: g.ticketRef } : {}) })
+    const r = await call(this.handler, {
+      attemptId: g.attemptId,
+      runId: g.runId,
+      ...(g.ticketRef ? { ticketRef: g.ticketRef } : {}),
+    })
     if (r.body === undefined) return res.status(r.status).end()
     res.status(r.status).json(r.body)
   }

@@ -4,7 +4,11 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { modelDeclaration, OPENCODE_BIN } from './opencode.adapter'
 import { translatePermission } from './opencode-permission'
-import { DEFAULT_OPENCODE_PROVIDER, OPENCODE_API_KEY_ENV, OPENCODE_PROVIDER_ENV } from './credential-env'
+import {
+  DEFAULT_OPENCODE_PROVIDER,
+  OPENCODE_API_KEY_ENV,
+  OPENCODE_PROVIDER_ENV,
+} from './credential-env'
 import { harnessChildEnv } from '../../../core/kb/write/git-run'
 import { buildRedactor } from '../../../core/security/redaction'
 import { reviewerScratchDir } from './scratch'

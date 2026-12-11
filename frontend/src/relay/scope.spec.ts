@@ -40,7 +40,9 @@ describe('relay scope — inMyInbox', () => {
 
   it('holds no terminal (Done/Cancelled) ticket', () => {
     expect(inMyInbox(ticket({ status: 'Done', assignees: ['alice@example.com'] }), me)).toBe(false)
-    expect(inMyInbox(ticket({ status: 'Cancelled', assignees: ['alice@example.com'] }), me)).toBe(false)
+    expect(inMyInbox(ticket({ status: 'Cancelled', assignees: ['alice@example.com'] }), me)).toBe(
+      false,
+    )
   })
 })
 
@@ -67,7 +69,9 @@ describe('relay scope: isAssignedToMe', () => {
 
   it('matches by the identity of the ticket source', () => {
     expect(isAssignedToMe(ticket({ assignees: ['alice@example.com'] }), me)).toBe(true)
-    expect(isAssignedToMe(ticket({ source: 'jira', assignees: ['alice@example.com'] }), me)).toBe(false)
+    expect(isAssignedToMe(ticket({ source: 'jira', assignees: ['alice@example.com'] }), me)).toBe(
+      false,
+    )
     expect(isAssignedToMe(ticket({ source: 'jira', assignees: ['acc-1'] }), me)).toBe(true)
   })
 

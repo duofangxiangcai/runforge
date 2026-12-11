@@ -48,9 +48,17 @@ export const NEEDS_HUMAN_CONFIRMATION: RulePlugin = {
 export const REVIEWER_REJECTED: RulePlugin = {
   manifest: m('pkd/rule/reviewer-rejected'),
   test(facts) {
-    const l = ledgerFact<{ entries?: Array<{ state?: string; payload?: JsonValue }> }>(facts, 'docs')
+    const l = ledgerFact<{ entries?: Array<{ state?: string; payload?: JsonValue }> }>(
+      facts,
+      'docs',
+    )
     if (!l || !Array.isArray(l.entries)) return false
-    return l.entries.some((e) => e.state !== 'cleared' && isObj(e.payload ?? null) && (e.payload as Record<string, JsonValue>).entry === 'review-rejected')
+    return l.entries.some(
+      (e) =>
+        e.state !== 'cleared' &&
+        isObj(e.payload ?? null) &&
+        (e.payload as Record<string, JsonValue>).entry === 'review-rejected',
+    )
   },
 }
 
@@ -61,8 +69,18 @@ export const ACTION_IS_CONFIRM: RulePlugin = {
     const a = contentOf<{ name?: string; args?: JsonValue }>(facts, 'core.action@1')
     if (!a) return false
     if (a.name === 'confirm') return true
-    return a.name === 'pendingItem.act' && isObj(a.args ?? null) && (a.args as Record<string, JsonValue>).action === 'confirm'
+    return (
+      a.name === 'pendingItem.act' &&
+      isObj(a.args ?? null) &&
+      (a.args as Record<string, JsonValue>).action === 'confirm'
+    )
   },
 }
 
-export const S6_RULES: RulePlugin[] = [DOCS_ELIGIBLE, HAS_DOC_CHANGE, NEEDS_HUMAN_CONFIRMATION, REVIEWER_REJECTED, ACTION_IS_CONFIRM]
+export const S6_RULES: RulePlugin[] = [
+  DOCS_ELIGIBLE,
+  HAS_DOC_CHANGE,
+  NEEDS_HUMAN_CONFIRMATION,
+  REVIEWER_REJECTED,
+  ACTION_IS_CONFIRM,
+]

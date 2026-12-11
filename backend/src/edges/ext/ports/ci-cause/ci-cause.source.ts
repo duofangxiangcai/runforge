@@ -6,7 +6,14 @@ import type { CallContext, DbTime, PortRead } from '../types'
 // project, sha, mr_iid, cause, decided_at, version[, jobs]). A DB read, not a call. `absent` while
 // CIO has not decided (or is down): never green. Before CIO publishes the view: port-unconfigured.
 
-export type CiCauseName = 'green' | 'retry' | 'transient' | 'infra' | 'target-red' | 'code' | 'unclear'
+export type CiCauseName =
+  | 'green'
+  | 'retry'
+  | 'transient'
+  | 'infra'
+  | 'target-red'
+  | 'code'
+  | 'unclear'
 
 export interface CiCauseRecord {
   sha: string
@@ -43,15 +50,27 @@ export class DbCiCauseSource implements CiCauseSource {
   ) {}
 
   read(pipelineId: number, _ctx: CallContext): Promise<PortRead<CiCauseRecord>> {
-    return this.one('read', `select to_jsonb(c) as r from ci_cause_current c where c.pipeline_id = $1 limit 1`, [pipelineId])
+    return this.one(
+      'read',
+      `select to_jsonb(c) as r from ci_cause_current c where c.pipeline_id = $1 limit 1`,
+      [pipelineId],
+    )
   }
 
   current(sel: CiCauseSelector, _ctx: CallContext): Promise<PortRead<CiCauseRecord>> {
     if (!sel.sha && sel.mrIid !== undefined) {
-      return this.one('current', `select to_jsonb(c) as r from ci_cause_current c where c.project = $1 and c.mr_iid = $2 order by c.pipeline_id desc limit 1`, [sel.project, sel.mrIid])
+      return this.one(
+        'current',
+        `select to_jsonb(c) as r from ci_cause_current c where c.project = $1 and c.mr_iid = $2 order by c.pipeline_id desc limit 1`,
+        [sel.project, sel.mrIid],
+      )
     }
     if (!sel.sha && sel.sourceBranch) {
-      return this.one('current', `select to_jsonb(c) as r from ci_cause_current c where c.project = $1 and c.source_branch = $2 order by (c.mr_iid is null), c.pipeline_id desc limit 1`, [sel.project, sel.sourceBranch])
+      return this.one(
+        'current',
+        `select to_jsonb(c) as r from ci_cause_current c where c.project = $1 and c.source_branch = $2 order by (c.mr_iid is null), c.pipeline_id desc limit 1`,
+        [sel.project, sel.sourceBranch],
+      )
     }
     if (!sel.sha) return Promise.resolve({ kind: 'absent', why: 'not-yet' })
     return this.one(
@@ -62,17 +81,38 @@ export class DbCiCauseSource implements CiCauseSource {
   }
 
   private async one(op: string, sql: string, params: unknown[]): Promise<PortRead<CiCauseRecord>> {
-    if (!this.pool) return failedRead('gitlab-read', `ciCause.${op}`, 'core/plugin-host:port-unconfigured', 'no database')
+    if (!this.pool)
+      return failedRead(
+        'gitlab-read',
+        `ciCause.${op}`,
+        'core/plugin-host:port-unconfigured',
+        'no database',
+      )
     try {
       const { rows } = await this.pool.query<{ r: Record<string, unknown> }>(sql, params)
       const r = rows[0]?.r
       if (!r) return { kind: 'absent', why: 'not-yet' }
-      return { kind: 'content', value: toRecord(r), observedAt: await this.dbNow(), fromCache: false }
+      return {
+        kind: 'content',
+        value: toRecord(r),
+        observedAt: await this.dbNow(),
+        fromCache: false,
+      }
     } catch (err) {
       if ((err as { code?: string }).code === '42P01') {
-        return failedRead('gitlab-read', `ciCause.${op}`, 'core/plugin-host:port-unconfigured', 'ci_cause_current is not present (CIO not installed)')
+        return failedRead(
+          'gitlab-read',
+          `ciCause.${op}`,
+          'core/plugin-host:port-unconfigured',
+          'ci_cause_current is not present (CIO not installed)',
+        )
       }
-      return failedRead('gitlab-read', `ciCause.${op}`, 'core/external:transient', (err as Error).message)
+      return failedRead(
+        'gitlab-read',
+        `ciCause.${op}`,
+        'core/external:transient',
+        (err as Error).message,
+      )
     }
   }
 }

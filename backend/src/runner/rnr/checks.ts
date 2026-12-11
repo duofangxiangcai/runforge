@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { CommandRecord, WorkspaceCheck } from './contract'
 import { installDeps, type InstallSpec } from './deps'
@@ -13,7 +21,12 @@ import { readAs, run, writeAs, type AgentIds } from './proc'
 // unreadable to it, and its declared outputs are read back with the same rights (D-13.1, RNR inv 5).
 
 /** Fetches every Check's config files from the target ref into `dir` (files 0444, dirs 0555). */
-export async function fetchTargetConfig(repoDir: string, targetHead: string, checks: WorkspaceCheck[], dir: string): Promise<void> {
+export async function fetchTargetConfig(
+  repoDir: string,
+  targetHead: string,
+  checks: WorkspaceCheck[],
+  dir: string,
+): Promise<void> {
   mkdirSync(dir, { recursive: true })
   for (const path of new Set(checks.flatMap((c) => c.configPaths))) {
     const blob = await showFile(repoDir, targetHead, path)
@@ -81,7 +94,13 @@ function cgroupOomKills(): number {
 }
 
 /** One command run: printed output to `outFile`, declared output files copied beside it. */
-async function runOne(check: WorkspaceCheck, cwd: string, toolsDir: string, outFile: string, as?: AgentIds) {
+async function runOne(
+  check: WorkspaceCheck,
+  cwd: string,
+  toolsDir: string,
+  outFile: string,
+  as?: AgentIds,
+) {
   const ids = as ? { uid: as.uid, gid: as.gid } : {}
   const outs = (check.outputs ?? []).map((p) => join(cwd, p))
   if (outs.length) await run('rm', ['-f', '--', ...outs], ids) // never a stale report
@@ -114,12 +133,22 @@ async function runOne(check: WorkspaceCheck, cwd: string, toolsDir: string, outF
     declared.push({ path: p, name, file })
   }
   const oom = r.code === OOM_EXIT && cgroupOomKills() > oomBefore
-  const notRun = r.spawnError ? 'crashed' : r.timedOut ? 'timeout' : r.code === null ? 'crashed' : undefined
+  const notRun = r.spawnError
+    ? 'crashed'
+    : r.timedOut
+      ? 'timeout'
+      : r.code === null
+        ? 'crashed'
+        : undefined
   return { exitCode: notRun ? null : r.code, oom, notRun, declared }
 }
 
 // `artifactRef` holds the spool name until the upload; runner.ts swaps in STO's artifact id.
-const recordOutputs = (name: string, file: string, declared: { path: string; name: string; file: string }[]): CommandRecord['outputs'] => [
+const recordOutputs = (
+  name: string,
+  file: string,
+  declared: { path: string; name: string; file: string }[],
+): CommandRecord['outputs'] => [
   { path: name, artifactRef: name, bytes: statSync(file).size },
   ...declared.map((d) => ({ path: d.path, artifactRef: d.name, bytes: statSync(d.file).size })),
 ]
@@ -134,9 +163,18 @@ export async function runChecks(input: ChecksInput): Promise<ChecksResult> {
   const ensureBaseline = async (): Promise<boolean> => {
     if (baseline === 'none') {
       try {
-        await gitOk(input.repoDir, ['worktree', 'add', '--quiet', '--detach', input.baselineDir, input.targetHead])
+        await gitOk(input.repoDir, [
+          'worktree',
+          'add',
+          '--quiet',
+          '--detach',
+          input.baselineDir,
+          input.targetHead,
+        ])
         // Baseline deps are installed here, lazily, on first need (fix-5 NEW-20).
-        const ok = !input.install || (await installDeps(input.baselineDir, input.install, { as: input.as })).ok
+        const ok =
+          !input.install ||
+          (await installDeps(input.baselineDir, input.install, { as: input.as })).ok
         baseline = ok ? 'ready' : 'failed'
       } catch {
         baseline = 'failed'
@@ -194,7 +232,12 @@ export async function runChecks(input: ChecksInput): Promise<ChecksResult> {
         if (input.baselineReused.has(check.gateId)) {
           records.push({ ...base, side: 'baseline', exitCode: null, skipped: 'reused' })
         } else if (!(await ensureBaseline())) {
-          records.push({ ...base, side: 'baseline', exitCode: null, notRun: 'baseline-install-failed' })
+          records.push({
+            ...base,
+            side: 'baseline',
+            exitCode: null,
+            notRun: 'baseline-install-failed',
+          })
         } else {
           const bname = `check-${check.gateId}-baseline.log`
           const bfile = join(input.outDir, bname)

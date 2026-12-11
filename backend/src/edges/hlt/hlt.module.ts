@@ -20,7 +20,12 @@ import './hlt.schema'
     {
       provide: HltService,
       inject: [PG_POOL, LoopRegistry, HLT_DIRECT_SENDER, ConfigService],
-      useFactory: (pool: Pool, loops: LoopRegistry, sender: DirectSender | null, config: ConfigService) => {
+      useFactory: (
+        pool: Pool,
+        loops: LoopRegistry,
+        sender: DirectSender | null,
+        config: ConfigService,
+      ) => {
         const parts = config.get<string>('HLT_READY_PARTS')
         return new HltService(pool, loops, sender, {
           ...(parts ? { readyParts: parts.split(',').map((p) => p.trim()) as ReadyPart[] } : {}),

@@ -1,11 +1,5 @@
 import { composeReview, sensitivityRisks } from './compose'
-import type {
-  ChangedFile,
-  FileFinding,
-  MrSnapshot,
-  ReviewNote,
-  RiskFlag,
-} from './review-shape'
+import type { ChangedFile, FileFinding, MrSnapshot, ReviewNote, RiskFlag } from './review-shape'
 
 // One-shot model call: (system, userText) -> raw text. SAT binds it to MGW purpose `mr-review`.
 export type GenerateFn = (system: string, userText: string) => Promise<string>

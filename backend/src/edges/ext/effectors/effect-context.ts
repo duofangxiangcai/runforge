@@ -30,17 +30,21 @@ export function targetRefOf(raw: string | undefined, repo: string): string {
   let map: Record<string, unknown> = {}
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : {}
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) map = parsed as Record<string, unknown>
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+      map = parsed as Record<string, unknown>
   } catch {
     // malformed map: the default for every repo
   }
-  const pick = (k: string) => (Object.hasOwn(map, k) && typeof map[k] === 'string' ? (map[k] as string) : null)
+  const pick = (k: string) =>
+    Object.hasOwn(map, k) && typeof map[k] === 'string' ? (map[k] as string) : null
   return pick(repo) ?? pick('*') ?? DEFAULT_TARGET_REF
 }
 
 // The question an onHold Effect asks: the Hold's open questions, else its error text.
 export function holdQuestion(evidence: Record<string, unknown>): string | null {
-  const qs = Array.isArray(evidence.questions) ? (evidence.questions as Array<{ text?: unknown }>) : []
+  const qs = Array.isArray(evidence.questions)
+    ? (evidence.questions as Array<{ text?: unknown }>)
+    : []
   const texts = qs.map((q) => (typeof q.text === 'string' ? q.text : '')).filter(Boolean)
   if (texts.length) return texts.join('\n\n')
   const err = evidence.error as { raw?: unknown } | undefined
@@ -60,7 +64,9 @@ export function effectContextLoader(
     )
     const run = rows[0]
     if (run) {
-      const repos = Array.isArray(run.repos) ? (run.repos as unknown[]).filter((x): x is string => typeof x === 'string') : []
+      const repos = Array.isArray(run.repos)
+        ? (run.repos as unknown[]).filter((x): x is string => typeof x === 'string')
+        : []
       params.run = {
         ticket: run.ticket_ref,
         repo: run.repo,
@@ -71,11 +77,16 @@ export function effectContextLoader(
     // ENG keys an onHold Effect by the new Hold (artifact_hash = hold id, ENG holdPlan G-08).
     const when = r.payload.when
     if (when && typeof when === 'object' && 'onHold' in when && r.artifact_hash) {
-      const { rows: hs } = await pool.query<{ id: string; reason: string; evidence: Record<string, unknown> }>(
-        `select id, reason, evidence from hold where id::text = $1 and run_id = $2`,
-        [r.artifact_hash, r.run_id],
-      )
-      if (hs[0]) params.hold = { id: hs[0].id, reason: hs[0].reason, question: holdQuestion(hs[0].evidence) }
+      const { rows: hs } = await pool.query<{
+        id: string
+        reason: string
+        evidence: Record<string, unknown>
+      }>(`select id, reason, evidence from hold where id::text = $1 and run_id = $2`, [
+        r.artifact_hash,
+        r.run_id,
+      ])
+      if (hs[0])
+        params.hold = { id: hs[0].id, reason: hs[0].reason, question: holdQuestion(hs[0].evidence) }
     }
     return { params, artifact: await loadArtifact(pool, artifacts, r) }
   }
@@ -98,7 +109,9 @@ async function loadArtifact(
     [r.run_id, r.artifact_hash, from.type],
   )
   if (!rows[0]) return null
-  const body = await artifacts.artifactReadView(r.run_id).readBody({ id: rows[0].id, hash: r.artifact_hash })
+  const body = await artifacts
+    .artifactReadView(r.run_id)
+    .readBody({ id: rows[0].id, hash: r.artifact_hash })
   // An I/O failure is not "no Artifact": throw, the drainer confirms and retries (never a blind write).
   if (body.kind === 'failed') throw new Error(`artifact ${rows[0].id}: ${body.evidence.error}`)
   if (body.kind === 'absent') return null

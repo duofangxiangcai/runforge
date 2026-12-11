@@ -27,7 +27,9 @@ describe('resolveInside (design §11 — path traversal)', () => {
   const root = '/srv/docs/pk'
 
   it('resolves a plain relative path inside the root', () => {
-    expect(resolveInside(root, 'projects/sampleapp/x.md')).toBe(resolve(root, 'projects/sampleapp/x.md'))
+    expect(resolveInside(root, 'projects/sampleapp/x.md')).toBe(
+      resolve(root, 'projects/sampleapp/x.md'),
+    )
   })
 
   it('refuses to escape via ..', () => {
@@ -332,7 +334,7 @@ describe('DocsRepo credential custody', () => {
     const argv = calls.find((c) => c.argv.includes('fetch'))!.argv
     const ours = argv.filter((a) => /^credential\..*helper=./.test(a))
     expect(ours).toHaveLength(1)
-    expect(ours[0]).toMatch(/^credential\.https:\/\/jupiter\.example\.net\.helper=!/)
+    expect(ours[0]).toMatch(/^credential\.https:\/\/docs\.example\.com\.helper=!/)
   })
 
   it('disables the terminal prompt, so a helper that cannot answer fails instead of hanging', async () => {
@@ -810,7 +812,10 @@ describe('DocsRepo against real git (offline, local remote)', () => {
     const { args, env } = buildAuthInvocation(TOKEN, undefined, 'https://bitbucket.example.com')
     // Blank out only the one token variable, still supply the username: what is being tested is
     // "the value comes from env", nothing else.
-    const { stdout } = await credentialFill('bitbucket.example.com', args, { ...env, DOCS_TOKEN: '' })
+    const { stdout } = await credentialFill('bitbucket.example.com', args, {
+      ...env,
+      DOCS_TOKEN: '',
+    })
     expect(stdout).toContain('password=\n')
     expect(stdout).not.toContain(TOKEN)
   }, 30_000)

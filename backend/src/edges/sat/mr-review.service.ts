@@ -49,7 +49,8 @@ export class MrReviewService {
           and created_at > now() - interval '1 hour'`,
       [project],
     )
-    if ((recent.rows[0]?.n ?? 0) >= this.cfg.maxPerHourPerProject) return { status: 'refused', why: 'rate-limited' }
+    if ((recent.rows[0]?.n ?? 0) >= this.cfg.maxPerHourPerProject)
+      return { status: 'refused', why: 'rate-limited' }
     const claim = await this.pool.query(
       `insert into mr_review (project, mr_iid, head_sha, state) values ($1, $2, $3, 'reviewing')
        on conflict (project, mr_iid, head_sha) do update set state = 'reviewing', created_at = now(), reason = null
@@ -70,7 +71,11 @@ export class MrReviewService {
     }
   }
 
-  private async review(project: string, iid: number, headSha: string): Promise<MrReviewOutcome & { usageLogId?: string }> {
+  private async review(
+    project: string,
+    iid: number,
+    headSha: string,
+  ): Promise<MrReviewOutcome & { usageLogId?: string }> {
     const git = this.git!
     const mr = await git.readMr({ project, iid }, CTX)
     if (mr.kind === 'failed') {
@@ -78,13 +83,15 @@ export class MrReviewService {
       return { status: 'failed', reason: mr.reason }
     }
     await this.sources.ok('mr-review')
-    if (mr.kind === 'absent') return { status: 'skipped', reason: `MR not found: ${project}!${iid}` }
+    if (mr.kind === 'absent')
+      return { status: 'skipped', reason: `MR not found: ${project}!${iid}` }
     const m = mr.value
     if (m.state !== 'opened') return { status: 'skipped', reason: `not open (${m.state})` }
     if (m.draft) return { status: 'skipped', reason: 'draft' }
     if (m.headSha !== headSha) return { status: 'skipped', reason: `head moved to ${m.headSha}` }
     const cmp = await git.compare(project, m.targetBranch, headSha, CTX)
-    if (cmp.kind !== 'content') return { status: 'failed', reason: cmp.kind === 'failed' ? cmp.reason : 'diff absent' }
+    if (cmp.kind !== 'content')
+      return { status: 'failed', reason: cmp.kind === 'failed' ? cmp.reason : 'diff absent' }
     const snapshot: MrSnapshot = {
       project,
       iid: String(iid),
@@ -93,21 +100,31 @@ export class MrReviewService {
       state: 'opened',
       draft: false,
       headSha,
-      changedFiles: cmp.value.files.map((f) => ({ path: f.path, diff: f.patch ?? `(diff collapsed: +${f.added} / -${f.removed})` })),
+      changedFiles: cmp.value.files.map((f) => ({
+        path: f.path,
+        diff: f.patch ?? `(diff collapsed: +${f.added} / -${f.removed})`,
+      })),
     }
     const guard = guardDiff(snapshot.changedFiles)
     if (guard.kind === 'skipped') return { status: 'skipped', reason: guard.reason }
     let usageLogId: string | undefined
     let note: ReviewNote
     try {
-      note = await composeReviewWithModel(snapshot, guard.files, guard.reason, async (system, user) => {
-        const r = await satModel(this.gw, 'mr-review', { system, user, maxOutputTokens: 2000 })
-        if (!r.ok) throw new Error(`gateway refused: ${r.refusal}`)
-        usageLogId = r.usageLogId
-        return r.text
-      })
+      note = await composeReviewWithModel(
+        snapshot,
+        guard.files,
+        guard.reason,
+        async (system, user) => {
+          const r = await satModel(this.gw, 'mr-review', { system, user, maxOutputTokens: 2000 })
+          if (!r.ok) throw new Error(`gateway refused: ${r.refusal}`)
+          usageLogId = r.usageLogId
+          return r.text
+        },
+      )
     } catch (err) {
-      this.log.warn(`model review of ${project}!${iid} failed, deterministic review: ${errorMessage(err)}`)
+      this.log.warn(
+        `model review of ${project}!${iid} failed, deterministic review: ${errorMessage(err)}`,
+      )
       note = composeReview(snapshot, guard.files, guard.reason)
     }
     // A truncated diff fails closed: the dropped files were never classified.
@@ -118,17 +135,33 @@ export class MrReviewService {
       scope: { repositories: [project], refPatterns: ['**'] },
       correlation: {},
     })
-    if (w.kind !== 'applied') return { status: 'failed', reason: `comment ${w.kind}${'reason' in w && w.reason ? `: ${w.reason}` : ''}` }
-    return { status: note.escalate ? 'escalated' : 'posted', noteId: w.value.noteId, ...(usageLogId ? { usageLogId } : {}) }
+    if (w.kind !== 'applied')
+      return {
+        status: 'failed',
+        reason: `comment ${w.kind}${'reason' in w && w.reason ? `: ${w.reason}` : ''}`,
+      }
+    return {
+      status: note.escalate ? 'escalated' : 'posted',
+      noteId: w.value.noteId,
+      ...(usageLogId ? { usageLogId } : {}),
+    }
   }
 
-  private async record(project: string, iid: number, sha: string, out: MrReviewOutcome & { usageLogId?: string }): Promise<void> {
+  private async record(
+    project: string,
+    iid: number,
+    sha: string,
+    out: MrReviewOutcome & { usageLogId?: string },
+  ): Promise<void> {
     const state = out.status === 'refused' ? 'skipped' : out.status
     await this.pool.query(
       `update mr_review set state = $4, reason = $5, comment_note_id = $6, usage_log_id = $7
         where project = $1 and mr_iid = $2 and head_sha = $3`,
       [
-        project, iid, sha, state,
+        project,
+        iid,
+        sha,
+        state,
         'reason' in out ? out.reason : null,
         'noteId' in out ? out.noteId : null,
         out.usageLogId ?? null,
@@ -148,7 +181,10 @@ export class MrReviewService {
       }
       for (const mr of r.value) {
         if (mr.draft) continue
-        const seen = await this.pool.query(`select 1 from mr_review where project = $1 and mr_iid = $2 and head_sha = $3`, [project, mr.iid, mr.headSha])
+        const seen = await this.pool.query(
+          `select 1 from mr_review where project = $1 and mr_iid = $2 and head_sha = $3`,
+          [project, mr.iid, mr.headSha],
+        )
         if (seen.rowCount) continue
         const out = await this.onHead(project, mr.iid, mr.headSha)
         if (out.status === 'refused' && out.why !== 'duplicate') return n
@@ -162,8 +198,13 @@ export class MrReviewService {
   async onMrEvent(project: string, iid: number): Promise<MrReviewOutcome> {
     if (!this.git) return { status: 'failed', reason: 'gitHost port unconfigured' }
     const mr = await this.git.readMr({ project, iid }, { correlation: {}, fresh: true })
-    if (mr.kind !== 'content') return { status: 'skipped', reason: mr.kind === 'failed' ? mr.reason : 'MR not found' }
-    if (mr.value.state !== 'opened' || mr.value.draft) return { status: 'skipped', reason: mr.value.draft ? 'draft' : `not open (${mr.value.state})` }
+    if (mr.kind !== 'content')
+      return { status: 'skipped', reason: mr.kind === 'failed' ? mr.reason : 'MR not found' }
+    if (mr.value.state !== 'opened' || mr.value.draft)
+      return {
+        status: 'skipped',
+        reason: mr.value.draft ? 'draft' : `not open (${mr.value.state})`,
+      }
     return this.onHead(project, iid, mr.value.headSha)
   }
 }

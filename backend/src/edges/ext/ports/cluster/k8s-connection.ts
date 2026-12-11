@@ -54,7 +54,9 @@ export function resolveK8sConnection(
   // in, and the reclaim selector searches inside it. Without it there is no "consistency" to speak
   // of, so it breaks off here rather than letting the adapter splice together a `namespaces//jobs`.
   if (!cfg.namespace) {
-    throw new Error('EXT_K8S_NAMESPACE (or HARNESS_K8S_NAMESPACE) is unset — there is no namespace to file Jobs under')
+    throw new Error(
+      'EXT_K8S_NAMESPACE (or HARNESS_K8S_NAMESPACE) is unset — there is no namespace to file Jobs under',
+    )
   }
   if (cfg.kubeconfig) return fromKubeconfig(cfg.kubeconfig, cfg.namespace, readFile)
   // The in-cluster ServiceAccount. It was refused outright until the two faults that made it

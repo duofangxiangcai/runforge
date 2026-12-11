@@ -44,7 +44,9 @@ export function lanePrompt(
           '',
           'Open questions the author could not answer alone. If a finding is about one of them, set "question" to its id:',
           `<untrusted-material lane="${escapeUntrusted(lane.id)}" input="open-questions">`,
-          ...openQuestions.map((q) => `- ${escapeUntrusted(q.fingerprint)}: ${escapeUntrusted(q.text)}`),
+          ...openQuestions.map(
+            (q) => `- ${escapeUntrusted(q.fingerprint)}: ${escapeUntrusted(q.text)}`,
+          ),
           '</untrusted-material>',
         ]
       : []),

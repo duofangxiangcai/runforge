@@ -1,7 +1,4 @@
-import {
-  boundToRun,
-  type TextGenerator,
-} from '../../runtime/agt/admitted-text-generation'
+import { boundToRun, type TextGenerator } from '../../runtime/agt/admitted-text-generation'
 import type { Confirmation, ConfirmationAnswer, Confirmer, JudgeInput, Verdict } from './judge.port'
 import { UNTRUSTED_RULE, untrusted } from './untrusted'
 

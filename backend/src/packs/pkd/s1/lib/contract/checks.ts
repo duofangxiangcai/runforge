@@ -9,7 +9,10 @@ import { LEGACY_REPO_CAP } from '../../../shared/binding'
 import { inspectGraph } from './graph'
 import { byCodeUnit } from '../../../shared/order.util'
 import type { Classification } from '../../../shared/acceptance/classification'
-import { bindsScenariosByTitle, type GlueFramework } from '../../../shared/acceptance/acceptance-glue'
+import {
+  bindsScenariosByTitle,
+  type GlueFramework,
+} from '../../../shared/acceptance/acceptance-glue'
 import { GLUE_COLUMN, redUnresolvedSteps } from '../../../shared/acceptance/glue'
 import { namesNothing, splitList } from './parse'
 import { isInterfaceId, responseValue, sameInterfaces } from './interfaces'

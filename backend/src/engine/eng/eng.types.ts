@@ -44,13 +44,30 @@ export interface EffectEvidence {
 
 export interface HoldEvidence {
   kind:
-    | 'counter' | 'finding' | 'failure' | 'noTransition' | 'effect' | 'interrupt' | 'awaiting'
-    | 'question' | 'stop' | 'cost' | 'outOfRepo' | 'stall' | 'humanGate' | 'compensation'
+    | 'counter'
+    | 'finding'
+    | 'failure'
+    | 'noTransition'
+    | 'effect'
+    | 'interrupt'
+    | 'awaiting'
+    | 'question'
+    | 'stop'
+    | 'cost'
+    | 'outOfRepo'
+    | 'stall'
+    | 'humanGate'
+    | 'compensation'
   station?: string // ENG fills station / version / entryKey
   version?: string
   entryKey?: EntryKey
   counter?: { event: CounterEvent; perKey: string; value: number; limit: number }
-  findings?: Array<{ ref: string; severity: 'blocker' | 'major' | 'minor'; fault?: string; gateKind?: 'check' | 'panel' | 'human' }>
+  findings?: Array<{
+    ref: string
+    severity: 'blocker' | 'major' | 'minor'
+    fault?: string
+    gateKind?: 'check' | 'panel' | 'human'
+  }>
   upstream?: { artifact: { station: string; type: string }; version: string }
   superseded?: Array<{ holdId: string; reason: HoldReason; evidence: HoldEvidence }>
   error?: { element: string; failureReason: string; raw: string }
@@ -70,62 +87,168 @@ export interface HoldEvidence {
 }
 
 export type EffectOutcomeKind =
-  | 'applied' | 'applied-by-operator' | 'transient' | 'mismatch' | 'refused' | 'holdAtOnce' | 'escalate' | 'dropped'
+  | 'applied'
+  | 'applied-by-operator'
+  | 'transient'
+  | 'mismatch'
+  | 'refused'
+  | 'holdAtOnce'
+  | 'escalate'
+  | 'dropped'
 
 type Base = { runId: RunId; eventKey: EventKey }
 export type MoveRequest =
-  | (Base & { kind: 'signal'; entryKey: EntryKey; signal: string; payload?: Record<string, unknown>; facts: RuleFacts;
-      charges?: CounterCharge[]; resets?: ResetRequest[] })
-  | (Base & { kind: 'conclude'; entryKey: EntryKey; artifacts: Array<{ type: string; hash: string }>; resets?: ResetRequest[];
-      pendingItems?: PendingItemDraft[]; effectRoutes?: Record<string, ResolvedRoute>; skipped?: { outcome: 'accepted' | 'ended' }; conclusion?: Conclusion })   // conclusion: VEX's Composer result for the Effects
-  | (Base & { kind: 'phasePassed'; entryKey: EntryKey; phase: string; artifacts?: Array<{ type: string; hash: string }>; conclusion?: Conclusion })
-  | (Base & { kind: 'hold'; entryKey: EntryKey; reason: HoldReason | { escalate: 'author' | 'infra' }; evidence: HoldEvidence;
-      awaits?: AwaitedFact; charges?: CounterCharge[]; deadline?: { after: string; onExpire: 'remind' } })
-  | (Base & { kind: 'charge'; entryKey: EntryKey; charges: CounterCharge[]; resets?: Array<{ event: CounterEvent; perKey: string }>;
-      onLimit: { evidence: HoldEvidence } | 'report' })
-  | (Base & { kind: 'sendback'; entryKey: EntryKey; route: ResolvedRoute; origin: 'locator' | 'human' | 'onFail';
-      charges?: CounterCharge[]; evidence?: HoldEvidence['findings'] })
-  | (Base & { kind: 'release'; entryKey: EntryKey; holdId: string;
-      by: { kind: 'sweep' | 'engine' } | { kind: 'human'; principal: Principal; action: string };
-      answers?: Record<string, string>; upstreamVersion?: string; target?: 'rejudge'; override?: boolean; actionRecordId?: string;
-      actionRecord?: Record<string, unknown>;   // HAC §5.3: the record content handed to act Effects as params.actionRecord (A-5)
-      credentialDecision?: { decision: 'allow' | 'discard'; fingerprints: string[]; actionRecordId: string };
-      fanout?: { id: string; members: Array<{ runId: RunId; entryKey: EntryKey }> };
-      costLimit?: number })   // HAC raiseCostBudget (Admin): LA raises the Run's cost budget in this move's tx, before decide
-  | (Base & { kind: 'human'; entryKey: EntryKey; action: 'advance' | 'kill' | 'stop' | 'repin' | 'comment';
-      principal: Principal; targetVersion?: number; actionRecordId?: string })
+  | (Base & {
+      kind: 'signal'
+      entryKey: EntryKey
+      signal: string
+      payload?: Record<string, unknown>
+      facts: RuleFacts
+      charges?: CounterCharge[]
+      resets?: ResetRequest[]
+    })
+  | (Base & {
+      kind: 'conclude'
+      entryKey: EntryKey
+      artifacts: Array<{ type: string; hash: string }>
+      resets?: ResetRequest[]
+      pendingItems?: PendingItemDraft[]
+      effectRoutes?: Record<string, ResolvedRoute>
+      skipped?: { outcome: 'accepted' | 'ended' }
+      conclusion?: Conclusion
+    }) // conclusion: VEX's Composer result for the Effects
+  | (Base & {
+      kind: 'phasePassed'
+      entryKey: EntryKey
+      phase: string
+      artifacts?: Array<{ type: string; hash: string }>
+      conclusion?: Conclusion
+    })
+  | (Base & {
+      kind: 'hold'
+      entryKey: EntryKey
+      reason: HoldReason | { escalate: 'author' | 'infra' }
+      evidence: HoldEvidence
+      awaits?: AwaitedFact
+      charges?: CounterCharge[]
+      deadline?: { after: string; onExpire: 'remind' }
+    })
+  | (Base & {
+      kind: 'charge'
+      entryKey: EntryKey
+      charges: CounterCharge[]
+      resets?: Array<{ event: CounterEvent; perKey: string }>
+      onLimit: { evidence: HoldEvidence } | 'report'
+    })
+  | (Base & {
+      kind: 'sendback'
+      entryKey: EntryKey
+      route: ResolvedRoute
+      origin: 'locator' | 'human' | 'onFail'
+      charges?: CounterCharge[]
+      evidence?: HoldEvidence['findings']
+    })
+  | (Base & {
+      kind: 'release'
+      entryKey: EntryKey
+      holdId: string
+      by: { kind: 'sweep' | 'engine' } | { kind: 'human'; principal: Principal; action: string }
+      answers?: Record<string, string>
+      upstreamVersion?: string
+      target?: 'rejudge'
+      override?: boolean
+      actionRecordId?: string
+      actionRecord?: Record<string, unknown> // HAC §5.3: the record content handed to act Effects as params.actionRecord (A-5)
+      credentialDecision?: {
+        decision: 'allow' | 'discard'
+        fingerprints: string[]
+        actionRecordId: string
+      }
+      fanout?: { id: string; members: Array<{ runId: RunId; entryKey: EntryKey }> }
+      costLimit?: number
+    }) // HAC raiseCostBudget (Admin): LA raises the Run's cost budget in this move's tx, before decide
+  | (Base & {
+      kind: 'human'
+      entryKey: EntryKey
+      action: 'advance' | 'kill' | 'stop' | 'repin' | 'comment'
+      principal: Principal
+      targetVersion?: number
+      actionRecordId?: string
+    })
   | (Base & { kind: 'dispatch'; entryKey: EntryKey })
   | (Base & { kind: 'deadline'; deadlineId: string; onExpire: 'remind' | 'dispose' })
-  | (Base & { kind: 'effectOutcome'; outboxId: number; outcomeId?: number; outcome: EffectOutcomeKind; failureReason?: string;
-      needsRebase?: boolean; lastError?: string; evidence?: Record<string, unknown>; try: number })
-  | (Base & { kind: 'interruptRequest'; upstream: { artifact: { station: string; type: string }; version: string } })
-  | { kind: 'undelivered'; runId: RunId; entryKey: EntryKey; of: 'sendback' | 'escalation'; error: string; eventKey?: undefined }
+  | (Base & {
+      kind: 'effectOutcome'
+      outboxId: number
+      outcomeId?: number
+      outcome: EffectOutcomeKind
+      failureReason?: string
+      needsRebase?: boolean
+      lastError?: string
+      evidence?: Record<string, unknown>
+      try: number
+    })
+  | (Base & {
+      kind: 'interruptRequest'
+      upstream: { artifact: { station: string; type: string }; version: string }
+    })
+  | {
+      kind: 'undelivered'
+      runId: RunId
+      entryKey: EntryKey
+      of: 'sendback' | 'escalation'
+      error: string
+      eventKey?: undefined
+    }
 
 export type DeferralCause =
-  | { kind: 'dispatchHold'; reason: string } | { kind: 'outage'; subject: string } | { kind: 'disk'; level: string }
-  | { kind: 'throttled'; throttle: string } | { kind: 'declarationUnreadable'; error: string }
-  | { kind: 'visitStage'; stage: 'effecting' | 'acting' } | { kind: 'shed'; level: number }
+  | { kind: 'dispatchHold'; reason: string }
+  | { kind: 'outage'; subject: string }
+  | { kind: 'disk'; level: string }
+  | { kind: 'throttled'; throttle: string }
+  | { kind: 'declarationUnreadable'; error: string }
+  | { kind: 'visitStage'; stage: 'effecting' | 'acting' }
+  | { kind: 'shed'; level: number }
   | { kind: 'openHold'; holdId: string; reason: HoldReason }
 
 export type ReleaseTarget =
-  | { kind: 'originalVisit' } | { kind: 'station'; station: string; reopen?: ReopenSpec }
-  | { kind: 'sendbackTarget'; station: string } | { kind: 'redoEffect'; outboxId: number }
+  | { kind: 'originalVisit' }
+  | { kind: 'station'; station: string; reopen?: ReopenSpec }
+  | { kind: 'sendbackTarget'; station: string }
+  | { kind: 'redoEffect'; outboxId: number }
 
 export type MoveResult =
   | { kind: 'moved'; toStation: string; entryKey: EntryKey; outbox: number[] }
   | { kind: 'counted' }
-  | { kind: 'limitReached'; counter: { event: CounterEvent; perKey: string; value: number; limit: number } }
+  | {
+      kind: 'limitReached'
+      counter: { event: CounterEvent; perKey: string; value: number; limit: number }
+    }
   | { kind: 'held'; holdId: string; reason: HoldReason }
-  | { kind: 'released'; target: ReleaseTarget | { kind: 'rejudge' } | { kind: 'accept' }; outbox: number[]; stage: 'working' | 'effecting' | 'acting' }
+  | {
+      kind: 'released'
+      target: ReleaseTarget | { kind: 'rejudge' } | { kind: 'accept' }
+      outbox: number[]
+      stage: 'working' | 'effecting' | 'acting'
+    }
   | { kind: 'refused'; why: 'repinConflict' | 'visitStage' | 'planActNeedsFanout' | 'planConflict' }
   | { kind: 'recorded' }
   | { kind: 'deferred'; cause: DeferralCause }
-  | { kind: 'noop'; why: 'duplicateEventKey' | 'alreadyHeld' | 'alreadyTerminal' | 'alreadyDispatched' }
+  | {
+      kind: 'noop'
+      why: 'duplicateEventKey' | 'alreadyHeld' | 'alreadyTerminal' | 'alreadyDispatched'
+    }
   | { kind: 'staleSignal' }
   | { kind: 'versionConflict' }
   | { kind: 'noTransition'; holdId: string }
-  | { kind: 'aborted'; why: 'holdEvidenceUnwritable' | 'inTxEffectFailed' | 'inTxVersionMismatch'; detail: string;
-      effect?: string; refusal?: string; counted?: 'counted' | 'held' }
+  | {
+      kind: 'aborted'
+      why: 'holdEvidenceUnwritable' | 'inTxEffectFailed' | 'inTxVersionMismatch'
+      detail: string
+      effect?: string
+      refusal?: string
+      counted?: 'counted' | 'held'
+    }
 
 export interface MoveSummary {
   runId: RunId

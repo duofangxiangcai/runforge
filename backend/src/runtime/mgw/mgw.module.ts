@@ -1,4 +1,11 @@
-import { Global, Inject, Logger, Module, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common'
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { randomBytes } from 'node:crypto'
 import type { Pool } from 'pg'
@@ -73,8 +80,24 @@ function routePort(mgw: MgwService): ModelRoutePort {
   providers: [
     {
       provide: MgwService,
-      inject: [PG_POOL, LoopAccounting, SecretStore, ConfigService, HltService, MGW_TOKEN_STORE, OUTBOUND_WRAPPER],
-      useFactory: (pool: Pool, la: LoopAccounting, secrets: SecretStore, config: ConfigService, hlt: HltService, tokens: MgwTokens, wrapper: OutboundWrapper) => {
+      inject: [
+        PG_POOL,
+        LoopAccounting,
+        SecretStore,
+        ConfigService,
+        HltService,
+        MGW_TOKEN_STORE,
+        OUTBOUND_WRAPPER,
+      ],
+      useFactory: (
+        pool: Pool,
+        la: LoopAccounting,
+        secrets: SecretStore,
+        config: ConfigService,
+        hlt: HltService,
+        tokens: MgwTokens,
+        wrapper: OutboundWrapper,
+      ) => {
         const log = new Logger('MGW')
         const health: MgwHealth = hlt
         let key =
@@ -82,7 +105,9 @@ function routePort(mgw: MgwService): ModelRoutePort {
           parseOptionalMasterKey(config.get<string>('CONNECTOR_SECRET_KEY'), 'CONNECTOR_SECRET_KEY')
         if (!key) {
           // Pseudonyms still apply; only reversal of mappings made before the next restart is lost.
-          log.warn('MGW_PSEUDONYM_KEY / CONNECTOR_SECRET_KEY unset: pseudonym key is ephemeral for this process')
+          log.warn(
+            'MGW_PSEUDONYM_KEY / CONNECTOR_SECRET_KEY unset: pseudonym key is ephemeral for this process',
+          )
           key = randomBytes(32)
         }
         return new MgwService(pool, la, secrets, wrapper, tokens, health, key)
@@ -118,7 +143,10 @@ export class MgwModule implements OnApplicationBootstrap, OnModuleDestroy {
       this.log.error(`MGW bootstrap: ${errorMessage(err)}`)
     }
     const every = (ms: number, job: () => Promise<void>, name: string): void => {
-      const t = setInterval(() => void job().catch((e) => this.log.warn(`${name}: ${errorMessage(e)}`)), ms)
+      const t = setInterval(
+        () => void job().catch((e) => this.log.warn(`${name}: ${errorMessage(e)}`)),
+        ms,
+      )
       t.unref()
       this.timers.push(t)
     }
@@ -132,11 +160,19 @@ export class MgwModule implements OnApplicationBootstrap, OnModuleDestroy {
 }
 
 /** Seeds purposes (from the registered purpose list) and the account ceiling; Admin edits win. */
-export async function seedConfig(pool: Queryable, ceiling: { perDay: number; zone: string }): Promise<void> {
+export async function seedConfig(
+  pool: Queryable,
+  ceiling: { perDay: number; zone: string },
+): Promise<void> {
   for (const p of PURPOSES) {
     await pool.query(
       `insert into purpose (name, protocol, tools, counts_to_budget) values ($1, $2, $3, $4) on conflict (name) do nothing`,
-      [p.id, p.wire === 'text' ? null : p.wire, p.tools, p.chargesAttempt === true || p.group === 'review-lanes'],
+      [
+        p.id,
+        p.wire === 'text' ? null : p.wire,
+        p.tools,
+        p.chargesAttempt === true || p.group === 'review-lanes',
+      ],
     )
   }
   await pool.query(

@@ -305,7 +305,7 @@ describe('buildMountedSources', () => {
       ['an ssh remote', 'git@gitlab.example.com:bitbucket/PARUT/paradise-knowledge.git'],
     ])('refuses at boot a source on %s, naming the variable and both origins', (_l, remote) => {
       expect(() => buildMountedSources(pkOn(remote), new SecretStore())).toThrow(
-        /DOCS_CREDENTIAL_PK.*env:KB_GITLAB_TOKEN.*https:\/\/gitlab.example.com\.example\.net/s,
+        /DOCS_CREDENTIAL_PK.*env:KB_GITLAB_TOKEN.*https:\/\/gitlab\.example\.com/s,
       )
     })
 
@@ -339,19 +339,22 @@ describe('buildMountedSources', () => {
     ['unset', undefined],
     ['blank, exactly as .env.example ships it', ''],
     ['whitespace only', '   '],
-  ])('roots the working copies at /var/lib/workbench-demo/docs when DOCS_WORKDIR is %s', async (_l, raw) => {
-    const withWorkdir = (k: string): string | undefined => (k === 'DOCS_WORKDIR' ? raw : env[k])
-    const pk = buildMountedSources(withWorkdir, secrets).find((m) => m.id === 'pk')!
-    // DocsRepo does not expose its dir, and should not expose it for the sake of a test. But the
-    // ENOENT that readFile throws against a directory that does not exist carries the absolute path
-    // it tried to open, verbatim — which is exactly what is to be observed, and it never goes out
-    // to the network.
-    // Compared through `join` so the literal above stays the thing being pinned while the assertion
-    // still reads on a Windows checkout, where the same absolute path arrives as `C:\var\lib\...`.
-    await expect(pk.repo.readFile('index.md')).rejects.toThrow(
-      join('/var/lib/workbench-demo/docs', 'pk', 'index.md'),
-    )
-  })
+  ])(
+    'roots the working copies at /var/lib/workbench-demo/docs when DOCS_WORKDIR is %s',
+    async (_l, raw) => {
+      const withWorkdir = (k: string): string | undefined => (k === 'DOCS_WORKDIR' ? raw : env[k])
+      const pk = buildMountedSources(withWorkdir, secrets).find((m) => m.id === 'pk')!
+      // DocsRepo does not expose its dir, and should not expose it for the sake of a test. But the
+      // ENOENT that readFile throws against a directory that does not exist carries the absolute path
+      // it tried to open, verbatim — which is exactly what is to be observed, and it never goes out
+      // to the network.
+      // Compared through `join` so the literal above stays the thing being pinned while the assertion
+      // still reads on a Windows checkout, where the same absolute path arrives as `C:\var\lib\...`.
+      await expect(pk.repo.readFile('index.md')).rejects.toThrow(
+        join('/var/lib/workbench-demo/docs', 'pk', 'index.md'),
+      )
+    },
+  )
 
   // A **relative** DOCS_WORKDIR used to be stored as-is (measured: `../../../../tmp/escaped` → repo
   // directory `"../../../../tmp/escaped/pk"`). It has two identities, and both thereby became a

@@ -1,4 +1,10 @@
-import type { CounterCharge, DeadlineSpec, DeadlineSubject, ResetRequest, ChargeContext } from '../la/la.types'
+import type {
+  CounterCharge,
+  DeadlineSpec,
+  DeadlineSubject,
+  ResetRequest,
+  ChargeContext,
+} from '../la/la.types'
 import type { AwaitedFact } from '../../visit/ph'
 import type {
   DeferralCause,
@@ -27,15 +33,19 @@ export interface OutboxInsert {
   onFail: Record<string, unknown>
   onlyIfNotify?: boolean // deadline remind: kept only if LA.fire said notify (step 4)
 }
-export const idemKeyOf = (o: Pick<OutboxInsert, 'subjectKind' | 'subjectId' | 'entryKey' | 'effectName' | 'artifactHash'>): string =>
-  `${o.subjectKind}:${o.subjectId}|${o.entryKey}|${o.effectName}|${o.artifactHash}`
+export const idemKeyOf = (
+  o: Pick<OutboxInsert, 'subjectKind' | 'subjectId' | 'entryKey' | 'effectName' | 'artifactHash'>,
+): string => `${o.subjectKind}:${o.subjectId}|${o.entryKey}|${o.effectName}|${o.artifactHash}`
 
 export interface InTxStep {
   name: string // Effect name (for aborted.effect)
   run(tx: Queryable): Promise<void> // throws InTxEffectFailed / InTxVersionMismatch
 }
 export class InTxEffectFailed extends Error {
-  constructor(readonly effect: string, readonly refusal: string) {
+  constructor(
+    readonly effect: string,
+    readonly refusal: string,
+  ) {
     super(`in-tx Effect ${effect} failed: ${refusal}`)
   }
 }
@@ -85,7 +95,14 @@ export interface MovePlan {
   outbox: OutboxInsert[]
   cancelled: number[]
   resumed: number[]
-  deferral: { entryKey: string; cause: DeferralCause; gen?: number; mode?: 'enter' | 'resume'; reopen?: unknown; extra?: Record<string, unknown> } | null
+  deferral: {
+    entryKey: string
+    cause: DeferralCause
+    gen?: number
+    mode?: 'enter' | 'resume'
+    reopen?: unknown
+    extra?: Record<string, unknown>
+  } | null
   result: MoveResult
   actRows: number // outbox inserts that carry `act` (get the action record id at step 7)
 }

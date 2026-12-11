@@ -81,7 +81,12 @@ describe('statusTone', () => {
 describe('deskTickets', () => {
   const me = { erpnext: 'alice@example.com' }
   const tickets = [
-    ticket({ id: 'DECN-1', status: 'In Dev', assignees: ['alice@example.com'], repo: 'bb/PPA/sampleapp' }),
+    ticket({
+      id: 'DECN-1',
+      status: 'In Dev',
+      assignees: ['alice@example.com'],
+      repo: 'bb/PPA/sampleapp',
+    }),
     ticket({ id: 'DECN-2', status: 'Done', title: { en: 'Login fails', de: '', zh: '' } }),
     ticket({ id: 'DECN-3', status: 'Closed' as RelayStatus }),
     ticket({ id: 'DECN-4', status: 'Cancelled', assignees: ['alice@example.com'] }),
@@ -140,7 +145,7 @@ describe('deskTickets', () => {
     expect(run('decn-2')).toEqual(['DECN-2'])
     expect(run('login')).toEqual(['DECN-2'])
     expect(run('sampleapp')).toEqual(['DECN-1'])
-    expect(run('wang')).toEqual(['DECN-1', 'DECN-4'])
+    expect(run('alice')).toEqual(['DECN-1', 'DECN-4'])
   })
 })
 

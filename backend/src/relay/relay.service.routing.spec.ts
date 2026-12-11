@@ -110,12 +110,19 @@ describe('RelayService, the routing of a ticket', () => {
     it('refuses a ticket naming both, and writes nothing', async () => {
       const { svc, writes } = setup({ catalog })
       expect(
-        await refusal(() => svc.create(WANG, { ...CREATE, repo: 'workbench-demo/a', project: 'ONE' })),
+        await refusal(() =>
+          svc.create(WANG, { ...CREATE, repo: 'workbench-demo/a', project: 'ONE' }),
+        ),
       ).toBeInstanceOf(BadRequestException)
       expect(
         (
           await refusal(() =>
-            svc.createWithAttachments(WANG, { ...CREATE, repo: 'workbench-demo/a', project: 'ONE' }, [], []),
+            svc.createWithAttachments(
+              WANG,
+              { ...CREATE, repo: 'workbench-demo/a', project: 'ONE' },
+              [],
+              [],
+            ),
           )
         ).message,
       ).toMatch(/never both/)
@@ -139,7 +146,12 @@ describe('RelayService, the routing of a ticket', () => {
       expect(
         (
           await refusal(() =>
-            svc.create(WANG, { ...CREATE, source: 'internal', repo: 'workbench-demo/a', project: 'ONE' }),
+            svc.create(WANG, {
+              ...CREATE,
+              source: 'internal',
+              repo: 'workbench-demo/a',
+              project: 'ONE',
+            }),
           )
         ).message,
       ).toMatch(/never both/)
@@ -168,9 +180,15 @@ describe('RelayService, the routing of a ticket', () => {
     it('refuses to re-route an accepted ticket, and writes nothing', async () => {
       const { svc, tickets, writes } = setup({ catalog })
       // `Replied` is the native status Start Dev sets; the relay reads it as In Dev.
-      tickets.set('7', { name: 7, subject: 's', status: 'Replied', custom_repo: 'workbench-demo/a' })
+      tickets.set('7', {
+        name: 7,
+        subject: 's',
+        status: 'Replied',
+        custom_repo: 'workbench-demo/a',
+      })
       expect(
-        (await refusal(() => svc.update(WANG, { id: '7', patch: { repo: 'workbench-demo/b' } }))).message,
+        (await refusal(() => svc.update(WANG, { id: '7', patch: { repo: 'workbench-demo/b' } })))
+          .message,
       ).toMatch(/In Dev: its repo can no longer change/)
       tickets.set('8', { name: 8, subject: 's', status: 'Replied', custom_project: 'WEB' })
       expect(
@@ -181,14 +199,24 @@ describe('RelayService, the routing of a ticket', () => {
 
     it('lets an accepted ticket save its other fields with the routing it has', async () => {
       const { svc, tickets, writes } = setup({ catalog })
-      tickets.set('7', { name: 7, subject: 's', status: 'Replied', custom_repo: 'workbench-demo/a' })
+      tickets.set('7', {
+        name: 7,
+        subject: 's',
+        status: 'Replied',
+        custom_repo: 'workbench-demo/a',
+      })
       await svc.update(WANG, { id: '7', patch: { title: 'New', repo: 'workbench-demo/a' } })
       expect(writes[0].doc).toMatchObject({ subject: 'New' })
     })
 
     it('reads nothing extra for a patch without routing fields', async () => {
       const { svc, tickets, client } = setup({ catalog })
-      tickets.set('7', { name: 7, subject: 's', status: 'Replied', custom_repo: 'workbench-demo/a' })
+      tickets.set('7', {
+        name: 7,
+        subject: 's',
+        status: 'Replied',
+        custom_repo: 'workbench-demo/a',
+      })
       await svc.update(WANG, { id: '7', patch: { title: 'New' } })
       // One read for the stale check inside the write, one for the full ticket afterwards: none more.
       expect(client.getDoc).toHaveBeenCalledTimes(1)
@@ -208,7 +236,11 @@ describe('RelayService, the routing of a ticket', () => {
       }
       const { svc } = setup({ catalog, internal })
       expect(
-        (await refusal(() => svc.update(WANG, { id: 'AIWB-3', patch: { repo: 'workbench-demo/b' } }))).message,
+        (
+          await refusal(() =>
+            svc.update(WANG, { id: 'AIWB-3', patch: { repo: 'workbench-demo/b' } }),
+          )
+        ).message,
       ).toMatch(/Accepted/)
       expect(internal.readRouting).toHaveBeenCalledWith(WANG, 'AIWB-3')
       expect(internal.update).not.toHaveBeenCalled()

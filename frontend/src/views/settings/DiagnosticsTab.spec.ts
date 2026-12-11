@@ -6,7 +6,8 @@ const message = vi.hoisted(() => ({ error: vi.fn() }))
 vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
-    ...actual, ElMessage: message 
+    ...actual,
+    ElMessage: message,
   }
 })
 vi.mock('@/i18n/composable', () => ({

@@ -1,7 +1,13 @@
 import type { NotificationPort } from '../../../../notification/notification.port'
 import type { NotificationAudience } from '../../../../notification/notification.model'
 import { spec } from '../port-support'
-import type { CallContext, ExtFailureReason, FailureEvidence, OutboundWrapper, Principal } from '../types'
+import type {
+  CallContext,
+  ExtFailureReason,
+  FailureEvidence,
+  OutboundWrapper,
+  Principal,
+} from '../types'
 
 // NotifyPort (EXT §2.3; channel ruled open, G-EXT-2). Contract any channel adapter honours:
 // delivered | transient (the drainer retries, 5 min doubling) | permanent (one failure row).
@@ -45,23 +51,35 @@ export class InboxNotifyAdapter implements NotifyPort {
       return {
         kind: 'permanent',
         reason: 'core/external:malformed',
-        evidence: { subject: 'notify', op: 'deliver', error: 'empty audience', tries: 0, at: new Date().toISOString() as FailureEvidence['at'] },
+        evidence: {
+          subject: 'notify',
+          op: 'deliver',
+          error: 'empty audience',
+          tries: 0,
+          at: new Date().toISOString() as FailureEvidence['at'],
+        },
       }
     }
-    const r = await this.w.call(spec('notify', 'deliver', 'write', async () => {
-      for (const [i, audience] of audiences.entries()) {
-        await this.inbox.publish({
-          kind: 'workflow.notice',
-          dedupeKey: `${msg.dedupeKey}:${msg.audience[i]}`,
-          audience,
-          subject: { title: msg.subject, summary: msg.body },
-          link: msg.link ?? null,
-        })
-      }
-      return { ok: true, value: msg.dedupeKey }
-    }), ctx)
+    const r = await this.w.call(
+      spec('notify', 'deliver', 'write', async () => {
+        for (const [i, audience] of audiences.entries()) {
+          await this.inbox.publish({
+            kind: 'workflow.notice',
+            dedupeKey: `${msg.dedupeKey}:${msg.audience[i]}`,
+            audience,
+            subject: { title: msg.subject, summary: msg.body },
+            link: msg.link ?? null,
+          })
+        }
+        return { ok: true, value: msg.dedupeKey }
+      }),
+      ctx,
+    )
     if (r.ok) return { kind: 'delivered', channelMessageId: r.value }
-    const permanent = r.reason === 'core/external:malformed' || r.reason === 'core/external:credential-rejected'
-    return permanent ? { kind: 'permanent', reason: r.reason, evidence: r.evidence } : { kind: 'transient', evidence: r.evidence }
+    const permanent =
+      r.reason === 'core/external:malformed' || r.reason === 'core/external:credential-rejected'
+    return permanent
+      ? { kind: 'permanent', reason: r.reason, evidence: r.evidence }
+      : { kind: 'transient', evidence: r.evidence }
   }
 }

@@ -37,7 +37,11 @@ export interface MountPlan {
   instructions: string
   estimateTokens: number
 }
-export type MountReject = { kind: 'reject'; reason: 'mount-conflict' | 'mount-over-budget'; detail: Evidence }
+export type MountReject = {
+  kind: 'reject'
+  reason: 'mount-conflict' | 'mount-over-budget'
+  detail: Evidence
+}
 
 // ponytail: 4 bytes per token estimate; swap for the CLI family's tokenizer if mounts sit near the limit.
 const estimate = (s: string): number => Math.ceil(Buffer.byteLength(s) / 4)
@@ -49,11 +53,19 @@ export function mount(m: MountInput): MountPlan | MountReject {
   const put = (path: string, content: string, from: string): MountReject | null => {
     const prev = byPath.get(path)
     if (prev && prev.content !== content) {
-      return { kind: 'reject', reason: 'mount-conflict', detail: { message: `${prev.from} and ${from} write ${path}` } }
+      return {
+        kind: 'reject',
+        reason: 'mount-conflict',
+        detail: { message: `${prev.from} and ${from} write ${path}` },
+      }
     }
     const kp = keyPaths.get(from)
     if (kp && kp !== path && !from.startsWith('core:')) {
-      return { kind: 'reject', reason: 'mount-conflict', detail: { message: `${from} mounted at ${kp} and ${path}` } }
+      return {
+        kind: 'reject',
+        reason: 'mount-conflict',
+        detail: { message: `${from} mounted at ${kp} and ${path}` },
+      }
     }
     keyPaths.set(from, path)
     if (!prev) {
@@ -66,11 +78,23 @@ export function mount(m: MountInput): MountPlan | MountReject {
   const visibleJournal = m.journal.filter((j) => j.kind !== 'failure' || j.visible) // K-030
   const core: Array<[string, string]> = [
     ['ticket.md', `# ${m.ticket.system} ${m.ticket.key}\n\n${m.ticket.body}\n`],
-    ['journal.md', visibleJournal.map((j) => `- [${j.kind}] ${canonicalJson(j.body)}`).join('\n') + '\n'],
+    [
+      'journal.md',
+      visibleJournal.map((j) => `- [${j.kind}] ${canonicalJson(j.body)}`).join('\n') + '\n',
+    ],
     ['last-failure.md', renderLastFailure(m.lastFailure, m.humanSendbacks)],
     ['guide.md', m.guide],
     ['identifiers.json', canonicalJson(m.identifiers)],
-    ['tools.json', canonicalJson(m.tools.map((t) => ({ name: t.name, input: t.input, endpoint: `${m.toolsEndpoint}/${t.input}` })))],
+    [
+      'tools.json',
+      canonicalJson(
+        m.tools.map((t) => ({
+          name: t.name,
+          input: t.input,
+          endpoint: `${m.toolsEndpoint}/${t.input}`,
+        })),
+      ),
+    ],
   ]
   for (const [p, c] of core) {
     const r = put(p, c, `core:${p}`)
@@ -85,7 +109,10 @@ export function mount(m: MountInput): MountPlan | MountReject {
     }
     if (i.name === 'prior-research' && !m.reentry) continue // K-052
     const v = i.fact.value
-    const r = typeof v === 'string' ? put(`inputs/${i.name}.md`, v, i.name) : put(`inputs/${i.name}.json`, canonicalJson(v), i.name)
+    const r =
+      typeof v === 'string'
+        ? put(`inputs/${i.name}.md`, v, i.name)
+        : put(`inputs/${i.name}.json`, canonicalJson(v), i.name)
     if (r) return r
   }
   for (const n of m.notes) {
@@ -118,7 +145,9 @@ export function mount(m: MountInput): MountPlan | MountReject {
 }
 
 function renderLastFailure(findings: Finding[], sendbacks: MountInput['humanSendbacks']): string {
-  const f = findings.map((x) => `## ${x.severity}: ${x.title}\n- fault: ${x.fault}\n- ref: ${x.ref}\n\n${x.detail}\n`)
+  const f = findings.map(
+    (x) => `## ${x.severity}: ${x.title}\n- fault: ${x.fault}\n- ref: ${x.ref}\n\n${x.detail}\n`,
+  )
   const s = sendbacks.map((x) => `## Human send-back ${x.at}\n\n${x.text}\n`) // K-051: full text, every one
   return [...f, ...s].join('\n') || 'No open failure.\n'
 }

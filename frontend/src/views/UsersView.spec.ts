@@ -5,9 +5,13 @@ vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-  ElMessage: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
-  ElMessageBox: { confirm: vi.fn(), alert: vi.fn(), prompt: vi.fn() },
-
+    ElMessage: Object.assign(vi.fn(), {
+      success: vi.fn(),
+      error: vi.fn(),
+      warning: vi.fn(),
+      info: vi.fn(),
+    }),
+    ElMessageBox: { confirm: vi.fn(), alert: vi.fn(), prompt: vi.fn() },
   }
 })
 vi.mock('@/i18n/composable', () => ({
@@ -292,7 +296,12 @@ describe('UsersView — member directory is authenticated (F-01)', () => {
       }) => Promise<false | void>
       remove: (row: { id: number | null }) => Promise<void>
     }
-    await vm.save({ id: null, name: 'Grace Example', email: 'grace@example.com', role: 'DE Developer' })
+    await vm.save({
+      id: null,
+      name: 'Grace Example',
+      email: 'grace@example.com',
+      role: 'DE Developer',
+    })
     await vm.save({ id: 2, name: 'B. Example', email: 'bob@example.com', role: 'DE Developer' })
     await vm.remove({ id: 2 })
 
@@ -321,7 +330,12 @@ describe('UsersView — member directory is authenticated (F-01)', () => {
         role: string
       }) => Promise<false | void>
     }
-    await vm.save({ id: null, name: 'Grace Example', email: 'grace@example.com', role: 'DE Developer' })
+    await vm.save({
+      id: null,
+      name: 'Grace Example',
+      email: 'grace@example.com',
+      role: 'DE Developer',
+    })
 
     const post = f.mock.calls.find((c) => c[1]?.method === 'POST')
     const headers = post?.[1]?.headers as Record<string, string> | undefined

@@ -286,11 +286,20 @@ describe('KbStoreWriteCorpus.pages and the ingested repository documents (UC-KNO
   it("reads the documents ingested from the wiki project's repository as ingested L5 pages", async () => {
     const store = await storeWith(
       documentOf('wiki:workbench-demo/ai-workbench/notes.md', ['a wiki page']),
-      documentOf('gitlab:workbench-demo/ai-workbench/docs/runbooks/deploy', ['a runbook'], 'gitlab'),
+      documentOf(
+        'gitlab:workbench-demo/ai-workbench/docs/runbooks/deploy',
+        ['a runbook'],
+        'gitlab',
+      ),
       documentOf('gitlab:workbench-demo/other/docs/x', ['another project'], 'gitlab'),
     )
     expect(await new KbStoreWriteCorpus(store).pages(['workbench-demo/ai-workbench'])).toEqual([
-      { wiki: 'workbench-demo/ai-workbench', path: 'notes.md', layer: 'L5', content: 'a wiki page' },
+      {
+        wiki: 'workbench-demo/ai-workbench',
+        path: 'notes.md',
+        layer: 'L5',
+        content: 'a wiki page',
+      },
       {
         wiki: 'workbench-demo/ai-workbench',
         path: 'docs/runbooks/deploy',
@@ -302,8 +311,12 @@ describe('KbStoreWriteCorpus.pages and the ingested repository documents (UC-KNO
   })
 
   it('answers null for an id that is no ingested document of the wiki project', () => {
-    expect(pathOfIngestedDocumentId('workbench-demo/a', 'gitlab:workbench-demo/a/docs/x')).toBe('docs/x')
-    expect(pathOfIngestedDocumentId('workbench-demo/a', 'gitlab:workbench-demo/ab/docs/x')).toBeNull()
+    expect(pathOfIngestedDocumentId('workbench-demo/a', 'gitlab:workbench-demo/a/docs/x')).toBe(
+      'docs/x',
+    )
+    expect(
+      pathOfIngestedDocumentId('workbench-demo/a', 'gitlab:workbench-demo/ab/docs/x'),
+    ).toBeNull()
     expect(pathOfIngestedDocumentId('workbench-demo/a', 'wiki:workbench-demo/a/docs/x')).toBeNull()
     expect(pathOfIngestedDocumentId('workbench-demo/a', 'gitlab:workbench-demo/a/')).toBeNull()
   })
@@ -390,7 +403,9 @@ describe('KbStoreWriteCorpus.pages over more than one wiki', () => {
       documentOf('wiki:workbench-demo/general-wiki/memory.md', ['the global memory page']),
     )
 
-    expect(await new KbStoreWriteCorpus(store).pages(['workbench-demo/general-wiki', 'example'])).toEqual([
+    expect(
+      await new KbStoreWriteCorpus(store).pages(['workbench-demo/general-wiki', 'example']),
+    ).toEqual([
       {
         wiki: 'workbench-demo/general-wiki',
         path: 'memory.md',
@@ -520,7 +535,9 @@ describe('the wiki document id', () => {
   })
 
   it('answers null for an id that names no page of the requested wiki', () => {
-    expect(pageOfWikiDocumentId('general-wiki', 'gitlab:workbench-demo/ai-workbench/README.md')).toBeNull()
+    expect(
+      pageOfWikiDocumentId('general-wiki', 'gitlab:workbench-demo/ai-workbench/README.md'),
+    ).toBeNull()
     expect(pageOfWikiDocumentId('general-wiki', 'wiki:ai-workbench/memory.md')).toBeNull()
     // The wiki itself, and the wiki with a trailing separator. Neither is a page, and either one
     // reaching the corpus would give the duplicate check a page whose (wiki, path) matches nothing,

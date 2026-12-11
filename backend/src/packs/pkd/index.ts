@@ -14,7 +14,15 @@ import { S4_PLUGINS } from './s4'
 import { S5_PLUGINS } from './s5'
 import { S6_PLUGINS } from './s6'
 
-const STATIONS: AnyPlugin[][] = [S0_PLUGINS, S1_PLUGINS, S2_PLUGINS, S3_PLUGINS, S4_PLUGINS, S5_PLUGINS, S6_PLUGINS]
+const STATIONS: AnyPlugin[][] = [
+  S0_PLUGINS,
+  S1_PLUGINS,
+  S2_PLUGINS,
+  S3_PLUGINS,
+  S4_PLUGINS,
+  S5_PLUGINS,
+  S6_PLUGINS,
+]
 
 let registered: string[] | null = null
 

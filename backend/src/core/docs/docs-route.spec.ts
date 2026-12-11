@@ -265,7 +265,9 @@ describe('routeDocs (Q1: closed enum + repo identifier)', () => {
       entries: [{ path: 'x.md', description: 'x', repositories: ['  PCA/SampleApp  '] }],
     }
     const hits = routeDocs([messy], { task: 'deploy', repo: ' pca/SAMPLEAPP ' })
-    expect(hits.map((h) => h.why)).toEqual(["repo 'pca/sampleapp' registered under 'pca/sampleapp'"])
+    expect(hits.map((h) => h.why)).toEqual([
+      "repo 'pca/sampleapp' registered under 'pca/sampleapp'",
+    ])
   })
 
   it('returns sampleapp docs for a query about pca/sampleapp — repo is a query parameter, not host-repo detection, so no plugin-style gate is copied', () => {
@@ -282,7 +284,9 @@ describe('routeDocs (Q1: closed enum + repo identifier)', () => {
     // task-classified nor registered under any entry's `repositories` must not smuggle in
     // another project's docs. Cross-project querying means "ask, and get an answer" — not
     // "get everything regardless of what you asked."
-    const paths = routeDocs([pk], { task: 'docs', repo: 'workbench-demo/ai-workbench' }).map((h) => h.path)
+    const paths = routeDocs([pk], { task: 'docs', repo: 'workbench-demo/ai-workbench' }).map(
+      (h) => h.path,
+    )
     expect(paths).not.toContain('projects/sampleapp/sampleapp-vulnerabilities.md')
   })
 

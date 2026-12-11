@@ -218,7 +218,12 @@ describe('OidcService', () => {
   // `/start` requests may not grow the process without limit.
   describe('bounded pending flows and tickets', () => {
     const TEN_MIN = 10 * 60 * 1000
-    const profile = { username: 'a@de.example.com', name: 'A', role: 'Developer', side: 'DE' as const }
+    const profile = {
+      username: 'a@de.example.com',
+      name: 'A',
+      role: 'Developer',
+      side: 'DE' as const,
+    }
 
     beforeEach(() => {
       jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })

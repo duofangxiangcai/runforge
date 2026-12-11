@@ -11,9 +11,11 @@ export interface ReleaseWrite {
   payload: JsonValue
 }
 
-const obj = (v: unknown): Record<string, JsonValue> => (isObj(v as JsonValue) ? (v as Record<string, JsonValue>) : {})
+const obj = (v: unknown): Record<string, JsonValue> =>
+  isObj(v as JsonValue) ? (v as Record<string, JsonValue>) : {}
 /** A bound fact's value: either the raw value or a FactValue `{state: 'content', value}`. */
-const factValue = (v: JsonValue | undefined): JsonValue | undefined => (isObj(v) && v.state === 'content' && 'value' in v ? v.value : v)
+const factValue = (v: JsonValue | undefined): JsonValue | undefined =>
+  isObj(v) && v.state === 'content' && 'value' in v ? v.value : v
 
 /** The merge commit and the level an Effect is about; throws when the Effect cannot name them. */
 export function releaseTarget(req: EffectRequest): { mergeSha: string; level: Level } {
@@ -30,10 +32,17 @@ export function releaseTarget(req: EffectRequest): { mergeSha: string; level: Le
     // The go action binds the ladder and the release Ledger (G-10): the level is where the merge stands.
     const ladder = parseLadder(factValue(bound.ladder))
     const ledger = obj(factValue(bound['release-ledger']))
-    if (ladder.ok) level = currentLevel(ladder.levels, entriesOf(Array.isArray(ledger.entries) ? ledger.entries : []), mergeSha || undefined)
+    if (ladder.ok)
+      level = currentLevel(
+        ladder.levels,
+        entriesOf(Array.isArray(ledger.entries) ? ledger.entries : []),
+        mergeSha || undefined,
+      )
   }
   if (!mergeSha || !level) {
-    throw new Error(`release Ledger write cannot name its key: mergeSha=${mergeSha || 'unknown'}, level=${level ? level.index : 'unknown'}`)
+    throw new Error(
+      `release Ledger write cannot name its key: mergeSha=${mergeSha || 'unknown'}, level=${level ? level.index : 'unknown'}`,
+    )
   }
   return { mergeSha, level }
 }
@@ -47,9 +56,29 @@ export function releaseLedgerWrites(req: EffectRequest): ReleaseWrite[] {
     const rec = actionRecord(req)
     const auto = isObj(req.params) && req.params.auto === true
     const gate = rec ? (str(rec, 'gate') ?? str(rec, 'gateId')) : null
-    const actor = rec ? (typeof rec.actor === 'string' ? rec.actor : isObj(rec.actor) ? (str(rec.actor, 'userId') ?? str(rec.actor, 'id')) : null) : null
-    return [{ keyParts, payload: { ...base, go: { by: auto ? null : actor, at: req.meta.now, auto, withoutBinding: gate === 'confirm-without-binding' } } }]
+    const actor = rec
+      ? typeof rec.actor === 'string'
+        ? rec.actor
+        : isObj(rec.actor)
+          ? (str(rec.actor, 'userId') ?? str(rec.actor, 'id'))
+          : null
+      : null
+    return [
+      {
+        keyParts,
+        payload: {
+          ...base,
+          go: {
+            by: auto ? null : actor,
+            at: req.meta.now,
+            auto,
+            withoutBinding: gate === 'confirm-without-binding',
+          },
+        },
+      },
+    ]
   }
-  if (entry === 'released') return [{ keyParts, payload: { ...base, released: { at: req.meta.now } } }]
+  if (entry === 'released')
+    return [{ keyParts, payload: { ...base, released: { at: req.meta.now } } }]
   throw new Error(`release Ledger: unknown entry "${entry ?? ''}" (go | released)`)
 }

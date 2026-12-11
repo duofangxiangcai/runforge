@@ -8,15 +8,44 @@ import { z } from 'zod'
 export const SCHEMA_VERSIONS = [1] as const
 export const ACCOUNT_ROLES = ['Admin', 'Operator', 'Developer', 'Viewer'] as const
 export const HOLD_REASONS = [
-  'decision', 'question', 'limit', 'failure', 'stopped', 'outOfRepo', 'awaiting', 'interrupt',
+  'decision',
+  'question',
+  'limit',
+  'failure',
+  'stopped',
+  'outOfRepo',
+  'awaiting',
+  'interrupt',
 ] as const
 export const FAILURE_CLASSES = ['agent', 'infra', 'infra-resumable', 'config'] as const
 export const NOT_RUN_REASONS = [
-  'threw', 'unparsable', 'undecided', 'no-verdict', 'not-implemented', 'missing-input',
+  'threw',
+  'unparsable',
+  'undecided',
+  'no-verdict',
+  'not-implemented',
+  'missing-input',
 ] as const
-export const SLOTS = ['Source', 'Compiler', 'Check', 'Rule', 'Composer', 'Locator', 'Effector', 'Deriver'] as const
+export const SLOTS = [
+  'Source',
+  'Compiler',
+  'Check',
+  'Rule',
+  'Composer',
+  'Locator',
+  'Effector',
+  'Deriver',
+] as const
 export const HUMAN_ACTIONS = [
-  'resume', 'accept', 'sendback', 'rejudge', 'comment', 'clear', 'reopen', 'promote', 'answer',
+  'resume',
+  'accept',
+  'sendback',
+  'rejudge',
+  'comment',
+  'clear',
+  'reopen',
+  'promote',
+  'answer',
 ] as const
 
 export type AccountRole = (typeof ACCOUNT_ROLES)[number]
@@ -87,7 +116,10 @@ export const humanPolicy = z.strictObject({
   actions: z.partialRecord(z.enum(HUMAN_ACTIONS), actionPolicy),
   override: z.boolean().optional(),
   boundTo: z
-    .union([artifactRef, z.strictObject({ artifact: artifactRef.optional(), facts: z.array(ident).optional() })])
+    .union([
+      artifactRef,
+      z.strictObject({ artifact: artifactRef.optional(), facts: z.array(ident).optional() }),
+    ])
     .optional(),
   audience: z.array(principal).optional(),
   assist: z.strictObject({ agent: ident, purpose: ident }).optional(),
@@ -138,7 +170,9 @@ const panel = z.strictObject({
   lanes: z.array(lane).min(1),
   select: z.strictObject({
     core: z.array(ident),
-    bySize: z.array(z.strictObject({ minChangedLines: z.number().int(), add: z.array(ident) })).optional(),
+    bySize: z
+      .array(z.strictObject({ minChangedLines: z.number().int(), add: z.array(ident) }))
+      .optional(),
     conditional: z.array(z.strictObject({ when: ruleExpr, add: z.array(ident) })).optional(),
   }),
   material: z.array(input),
@@ -175,7 +209,11 @@ const unitSpec = z.strictObject({
   from: artifactRef,
   order: z.enum(['parallel', 'dag']),
   join: z
-    .strictObject({ integrate: z.literal('merge'), gates: z.array(gate), mode: gateMode.optional() })
+    .strictObject({
+      integrate: z.literal('merge'),
+      gates: z.array(gate),
+      mode: gateMode.optional(),
+    })
     .optional(),
   carryOver: z.strictObject({ slice: artifactRef }).optional(),
 })
@@ -233,7 +271,10 @@ const effect = z.strictObject({
   expect: z.boolean().optional(),
   compensate: pluginRef.optional(),
   onFail: z
-    .union([onFailAtom, z.strictObject({ default: onFailAtom, byReason: z.record(z.string(), onFailAtom) })])
+    .union([
+      onFailAtom,
+      z.strictObject({ default: onFailAtom, byReason: z.record(z.string(), onFailAtom) }),
+    ])
     .optional(),
   throttle: ident.optional(),
 })
@@ -265,7 +306,12 @@ const pendingItems = z.strictObject({
 })
 
 export const PER = ['attempt', 'visit', 'unit', 'run', 'chain', 'artifact'] as const
-export const RESET_ON = ['accepted', 'humanDecision', 'entryFromOtherStation', 'humanAnswer'] as const
+export const RESET_ON = [
+  'accepted',
+  'humanDecision',
+  'entryFromOtherStation',
+  'humanAnswer',
+] as const
 const counterDecl = z.strictObject({
   event: z.string(), // V-32
   per: z.enum(PER).optional(),
@@ -283,7 +329,12 @@ export type CounterDecl = z.infer<typeof counterDecl>
 const route = z.strictObject({
   fault: ident,
   target: ident,
-  reopen: z.strictObject({ artifacts: z.array(ident).optional(), units: z.enum(['faulted', 'all']).optional() }).optional(),
+  reopen: z
+    .strictObject({
+      artifacts: z.array(ident).optional(),
+      units: z.enum(['faulted', 'all']).optional(),
+    })
+    .optional(),
   charge: z.boolean(),
   counter: z.enum(['downstream-sendback', 'readiness-sendback', 'agent-failure']).optional(),
 })
@@ -304,7 +355,9 @@ export const station = z.strictObject({
   outputs: z.array(z.strictObject({ type: ident, compiler: pluginRef.optional() })).optional(),
   composer: pluginRef.optional(),
   locator: pluginRef.optional(),
-  derivers: z.array(z.strictObject({ deriver: pluginRef, facts: z.array(ident), emits: z.array(ident) })).optional(),
+  derivers: z
+    .array(z.strictObject({ deriver: pluginRef, facts: z.array(ident), emits: z.array(ident) }))
+    .optional(),
   effects: z.array(effect).optional(),
   ledgers: z.array(ledger).optional(),
   counters: z.array(counterDecl).optional(),
@@ -333,16 +386,26 @@ export const station = z.strictObject({
       watch: z.array(z.strictObject({ artifact: artifactRef, source: pluginRef })),
       safePoints: z.array(z.literal('layerBoundary')),
       upstreamDone: ruleExpr,
-      request: z.strictObject({ owners: z.enum(['upstream', 'none']), accountRoles: z.array(accountRole) }).optional(),
+      request: z
+        .strictObject({ owners: z.enum(['upstream', 'none']), accountRoles: z.array(accountRole) })
+        .optional(),
     })
     .optional(),
   pendingItems: pendingItems.optional(),
   deadline: deadline.optional(),
-  outcomeSignals: z.strictObject({ accepted: ident.optional(), ended: ident.optional() }).optional(),
-  eligible: z.strictObject({ rule: ruleExpr, whenFalse: z.enum(['accepted', 'ended']).optional() }).optional(),
-  escalationTargets: z.strictObject({ level2: ident.optional(), level3: ident.optional() }).optional(),
+  outcomeSignals: z
+    .strictObject({ accepted: ident.optional(), ended: ident.optional() })
+    .optional(),
+  eligible: z
+    .strictObject({ rule: ruleExpr, whenFalse: z.enum(['accepted', 'ended']).optional() })
+    .optional(),
+  escalationTargets: z
+    .strictObject({ level2: ident.optional(), level3: ident.optional() })
+    .optional(),
   // search (K-200 level 1): the station Input whose Source the clarification judge searches with (params.query).
-  clarification: z.strictObject({ mode: z.enum(['levels', 'findingOnly']), search: ident.optional() }).optional(),
+  clarification: z
+    .strictObject({ mode: z.enum(['levels', 'findingOnly']), search: ident.optional() })
+    .optional(),
 })
 export type Station = z.infer<typeof station>
 
@@ -352,20 +415,32 @@ const transition = z.strictObject({
   when: ruleExpr.optional(),
   to: ident,
   reopen: reopenSpec.optional(),
-  charge: z.strictObject({ counter: z.enum(['downstream-sendback', 'readiness-sendback']) }).optional(),
+  charge: z
+    .strictObject({ counter: z.enum(['downstream-sendback', 'readiness-sendback']) })
+    .optional(),
 })
 export type Transition = z.infer<typeof transition>
 
 const signalDecl = z.strictObject({
   name: z.string().regex(/^[a-z][a-z0-9-]{1,60}$/, 'SignalName'),
-  emitter: z.union([z.strictObject({ stationRole: ident }), z.literal('global'), z.literal('engine')]),
+  emitter: z.union([
+    z.strictObject({ stationRole: ident }),
+    z.literal('global'),
+    z.literal('engine'),
+  ]),
   payload: z.record(z.string(), z.enum(['string', 'number', 'boolean', 'artifactHash'])).optional(),
   description: z.string().optional(),
   unmatched: z.enum(['hold', 'record']).optional(),
 })
 export type SignalDecl = z.infer<typeof signalDecl>
 
-const STATION_CAPABILITIES = ['planLead', 'repoSetDecision', 'humanReview', 'release', 'manualMode'] as const
+const STATION_CAPABILITIES = [
+  'planLead',
+  'repoSetDecision',
+  'humanReview',
+  'release',
+  'manualMode',
+] as const
 const stationRoleDecl = z.strictObject({
   name: ident,
   traits: z.strictObject({
@@ -397,7 +472,12 @@ const manualIntervention = z.strictObject({
   advance: admitOnly.optional(),
   kill: admitOnly.optional(),
   stop: admitOnly.optional(),
-  repin: z.strictObject({ admit: z.array(ruleExpr).optional(), accountRoles: z.array(accountRole).optional() }).optional(),
+  repin: z
+    .strictObject({
+      admit: z.array(ruleExpr).optional(),
+      accountRoles: z.array(accountRole).optional(),
+    })
+    .optional(),
   sendback: admitOnly.optional(),
   fanout: z.enum(['members', 'self']).optional(),
 })
@@ -457,7 +537,11 @@ export const workflowSourceSchema = z.strictObject({
   start: z.strictObject({
     by: z.enum(['intake', 'human']),
     intake: z
-      .strictObject({ source: pluginRef, repoFrom: z.enum(['ticket', 'fixed']), repo: z.string().optional() })
+      .strictObject({
+        source: pluginRef,
+        repoFrom: z.enum(['ticket', 'fixed']),
+        repo: z.string().optional(),
+      })
       .optional(),
     admit: z.array(ruleExpr),
     accountRoles: z.array(accountRole).optional(),
@@ -473,7 +557,11 @@ export const workflowSourceSchema = z.strictObject({
   manualIntervention,
   holdRelease: holdRelease.optional(),
   counters: z.array(counterDecl).optional(),
-  budget: z.strictObject({ cost: z.strictObject({ amount: z.number(), currency: z.literal('USD') }).optional() }).optional(),
+  budget: z
+    .strictObject({
+      cost: z.strictObject({ amount: z.number(), currency: z.literal('USD') }).optional(),
+    })
+    .optional(),
   effects: z.array(effect).optional(),
   throttles: z
     .array(
@@ -486,7 +574,9 @@ export const workflowSourceSchema = z.strictObject({
       }),
     )
     .optional(),
-  dispatchHold: z.strictObject({ toggle: actionPolicy.extend({ accountRoles: z.array(accountRole) }) }),
+  dispatchHold: z.strictObject({
+    toggle: actionPolicy.extend({ accountRoles: z.array(accountRole) }),
+  }),
   owner: z.array(principal),
   config: z.array(configDecl).optional(),
 })

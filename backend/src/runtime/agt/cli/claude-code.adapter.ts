@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto'
-import type { AgentCliPort, AttemptContext, LaunchSpec, TokenUsage, UnifiedEvent } from '../agt.types'
+import type {
+  AgentCliPort,
+  AttemptContext,
+  LaunchSpec,
+  TokenUsage,
+  UnifiedEvent,
+} from '../agt.types'
 import { claudeCodeInnerReview, claudeCodeSingleReviewer } from './claude-code-inner-review'
 import { claudeCodeModelEnv } from './claude-code-model-env'
 import { ANTHROPIC_API_KEY_ENV, CLAUDE_CODE_OAUTH_TOKEN_ENV } from './credential-env'
@@ -54,14 +60,17 @@ const toolOfEntry = (tool: string): string => {
 
 export function allowedToolsArg(tools: string[], mcp: Record<string, { tools: string[] }>): string {
   const out = tools.map(cliToolName)
-  for (const [server, def] of Object.entries(mcp)) for (const t of def.tools) out.push(...mcpToolGrants(server, t))
+  for (const [server, def] of Object.entries(mcp))
+    for (const t of def.tools) out.push(...mcpToolGrants(server, t))
   return out.join(',')
 }
 
 /** `--tools`: the built-in tools that reach the request (every tool shipped stays in it otherwise, ~37k tokens). */
 export function builtInToolsArg(tools: string[], innerReview: boolean): string {
   const names = tools.map(toolOfEntry).filter((n) => BUILT_IN_NAME.test(n))
-  return [...new Set([...names, ...HARNESS_TOOLS, ...(innerReview ? INNER_REVIEW_TOOLS : [])])].join(',')
+  return [
+    ...new Set([...names, ...HARNESS_TOOLS, ...(innerReview ? INNER_REVIEW_TOOLS : [])]),
+  ].join(',')
 }
 
 // `subagents: false` without an inner loop: Claude Code's Agent tool asks no permission, so
@@ -72,13 +81,19 @@ export const NO_SUBAGENT_SETTINGS = JSON.stringify({
     PreToolUse: [
       {
         matcher: 'Agent|Task',
-        hooks: [{ type: 'command', command: "echo 'Subagents are not allowed: do the task yourself.' >&2; exit 2" }],
+        hooks: [
+          {
+            type: 'command',
+            command: "echo 'Subagents are not allowed: do the task yourself.' >&2; exit 2",
+          },
+        ],
       },
     ],
   },
 })
 
-const positiveOrZero = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
+const positiveOrZero = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
 
 // Non-numeric/negative values count as 0: a NaN would make every later comparison false and
 // silently lift the ceiling.
@@ -121,16 +136,17 @@ export class ClaudeCodeAdapter implements AgentCliPort {
   private revisions = 0
 
   buildLaunch(ctx: AttemptContext): LaunchSpec | { refused: 'core/agent:blind-run' } {
-    const mcp = Object.fromEntries(ctx.mcp.map((n) => [n, ctx.mcpServers?.[n]]).filter(([, v]) => v !== undefined)) as Record<
-      string,
-      { url: string; tools: string[] }
-    >
-    if (ctx.mcp.length !== Object.keys(mcp).length) throw new Error('an mcp server named in the launch is not declared')
+    const mcp = Object.fromEntries(
+      ctx.mcp.map((n) => [n, ctx.mcpServers?.[n]]).filter(([, v]) => v !== undefined),
+    ) as Record<string, { url: string; tools: string[] }>
+    if (ctx.mcp.length !== Object.keys(mcp).length)
+      throw new Error('an mcp server named in the launch is not declared')
     const login = ctx.subscriptionLogin === true
     const inner = this.inner(ctx, login)
     // A first-line slash command expands in the main session only (the coordinator on an inner-review
     // launch): the factory skills carry disable-model-invocation. Without a variant, launch as is.
-    const prompt = ctx.variant === undefined || inner !== null ? ctx.prompt : `/${ctx.variant}\n${ctx.prompt}`
+    const prompt =
+      ctx.variant === undefined || inner !== null ? ctx.prompt : `/${ctx.variant}\n${ctx.prompt}`
     const argv = [
       CLAUDE_CODE_BIN,
       '-p', // the prompt arrives on stdin (PROMPT_FILE), not in argv
@@ -154,12 +170,17 @@ export class ClaudeCodeAdapter implements AgentCliPort {
       argv.push(
         '--mcp-config',
         JSON.stringify({
-          mcpServers: Object.fromEntries(Object.entries(mcp).map(([n, d]) => [n, { type: 'http', url: d.url }])),
+          mcpServers: Object.fromEntries(
+            Object.entries(mcp).map(([n, d]) => [n, { type: 'http', url: d.url }]),
+          ),
         }),
       )
     }
     const env = {
-      ...claudeCodeModelEnv(ctx.modelAlias, { subagentPin: inner === null, subscriptionLogin: login }),
+      ...claudeCodeModelEnv(ctx.modelAlias, {
+        subagentPin: inner === null,
+        subscriptionLogin: login,
+      }),
       ...(inner?.env ?? {}),
     }
     if (launchesBlind(this.credentialEnv, env)) return { refused: 'core/agent:blind-run' }
@@ -176,10 +197,18 @@ export class ClaudeCodeAdapter implements AgentCliPort {
     if (ctx.innerLoop === 'none') return null
     if (ctx.innerLoop === 'single-reviewer') {
       // A login route calls Anthropic directly, where no reviewer route exists.
-      if (login) throw new Error('the single reviewer on claude-code runs on the model gateway; a login route has no reviewer route')
-      return claudeCodeSingleReviewer(ctx.modelAlias, ctx.innerReviewerAlias ?? ALIAS_INNER_REVIEW, ctx.prompt, {
-        noAuthorSubagents: ctx.subagents === false,
-      })
+      if (login)
+        throw new Error(
+          'the single reviewer on claude-code runs on the model gateway; a login route has no reviewer route',
+        )
+      return claudeCodeSingleReviewer(
+        ctx.modelAlias,
+        ctx.innerReviewerAlias ?? ALIAS_INNER_REVIEW,
+        ctx.prompt,
+        {
+          noAuthorSubagents: ctx.subagents === false,
+        },
+      )
     }
     if (!ctx.panelCommand) throw new Error('panel-lanes needs the panelCommand of the lane panel')
     return claudeCodeInnerReview(ctx.modelAlias, ctx.prompt, ctx.panelCommand)
@@ -213,9 +242,12 @@ export class ClaudeCodeAdapter implements AgentCliPort {
       return [] // human-readable output is never parsed
     }
     const out: UnifiedEvent[] = []
-    const message = p.message as { id?: unknown; usage?: Record<string, unknown>; content?: unknown } | undefined
+    const message = p.message as
+      | { id?: unknown; usage?: Record<string, unknown>; content?: unknown }
+      | undefined
 
-    if (message && Array.isArray(message.content)) this.trackSubagents(message.content as Block[], out)
+    if (message && Array.isArray(message.content))
+      this.trackSubagents(message.content as Block[], out)
 
     if (message?.usage) {
       // The stream repeats a message's usage on every content-block line; the consumer counts it once
@@ -228,17 +260,20 @@ export class ClaudeCodeAdapter implements AgentCliPort {
       return out
     }
     if (p.type === 'result') {
-      const usage = modelUsageOf(p.modelUsage) ?? (p.usage ? usageOf(p.usage as Record<string, unknown>) : null)
+      const usage =
+        modelUsageOf(p.modelUsage) ?? (p.usage ? usageOf(p.usage as Record<string, unknown>) : null)
       if (usage) out.push({ type: 'result-total', usage })
       // An API error ends the turn with is_error: the turn was cut, not completed.
-      const cut = p.is_error === true || (typeof p.subtype === 'string' && p.subtype.startsWith('error'))
+      const cut =
+        p.is_error === true || (typeof p.subtype === 'string' && p.subtype.startsWith('error'))
       out.push({ type: cut ? 'stream-cut' : 'turn-end' })
       return out
     }
     if (p.type === 'system' && p.subtype === 'init') {
       out.push({ type: 'turn-start' })
     }
-    if (out.length === 0) out.push({ type: 'cli-event', name: String(p.type ?? 'unknown'), data: p })
+    if (out.length === 0)
+      out.push({ type: 'cli-event', name: String(p.type ?? 'unknown'), data: p })
     return out
   }
 
@@ -250,7 +285,8 @@ export class ClaudeCodeAdapter implements AgentCliPort {
       const sub = b.input?.subagent_type
       if ((name === 'Agent' || name === 'Task') && typeof sub === 'string') {
         out.push({ type: 'subagent', name: sub })
-        if (sub === AUTHOR_AGENT && ++this.authorStarts > 1) out.push({ type: 'inner-revision', n: ++this.revisions })
+        if (sub === AUTHOR_AGENT && ++this.authorStarts > 1)
+          out.push({ type: 'inner-revision', n: ++this.revisions })
       } else if (name === 'SendMessage') {
         out.push({ type: 'inner-revision', n: ++this.revisions })
       }

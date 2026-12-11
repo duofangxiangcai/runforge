@@ -21,6 +21,12 @@ const CLI_ENTRIES = [
 ]
 const EXCLUDED = [
   /\.spec\.ts$/,
+  // Self-checks and lint scripts are ts-node tools, not files loaded by the server process.
+  /\.selfcheck\.ts$/,
+  /^lint\//,
+  /^engine\/shell\/scratch-schema\.ts$/,
+  /^runtime\/mgw\/e2e-stub-upstream\.ts$/,
+  /^runtime\/mgw\/seed-dev-routes\.ts$/,
   /^ai-ops\/metrics\/render-monitoring\.ts$/,
   /^harness\/runner\//,
   /^core\/testing\//,

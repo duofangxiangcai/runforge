@@ -27,11 +27,28 @@ export function resolveRoute(
   if (!st) return { kind: 'target-invalid', why: 'not-in-version' }
   const routing = st.routing ?? []
   const byId = (id: string) => routing.find((r, i) => routeIdOf(r, i) === id) ?? null
-  let route: (typeof routing)[number] | { fault: string; target: string; charge: false; reopen?: undefined; counter?: undefined } | null
-  if (req.source === 'human') route = req.routeId ? byId(req.routeId) : req.target ? { fault: 'human', target: req.target, charge: false } : null
-  else if (req.source === 'onFail') route = req.routeId ? byId(req.routeId) ?? routing.find((r) => r.fault === req.routeId) ?? null : null
+  let route:
+    | (typeof routing)[number]
+    | { fault: string; target: string; charge: false; reopen?: undefined; counter?: undefined }
+    | null
+  if (req.source === 'human')
+    route = req.routeId
+      ? byId(req.routeId)
+      : req.target
+        ? { fault: 'human', target: req.target, charge: false }
+        : null
+  else if (req.source === 'onFail')
+    route = req.routeId
+      ? (byId(req.routeId) ?? routing.find((r) => r.fault === req.routeId) ?? null)
+      : null
   else route = routing.find((r) => r.fault === req.fault) ?? null
-  if (!route) return { kind: 'route-missing', fault: req.fault ?? req.routeId ?? '-', station: cur.station, version: refString(v.ref) }
+  if (!route)
+    return {
+      kind: 'route-missing',
+      fault: req.fault ?? req.routeId ?? '-',
+      station: cur.station,
+      version: refString(v.ref),
+    }
 
   const targetIsSelf = route.target === 'self'
   const target = targetIsSelf ? cur.station : route.target
@@ -44,16 +61,25 @@ export function resolveRoute(
     if (!visited.includes(target)) return { kind: 'target-invalid', why: 'not-visited' }
   }
   const idx = routing.indexOf(route as (typeof routing)[number])
-  const counter = route.charge ? (route.counter ?? (targetIsSelf ? 'agent-failure' : 'downstream-sendback')) : null
+  const counter = route.charge
+    ? (route.counter ?? (targetIsSelf ? 'agent-failure' : 'downstream-sendback'))
+    : null
   const reopenUnits = route.reopen?.units ? [route.reopen.units] : []
   return {
-    routeId: req.source === 'human' && idx < 0 ? `human:${target}` : targetIsSelf ? 'self' : routeIdOf(route, idx),
+    routeId:
+      req.source === 'human' && idx < 0
+        ? `human:${target}`
+        : targetIsSelf
+          ? 'self'
+          : routeIdOf(route, idx),
     source: req.source,
     fault: route.fault ?? null,
     target,
     targetIsSelf,
     reopen: {
-      artifacts: [...new Set([...(route.reopen?.artifacts ?? []), ...(req.reopen?.artifacts ?? [])])],
+      artifacts: [
+        ...new Set([...(route.reopen?.artifacts ?? []), ...(req.reopen?.artifacts ?? [])]),
+      ],
       units: [...new Set([...reopenUnits, ...(req.reopen?.units ?? [])])],
     },
     // fix-5 NEW-15: the Route's own counter. ENG's type names the two send-back events; a self Route's
@@ -61,7 +87,11 @@ export function resolveRoute(
     charge: counter
       ? {
           event: counter as 'downstream-sendback' | 'readiness-sendback',
-          perKey: chargeOf(v, cur.station, counter, { entryKey: cur.entryKey, unit: req.unit, artifact: req.artifactHash }).perKey,
+          perKey: chargeOf(v, cur.station, counter, {
+            entryKey: cur.entryKey,
+            unit: req.unit,
+            artifact: req.artifactHash,
+          }).perKey,
         }
       : null,
     versionRef: refString(v.ref),
@@ -69,18 +99,23 @@ export function resolveRoute(
   }
 }
 
-const routeIdOf = (r: { fault: string; target: string }, i: number): string => `${r.fault}->${r.target}#${i}`
+const routeIdOf = (r: { fault: string; target: string }, i: number): string =>
+  `${r.fault}->${r.target}#${i}`
 
 /** §9.7 reopenedUnits: the only mapping from a send-back to Unit keys; fail closed to every Unit. */
 export function reopenedUnits(
   split: ReadonlyArray<{ unitKey: string; paths: string[] }>,
-  entry: { reopen: { units?: unknown } | null; entry_findings: Array<{ locus?: { unit?: string; path?: string } }> | null },
+  entry: {
+    reopen: { units?: unknown } | null
+    entry_findings: Array<{ locus?: { unit?: string; path?: string } }> | null
+  },
 ): string[] {
   const all = split.map((u) => u.unitKey)
   const r = entry.reopen?.units
   if (r === undefined || r === null) return []
   if (r === 'all') return all
-  if (Array.isArray(r) && !r.includes('faulted')) return r.filter((k): k is string => typeof k === 'string')
+  if (Array.isArray(r) && !r.includes('faulted'))
+    return r.filter((k): k is string => typeof k === 'string')
   if (r !== 'faulted' && !(Array.isArray(r) && r.includes('faulted'))) return []
   const reds = entry.entry_findings ?? []
   if (reds.length === 0) return all
@@ -90,11 +125,12 @@ export function reopenedUnits(
       f.locus?.unit && all.includes(f.locus.unit)
         ? [f.locus.unit]
         : f.locus?.path
-          ? split.filter((u) => u.paths.some((g) => globMatch(g, f.locus!.path!))).map((u) => u.unitKey)
+          ? split
+              .filter((u) => u.paths.some((g) => globMatch(g, f.locus!.path!)))
+              .map((u) => u.unitKey)
           : []
     if (mine.length === 0) return all // an unattributed red reopens every Unit (fail closed)
     for (const k of mine) keys.add(k)
   }
   return keys.size > 0 ? [...keys] : all
 }
-

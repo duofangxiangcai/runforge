@@ -962,7 +962,10 @@ describe('the attempt budget (UC-HARN-11)', () => {
   it('refuses a tool that is not exempt once the attempt is over its hard ceiling', async () => {
     const client = await anOverHardAttempt(new AttemptLedger(1, 1))
     await expect(
-      client.callTool({ name: 'docs.route', arguments: { task: DOC_TASKS[0], repo: 'workbench-demo/x' } }),
+      client.callTool({
+        name: 'docs.route',
+        arguments: { task: DOC_TASKS[0], repo: 'workbench-demo/x' },
+      }),
     ).rejects.toThrow(/budget/i)
   })
 

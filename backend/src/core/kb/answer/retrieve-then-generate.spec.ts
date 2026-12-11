@@ -270,10 +270,15 @@ describe('rehydrate', () => {
   // The measured shape: the section "Systemüberblick" was split into two chunks, retrieval returned
   // the second one (the bullet list) and the answer was written without the first (the diagram that
   // carries the actual call chain).
-  const DIAGRAM = '# Systemüberblick\n\n```\nBrowser -> sampleapp-frontend -> sampleapp-pca -> PSA\n```'
+  const DIAGRAM =
+    '# Systemüberblick\n\n```\nBrowser -> sampleapp-frontend -> sampleapp-pca -> PSA\n```'
   const BULLETS = '- **sampleapp-core** ist reine Maven-Lib\n- **sampleapp-pca** ist der Adapter'
 
-  function hit(anchor: string, snippet: string, documentId = 'gitlab:projects/sampleapp/sampleapp') {
+  function hit(
+    anchor: string,
+    snippet: string,
+    documentId = 'gitlab:projects/sampleapp/sampleapp',
+  ) {
     return {
       title: 'SampleApp (Plattform)',
       source: 'gitlab' as const,

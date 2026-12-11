@@ -18,7 +18,8 @@ export const INNER_REVIEW_HOOK_ENV = 'WB_INNER_REVIEW_HOOK'
 // Linux limits one argv string to 128 KiB (MAX_ARG_STRLEN); `--agents` is one.
 export const AGENTS_ARG_LIMIT_BYTES = 122_880
 
-const AUTHOR_PROMPT = 'You do the work: write and revise the artefacts the request you are given asks for.'
+const AUTHOR_PROMPT =
+  'You do the work: write and revise the artefacts the request you are given asks for.'
 
 // The request rides in the author's own definition rather than in the coordinator's Agent calls:
 // copying it there verbatim cost ~1 800 output tokens and 25-35 s at every author start.
@@ -79,18 +80,26 @@ function checkedAgents(agents: object, what: string): string {
   const json = JSON.stringify(agents)
   const bytes = Buffer.byteLength(json, 'utf8')
   if (bytes > AGENTS_ARG_LIMIT_BYTES) {
-    throw new Error(`the ${what}'s agent definitions are ${bytes} bytes, above the 120 KiB one argument may carry`)
+    throw new Error(
+      `the ${what}'s agent definitions are ${bytes} bytes, above the 120 KiB one argument may carry`,
+    )
   }
   return json
 }
 
 const hookSettings = (extra: object[] = []): string =>
   JSON.stringify({
-    hooks: { PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: HOOK_COMMAND }] }, ...extra] },
+    hooks: {
+      PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: HOOK_COMMAND }] }, ...extra],
+    },
   })
 
 /** panel-lanes: the author, and one review agent that runs the lanes as one command. */
-export function claudeCodeInnerReview(authorModel: string, request: string, panelCommand: string): InnerReviewLaunch {
+export function claudeCodeInnerReview(
+  authorModel: string,
+  request: string,
+  panelCommand: string,
+): InnerReviewLaunch {
   const authorPrompt = `${AUTHOR_PROMPT}${requestSection(request)}`
   const coordinator = panelCoordinatorPrompt(panelCommand)
   const panel = `Run exactly \`${panelCommand}\` once with the Bash tool, with run_in_background set to false, and reply with its full output verbatim.`
@@ -140,7 +149,8 @@ export function claudeCodeSingleReviewer(
         model: authorModel,
       },
       [REVIEWER_AGENT]: {
-        description: 'Read-only reviewer. Reads the named files from disk and answers PASS or FAIL.',
+        description:
+          'Read-only reviewer. Reads the named files from disk and answers PASS or FAIL.',
         prompt: reviewer,
         tools: ['Read', 'Glob'],
         model: reviewerAlias,
@@ -153,7 +163,14 @@ export function claudeCodeSingleReviewer(
     ? [{ matcher: 'Agent|Task', hooks: [{ type: 'command', command: NO_SUB_SUBAGENTS }] }]
     : []
   return {
-    argv: ['--agents', agents, '--append-system-prompt', coordinator, '--settings', hookSettings(noSub)],
+    argv: [
+      '--agents',
+      agents,
+      '--append-system-prompt',
+      coordinator,
+      '--settings',
+      hookSettings(noSub),
+    ],
     prompts: [
       { name: COORDINATOR_AGENT, prompt: coordinator },
       { name: AUTHOR_AGENT, prompt: authorPrompt },

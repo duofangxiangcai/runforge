@@ -22,13 +22,28 @@ const NOTIFY_PLUGIN = 'pkd/effector/fake-notify'
 
 type Script = { apply: Array<EffectResult | HostFailed>; confirm: ConfirmResult[] }
 
-function fakePh(script: Script, calls: { apply: number; confirm: number; last?: { id: string; params: Record<string, unknown> } }): DrainPh {
-  const plugin = { manifest: { slot: 'Effector', ports: ['gitHost.write'], confirm: true }, confirm: () => undefined, apply: () => undefined }
-  const notifyPlugin = { manifest: { slot: 'Effector', ports: ['notify.send'], confirm: false }, apply: () => undefined }
+function fakePh(
+  script: Script,
+  calls: { apply: number; confirm: number; last?: { id: string; params: Record<string, unknown> } },
+): DrainPh {
+  const plugin = {
+    manifest: { slot: 'Effector', ports: ['gitHost.write'], confirm: true },
+    confirm: () => undefined,
+    apply: () => undefined,
+  }
+  const notifyPlugin = {
+    manifest: { slot: 'Effector', ports: ['notify.send'], confirm: false },
+    apply: () => undefined,
+  }
   return {
     entry: (id: string) =>
-      id === PLUGIN || id === TICKET_PROJECTION.manifest.id ? ({ plugin } as never) : id === NOTIFY_PLUGIN ? ({ plugin: notifyPlugin } as never) : null,
-    reason: (r: { name: string }) => ({ persistence: r.name === 'transient' ? 'transient' : 'permanent' }) as never,
+      id === PLUGIN || id === TICKET_PROJECTION.manifest.id
+        ? ({ plugin } as never)
+        : id === NOTIFY_PLUGIN
+          ? ({ plugin: notifyPlugin } as never)
+          : null,
+    reason: (r: { name: string }) =>
+      ({ persistence: r.name === 'transient' ? 'transient' : 'permanent' }) as never,
     invokeEffector: async (id: string, req: { params: Record<string, unknown> }) => {
       calls.apply++
       calls.last = { id, params: req.params }
@@ -45,7 +60,11 @@ async function main(): Promise<void> {
   await withScratchSchema(async (pool) => {
     await applySchemas(pool, ['ext.drain.x', 'eng.views'])
     const script: Script = { apply: [], confirm: [] }
-    const calls: { apply: number; confirm: number; last?: { id: string; params: Record<string, unknown> } } = { apply: 0, confirm: 0 }
+    const calls: {
+      apply: number
+      confirm: number
+      last?: { id: string; params: Record<string, unknown> }
+    } = { apply: 0, confirm: 0 }
     let breaker: 'closed' | 'open' = 'closed'
     const d = new EffectDrainer(
       {
@@ -79,11 +98,24 @@ async function main(): Promise<void> {
         )
       ).rows[0].id
     const exec = async (id: string) =>
-      (await pool.query<{ state: string; tries: number; last_outcome_id: string | null }>(`select state, tries, last_outcome_id from effect_execution where id = $1`, [id])).rows[0]
+      (
+        await pool.query<{ state: string; tries: number; last_outcome_id: string | null }>(
+          `select state, tries, last_outcome_id from effect_execution where id = $1`,
+          [id],
+        )
+      ).rows[0]
     const outs = async (id: string) =>
-      (await pool.query<{ id: string; kind: string; evidence: Record<string, unknown> }>(`select id, kind, evidence from effect_outcome where execution_id = $1 order by id`, [id])).rows
+      (
+        await pool.query<{ id: string; kind: string; evidence: Record<string, unknown> }>(
+          `select id, kind, evidence from effect_outcome where execution_id = $1 order by id`,
+          [id],
+        )
+      ).rows
     const consume = (runId: string, outcomeId: string) =>
-      pool.query(`insert into run_history (run_id, seq, event_key, kind, schema_version) values ($1, $2, $3, 'effectOutcome', 1)`, [runId, ++seq, `outcome:${outcomeId}`])
+      pool.query(
+        `insert into run_history (run_id, seq, event_key, kind, schema_version) values ($1, $2, $3, 'effectOutcome', 1)`,
+        [runId, ++seq, `outcome:${outcomeId}`],
+      )
 
     // Staleness: left Visit and cancelled Run dropped; an ended Run's Effect still runs.
     const active = await run('active', 'e2')
@@ -102,7 +134,10 @@ async function main(): Promise<void> {
     const r1 = await run('active')
     const e1 = await effect(r1, 'e1', 'publish')
     script.apply.push({ kind: 'unknown', detail: { message: 'timeout' } })
-    script.confirm.push({ kind: 'unreadable', detail: { message: 'gitlab down' } }, { kind: 'applied', externalRef: 'mr!1' })
+    script.confirm.push(
+      { kind: 'unreadable', detail: { message: 'gitlab down' } },
+      { kind: 'applied', externalRef: 'mr!1' },
+    )
     calls.apply = 0
     await d.tick()
     const s1 = await exec(e1)
@@ -118,7 +153,9 @@ async function main(): Promise<void> {
     const r2 = await run('active')
     const e2 = await effect(r2, 'e1', 'merge')
     await d.tick() // done (default script) — reset it to simulate the crash window instead
-    await pool.query(`update effect_execution set state = 'inFlight', tries = 1 where id = $1`, [e2])
+    await pool.query(`update effect_execution set state = 'inFlight', tries = 1 where id = $1`, [
+      e2,
+    ])
     await pool.query(`delete from effect_outcome where execution_id = $1`, [e2])
     await pool.query(`update effect_execution set last_outcome_id = null where id = $1`, [e2])
     assert.equal(await d.resumeInFlightAtStartup(), 1)
@@ -146,10 +183,16 @@ async function main(): Promise<void> {
       await d.tick()
       const s3 = await exec(e3)
       if (s3.last_outcome_id) await consume(r3, s3.last_outcome_id) // ENG counted the earlier try
-      await pool.query(`update effect_execution set state = 'inFlight', attempt_token = gen_random_uuid(), next_attempt_at = now() + interval '1 hour' where id = $1`, [e3])
+      await pool.query(
+        `update effect_execution set state = 'inFlight', attempt_token = gen_random_uuid(), next_attempt_at = now() + interval '1 hour' where id = $1`,
+        [e3],
+      )
       await d.tick()
       assert.equal((await exec(e3)).state, 'inFlight', 'a live lease is not taken')
-      await pool.query(`update effect_execution set next_attempt_at = now() - interval '1 second' where id = $1`, [e3])
+      await pool.query(
+        `update effect_execution set next_attempt_at = now() - interval '1 second' where id = $1`,
+        [e3],
+      )
       script.confirm.push({ kind: 'applied', externalRef: 'mr!3' })
       calls.apply = 0
       await d.tick()
@@ -161,7 +204,12 @@ async function main(): Promise<void> {
     // holdAtOnce for the standard scope refusal; version-mismatch is not a failure.
     const r3 = await run('active')
     const e3 = await effect(r3, 'e1', 'push')
-    script.apply.push({ kind: 'failed', reason: 'scope-refused', reasonRef: { element: PLUGIN, name: 'scope-refused' }, detail: { message: 'repo outside scope' } } as HostFailed)
+    script.apply.push({
+      kind: 'failed',
+      reason: 'scope-refused',
+      reasonRef: { element: PLUGIN, name: 'scope-refused' },
+      detail: { message: 'repo outside scope' },
+    } as HostFailed)
     const e4 = await effect(r3, 'e1', 'undraft')
     script.apply.push({ kind: 'expectMismatch', observed: 'sha2' })
     await d.tick()
@@ -216,17 +264,40 @@ async function main(): Promise<void> {
       await pool.query<{ id: string }>(
         `insert into hold (run_id, entry_key, reason, evidence, release_target, seq, schema_version)
          values ($1, 'e1', 'question', $2, '{}', 1, 1) returning id`,
-        [rh, JSON.stringify({ kind: 'question', station: 's', questions: [{ id: 'q1', fingerprint: 'f', text: 'Which DB?' }] })],
+        [
+          rh,
+          JSON.stringify({
+            kind: 'question',
+            station: 's',
+            questions: [{ id: 'q1', fingerprint: 'f', text: 'Which DB?' }],
+          }),
+        ],
       )
     ).rows[0].id
     await pool.query(
       `insert into outbox (consumer, kind, subject_kind, subject_id, run_id, entry_key, effect_name, artifact_hash, payload, on_fail, schema_version)
        values ('ext', 'effect', 'run', $1, $1, 'e1', 'ask', $2, $3, '{}', 1)`,
-      [rh, hold, JSON.stringify({ effector: { plugin: PLUGIN }, when: { onHold: 'question' }, params: { run: { repo: 'forged' } } })],
+      [
+        rh,
+        hold,
+        JSON.stringify({
+          effector: { plugin: PLUGIN },
+          when: { onHold: 'question' },
+          params: { run: { repo: 'forged' } },
+        }),
+      ],
     )
     await d.tick()
-    assert.deepEqual(calls.last?.params.hold, { id: hold, reason: 'question', question: 'Which DB?' })
-    assert.equal((calls.last?.params.run as Record<string, unknown>).repo, 'g/r', 'server context wins over declared params')
+    assert.deepEqual(calls.last?.params.hold, {
+      id: hold,
+      reason: 'question',
+      question: 'Which DB?',
+    })
+    assert.equal(
+      (calls.last?.params.run as Record<string, unknown>).repo,
+      'g/r',
+      'server context wins over declared params',
+    )
 
     // A notify-only Effector needs no confirm (at least once, channel dedupe); not a contract violation.
     const rn = await run('active')

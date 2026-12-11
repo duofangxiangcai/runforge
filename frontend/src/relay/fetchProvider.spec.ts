@@ -127,7 +127,13 @@ describe('createFetchRelayService.searchAgents', () => {
       return {
         ok: true,
         text: async () =>
-          JSON.stringify([{ value: 'alice@example.com', description: 'Alice Example', label: 'alice@example.com' }]),
+          JSON.stringify([
+            {
+              value: 'alice@example.com',
+              description: 'Alice Example',
+              label: 'alice@example.com',
+            },
+          ]),
       } as Response
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -216,7 +222,10 @@ describe('createFetchRelayService.createWithAttachments', () => {
     )
 
     const body = seen?.body as FormData
-    expect(JSON.parse(String(body.get('assignees')))).toEqual(['alice@example.com', 'bob@example.com'])
+    expect(JSON.parse(String(body.get('assignees')))).toEqual([
+      'alice@example.com',
+      'bob@example.com',
+    ])
     // The ticket payload stays exactly what a plain create sends.
     expect(JSON.parse(String(body.get('ticket')))).toEqual(CREATE)
     vi.unstubAllGlobals()

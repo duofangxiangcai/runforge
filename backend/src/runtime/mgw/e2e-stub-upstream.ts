@@ -29,7 +29,13 @@ const textOf = (c: unknown): string =>
   typeof c === 'string'
     ? c
     : Array.isArray(c)
-      ? c.map((p) => (p && typeof p === 'object' && typeof (p as Obj).text === 'string' ? String((p as Obj).text) : '')).join('\n')
+      ? c
+          .map((p) =>
+            p && typeof p === 'object' && typeof (p as Obj).text === 'string'
+              ? String((p as Obj).text)
+              : '',
+          )
+          .join('\n')
       : ''
 
 function config(): { red: string[] } {
@@ -55,10 +61,14 @@ export function writeAndCommit(o: Output): string {
     if (dir) lines.push(`mkdir -p '${dir}'`)
     lines.push(`printf '%s' '${Buffer.from(content).toString('base64')}' | base64 -d > '${path}'`)
   }
-  lines.push(`mkdir -p .harness && printf '%s' '${Buffer.from(JSON.stringify(journal)).toString('base64')}' | base64 -d > .harness/journal.json`)
+  lines.push(
+    `mkdir -p .harness && printf '%s' '${Buffer.from(JSON.stringify(journal)).toString('base64')}' | base64 -d > .harness/journal.json`,
+  )
   if (o.post) lines.push(o.post)
   lines.push('git add -A') // .harness/ is in .git/info/exclude; the runner strips it anyway
-  lines.push(`git -c user.name=e2e-stub -c user.email=e2e-stub@invalid commit -q -F - <<'E2E_MSG'\n${message}\n\nAI-Contribution: ai-auto\nE2E_MSG`)
+  lines.push(
+    `git -c user.name=e2e-stub -c user.email=e2e-stub@invalid commit -q -F - <<'E2E_MSG'\n${message}\n\nAI-Contribution: ai-auto\nE2E_MSG`,
+  )
   lines.push('echo e2e-stub: written')
   return lines.join('\n')
 }
@@ -78,34 +88,60 @@ const TICKET_KEY = `$(head -1 .harness/ticket.md | awk '{print $3}')`
 // the ticket asks for remove(id)). Station contracts: P7-E2E-2 ledger §contracts.
 const TRIAGE: Output = {
   files: {
-    'toolchain/profile.json': JSON.stringify({
-      outcome: 'extend',
-      reason: 'package.json is the only build marker: Node with node:test, no dependencies. build/lint/typecheck/format run scripts/check.js. mutation: no mutation tool in this repository.',
-      commands: {
-        install: 'npm ci --offline --no-audit --no-fund',
-        build: 'node scripts/check.js build',
-        test: 'node --test',
-        lint: 'node scripts/check.js lint',
-        typecheck: 'node scripts/check.js typecheck',
-        format: 'node scripts/check.js format',
-        coverage: 'node --test --experimental-test-coverage',
-        mutation: 'echo "mutation: no mutation tool configured (skipped)"',
-      },
-      evidence: {
-        install: ['package.json'], build: ['package.json'], test: ['package.json'], lint: ['package.json'],
-        typecheck: ['package.json'], format: ['package.json'], coverage: ['package.json'], mutation: ['none: no mutation tool'],
-      },
-      image: { name: 'node22', features: [{ name: 'base' }, { name: 'node', env: { VERSION: '22.11.0' } }] },
-      newFeatures: [],
-    }, null, 2) + '\n',
+    'toolchain/profile.json':
+      JSON.stringify(
+        {
+          outcome: 'extend',
+          reason:
+            'package.json is the only build marker: Node with node:test, no dependencies. build/lint/typecheck/format run scripts/check.js. mutation: no mutation tool in this repository.',
+          commands: {
+            install: 'npm ci --offline --no-audit --no-fund',
+            build: 'node scripts/check.js build',
+            test: 'node --test',
+            lint: 'node scripts/check.js lint',
+            typecheck: 'node scripts/check.js typecheck',
+            format: 'node scripts/check.js format',
+            coverage: 'node --test --experimental-test-coverage',
+            mutation: 'echo "mutation: no mutation tool configured (skipped)"',
+          },
+          evidence: {
+            install: ['package.json'],
+            build: ['package.json'],
+            test: ['package.json'],
+            lint: ['package.json'],
+            typecheck: ['package.json'],
+            format: ['package.json'],
+            coverage: ['package.json'],
+            mutation: ['none: no mutation tool'],
+          },
+          image: {
+            name: 'node22',
+            features: [{ name: 'base' }, { name: 'node', env: { VERSION: '22.11.0' } }],
+          },
+          newFeatures: [],
+        },
+        null,
+        2,
+      ) + '\n',
   },
-  journal: [{ kind: 'progress', read: '.harness/inputs/evidence.json' }, { kind: 'summary', text: 'toolchain/profile.json written (e2e stub)' }],
+  journal: [
+    { kind: 'progress', read: '.harness/inputs/evidence.json' },
+    { kind: 'summary', text: 'toolchain/profile.json written (e2e stub)' },
+  ],
   message: 'chore(toolchain): triage profile',
 }
 
 const AUTHOR: Output = {
   files: {
-    'toolchain/image/images/node22.json': JSON.stringify({ base: '${BASE_REGISTRY}/library/debian:bookworm-slim', features: [{ name: 'base' }, { name: 'node', env: { VERSION: '22.11.0' } }] }, null, 2) + '\n',
+    'toolchain/image/images/node22.json':
+      JSON.stringify(
+        {
+          base: '${BASE_REGISTRY}/library/debian:bookworm-slim',
+          features: [{ name: 'base' }, { name: 'node', env: { VERSION: '22.11.0' } }],
+        },
+        null,
+        2,
+      ) + '\n',
   },
   journal: [{ kind: 'summary', text: 'image declaration written (e2e stub)' }],
   message: 'chore(toolchain): image declaration',
@@ -116,12 +152,19 @@ const SPEC: Output = {
   files: {
     [`spec/${SPEC_ID}.md`]: `# ${SPEC_ID}\nVersion: 1\nTicket: __TICKET__\n\nWhen a caller removes an item by its id, the TodoList shall delete that item and return it.\nIf no item carries the given id, then the TodoList shall throw an error with the message no item followed by the id.\n`,
     [`spec/${SPEC_ID}.feature`]: `Feature: ${SPEC_ID}\n\n  Scenario: remove an existing item by id\n    # literal-input: 1\n    # literal-expected: {"id": 1, "title": "a", "done": false}\n    Given a TodoList with the items "a" and "b"\n    When the item with id 1 is removed\n    Then the removed item is returned and only "b" stays\n`,
-    'spec/use-cases.md': '- UC-1: a caller removes the item with id 1 from a list of two items and one item stays\n',
-    'spec/edge-cases.md': '- EC-1: removing an id that no item carries throws an error naming that id\n',
-    'spec/reviewer-notes.md': '## Scope\nThe set covers removing one item by its id.\n\n## Sources\n- `src/index.js` (`TodoList.add`): each item gets a numeric id and is kept in one array\n\n## Open points\nNone.\n',
+    'spec/use-cases.md':
+      '- UC-1: a caller removes the item with id 1 from a list of two items and one item stays\n',
+    'spec/edge-cases.md':
+      '- EC-1: removing an id that no item carries throws an error naming that id\n',
+    'spec/reviewer-notes.md':
+      '## Scope\nThe set covers removing one item by its id.\n\n## Sources\n- `src/index.js` (`TodoList.add`): each item gets a numeric id and is kept in one array\n\n## Open points\nNone.\n',
   },
   post: `sed -i "s/__TICKET__/${TICKET_KEY}/" spec/${SPEC_ID}.md`,
-  journal: [{ kind: 'progress', read: '.harness/ticket.md' }, { kind: 'progress', read: 'src/index.js' }, { kind: 'summary', text: `${SPEC_ID} written (e2e stub)` }],
+  journal: [
+    { kind: 'progress', read: '.harness/ticket.md' },
+    { kind: 'progress', read: 'src/index.js' },
+    { kind: 'summary', text: `${SPEC_ID} written (e2e stub)` },
+  ],
   message: 'docs(spec): remove an item by id',
 }
 
@@ -130,11 +173,15 @@ const PLAN: Output = {
     'plan/plan.md': `# PLAN-TODO-1\nVersion: 1\n\n## Considered options\n| Option | Complexity | Performance | Change cost | Learnability |\n|---|---|---|---|---|\n| find-splice | low, one index lookup | linear scan, in place | one method | familiar idiom |\n| filter-array | low, one filter call | linear scan, new array | one method | familiar idiom |\n\n## Decision outcome\nChosen: find-splice\nBecause: The splice option returns the removed item directly. It keeps the existing array storage.\n\n## Sanity check\n- Fulfills every spec: yes — remove deletes the item with the id and throws for an unknown id.\n- Follows established conventions: yes — the error wording matches complete.\n- Benefits justify the cost: yes — one short method with two tests.\n\n## Implementation strategy\nStrategy: vertical-slice\nSource: station-1 default strategy\n\n## Module cut\nOne module, because the change touches one class and its test file.\n\n## Open facts\n\n## Pointers for station 2\n- \`src/index.js\` (\`TodoList\`): holds the items array.\n`,
     'plan/contract.md': `# CONTRACT-TODO-1\nVersion: 1\nCut from: PLAN-TODO-1 v1\n\n| Module | Fulfills | Exposes | Verified by | Depends on | Paths |\n|---|---|---|---|---|---|\n| todo-remove | ${SPEC_ID} v1 | \`TodoList.remove(id)\` | remove an existing item by id | — | src/index.js, test/todo.test.js |\n`,
   },
-  journal: [{ kind: 'progress', read: '.harness/inputs/spec.json' }, { kind: 'summary', text: 'plan and contract written (e2e stub)' }],
+  journal: [
+    { kind: 'progress', read: '.harness/inputs/spec.json' },
+    { kind: 'summary', text: 'plan and contract written (e2e stub)' },
+  ],
   message: 'docs(plan): remove an item by id',
 }
 
-const SELF_REVIEW = 'SELF-REVIEW {"steps": ["sanity-check", "tests-written", "implementation", "self-review"], "reviewedFiles": ["src/index.js", "test/todo.test.js"]}'
+const SELF_REVIEW =
+  'SELF-REVIEW {"steps": ["sanity-check", "tests-written", "implementation", "self-review"], "reviewedFiles": ["src/index.js", "test/todo.test.js"]}'
 // Run with node from stdin (base64, so nothing needs shell quoting): remove() before open(), three tests appended.
 const IMPLEMENT_JS = `
 const fs = require('fs')
@@ -178,7 +225,11 @@ fs.appendFileSync('test/todo.test.js', [
 const IMPLEMENT: Output = {
   files: {},
   post: `printf '%s' '${Buffer.from(IMPLEMENT_JS).toString('base64')}' | base64 -d | node -`,
-  journal: [{ kind: 'progress', read: 'src/index.js' }, { kind: 'progress', body: SELF_REVIEW }, { kind: 'summary', text: 'TodoList.remove(id) with three tests (e2e stub)' }],
+  journal: [
+    { kind: 'progress', read: 'src/index.js' },
+    { kind: 'progress', body: SELF_REVIEW },
+    { kind: 'summary', text: 'TodoList.remove(id) with three tests (e2e stub)' },
+  ],
   message: `feat(todo): remove an item by id\n\n${SELF_REVIEW}`,
 }
 
@@ -204,30 +255,58 @@ function headingOf(prompt: string): string | null {
 /** The next turn for a chat request. Exported for the selfcheck. */
 export function script(body: Obj): Turn {
   const messages = (Array.isArray(body.messages) ? body.messages : []) as Msg[]
-  const system = messages.filter((m) => m.role === 'system').map((m) => textOf(m.content)).join('\n')
+  const system = messages
+    .filter((m) => m.role === 'system')
+    .map((m) => textOf(m.content))
+    .join('\n')
   const users = messages.filter((m) => m.role === 'user').map((m) => textOf(m.content))
   const firstUser = users[0] ?? ''
-  const assistantCalls = messages.filter((m) => m.role === 'assistant' && m.tool_calls?.length).length
+  const assistantCalls = messages.filter(
+    (m) => m.role === 'assistant' && m.tool_calls?.length,
+  ).length
   const lastTool = [...messages].reverse().find((m) => m.role === 'tool')
   const hasTools = Array.isArray(body.tools) && body.tools.length > 0
 
   // opencode's title / summary helpers and anything without tools that is not a reviewer
-  if (/title generator|generate a title|summar(y|ize) (of )?(this|the) conversation/i.test(system) && !system.includes(COORDINATOR)) {
+  if (
+    /title generator|generate a title|summar(y|ize) (of )?(this|the) conversation/i.test(system) &&
+    !system.includes(COORDINATOR)
+  ) {
     return { text: 'E2E stub session' }
   }
 
   // inner-loop coordinator: author → reviewer → reply with the reviewer's answer
   if (system.includes(COORDINATOR)) {
-    if (assistantCalls === 0) return { tool: { name: 'task', args: { description: 'author', prompt: firstUser, subagent_type: 'author' } } }
+    if (assistantCalls === 0)
+      return {
+        tool: {
+          name: 'task',
+          args: { description: 'author', prompt: firstUser, subagent_type: 'author' },
+        },
+      }
     if (assistantCalls === 1) {
-      return { tool: { name: 'task', args: { description: 'inner reviewer pass', prompt: 'Review the files the author committed (git show --stat HEAD) and .harness/out/.', subagent_type: 'reviewer' } } }
+      return {
+        tool: {
+          name: 'task',
+          args: {
+            description: 'inner reviewer pass',
+            prompt:
+              'Review the files the author committed (git show --stat HEAD) and .harness/out/.',
+            subagent_type: 'reviewer',
+          },
+        },
+      }
     }
     return { text: textOf(lastTool?.content).trim() || 'PASS' }
   }
 
   // inner-loop reviewer (read-only)
   if (system.includes(INNER_REVIEWER)) {
-    return { text: isRed('inner') ? 'FAIL\n.harness/out: e2e stub configured red' : 'PASS\nE2E stub reviewer: nothing to add.' }
+    return {
+      text: isRed('inner')
+        ? 'FAIL\n.harness/out: e2e stub configured red'
+        : 'PASS\nE2E stub reviewer: nothing to add.',
+    }
   }
 
   // panel reviewer (in-process, purpose panel-review): filled by panelAnswer
@@ -238,7 +317,13 @@ export function script(body: Obj): Turn {
   const heading = headingOf(firstUser)
   const d = heading ? DELIVERABLES.find(([prefix]) => heading.startsWith(prefix))?.[1] : undefined
   if (d && hasTools) {
-    if (assistantCalls === 0) return { tool: { name: 'bash', args: { command: writeAndCommit(d), description: 'write the deliverable' } } }
+    if (assistantCalls === 0)
+      return {
+        tool: {
+          name: 'bash',
+          args: { command: writeAndCommit(d), description: 'write the deliverable' },
+        },
+      }
     return { text: `Done (e2e stub, ${heading}).` }
   }
   return { text: `e2e stub: no script for this request (heading ${heading ?? 'none'}).` }
@@ -257,13 +342,19 @@ export function panelAnswer(system: string, user: string): string | null {
   const material = /<untrusted-material lane="[^"]+" input="([^"]+)">\n([^\n]*)/.exec(user)
   return JSON.stringify({
     passed: false,
-    findings: [{
-      severity: 'major',
-      category,
-      title: `e2e stub: lane ${lane} configured red`,
-      detail: 'The e2e stub upstream was configured to answer red for this lane (E2E_STUB_CONFIG).',
-      reproduction: { quote: (material?.[2] ?? lane).slice(0, 80) || lane, path: material?.[1] ?? lane },
-    }],
+    findings: [
+      {
+        severity: 'major',
+        category,
+        title: `e2e stub: lane ${lane} configured red`,
+        detail:
+          'The e2e stub upstream was configured to answer red for this lane (E2E_STUB_CONFIG).',
+        reproduction: {
+          quote: (material?.[2] ?? lane).slice(0, 80) || lane,
+          path: material?.[1] ?? lane,
+        },
+      },
+    ],
   })
 }
 
@@ -284,7 +375,21 @@ export function sse(turn: Turn, model: string, promptChars: number): string {
     out += chunk(id, model, {}, 'stop')
   } else {
     const args = JSON.stringify(turn.tool.args)
-    out += chunk(id, model, { tool_calls: [{ index: 0, id: `call_${id}`, type: 'function', function: { name: turn.tool.name, arguments: args } }] }, null)
+    out += chunk(
+      id,
+      model,
+      {
+        tool_calls: [
+          {
+            index: 0,
+            id: `call_${id}`,
+            type: 'function',
+            function: { name: turn.tool.name, arguments: args },
+          },
+        ],
+      },
+      null,
+    )
     usage.completion_tokens = Math.ceil(args.length / 4)
     out += chunk(id, model, {}, 'tool_calls')
   }
@@ -316,17 +421,46 @@ export function startStub(port: number): ReturnType<typeof createServer> {
       }
       const turn = script(body)
       const model = String(body.model ?? 'e2e-stub')
-      console.log(JSON.stringify({ at: new Date().toISOString(), model, turn: 'text' in turn ? `text:${turn.text.slice(0, 60)}` : `tool:${turn.tool.name}` }))
+      console.log(
+        JSON.stringify({
+          at: new Date().toISOString(),
+          model,
+          turn: 'text' in turn ? `text:${turn.text.slice(0, 60)}` : `tool:${turn.tool.name}`,
+        }),
+      )
       if (body.stream === true) {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
         res.end(sse(turn, model, raw.length))
         return
       }
-      const message = 'text' in turn
-        ? { role: 'assistant', content: turn.text }
-        : { role: 'assistant', content: '', tool_calls: [{ id: `call_${++seq}`, type: 'function', function: { name: turn.tool.name, arguments: JSON.stringify(turn.tool.args) } }] }
+      const message =
+        'text' in turn
+          ? { role: 'assistant', content: turn.text }
+          : {
+              role: 'assistant',
+              content: '',
+              tool_calls: [
+                {
+                  id: `call_${++seq}`,
+                  type: 'function',
+                  function: { name: turn.tool.name, arguments: JSON.stringify(turn.tool.args) },
+                },
+              ],
+            }
       res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ id: `e2e-${seq}`, object: 'chat.completion', model, choices: [{ index: 0, message, finish_reason: 'text' in turn ? 'stop' : 'tool_calls' }], usage: { prompt_tokens: Math.ceil(raw.length / 4), completion_tokens: 10, total_tokens: Math.ceil(raw.length / 4) + 10 } }))
+      res.end(
+        JSON.stringify({
+          id: `e2e-${seq}`,
+          object: 'chat.completion',
+          model,
+          choices: [{ index: 0, message, finish_reason: 'text' in turn ? 'stop' : 'tool_calls' }],
+          usage: {
+            prompt_tokens: Math.ceil(raw.length / 4),
+            completion_tokens: 10,
+            total_tokens: Math.ceil(raw.length / 4) + 10,
+          },
+        }),
+      )
     })().catch((err) => {
       console.error(err)
       if (!res.headersSent) res.writeHead(500)

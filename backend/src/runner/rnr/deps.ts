@@ -9,7 +9,12 @@ import { run, type AgentIds } from './proc'
 export type InstallSpec = { command: string[]; lockfiles: string[] }
 export type InstallResult =
   | { ok: true; skipped: boolean; fingerprint: string; ms: number }
-  | { ok: false; reason: 'core/runner:lockfile-unparsable' | 'core/runner:install-transient'; detail: string; ms: number }
+  | {
+      ok: false
+      reason: 'core/runner:lockfile-unparsable' | 'core/runner:install-transient'
+      detail: string
+      ms: number
+    }
 
 /** fp = hash(lockfiles) + hash(image digest). */
 export function depsFingerprint(dir: string, install: InstallSpec): string {
@@ -23,7 +28,10 @@ export function depsFingerprint(dir: string, install: InstallSpec): string {
 }
 
 /** null when parsable and listing packages; 'empty' when no package needs a deps dir; 'unparsable'. */
-export function lockfileState(dir: string, install: InstallSpec): 'packages' | 'empty' | 'unparsable' {
+export function lockfileState(
+  dir: string,
+  install: InstallSpec,
+): 'packages' | 'empty' | 'unparsable' {
   let any = false
   for (const f of install.lockfiles) {
     const p = join(dir, f)
@@ -48,20 +56,43 @@ export async function installDeps(
   dir: string,
   install: InstallSpec,
   // as: the Agent uid once the worktree is handed over (install scripts are Agent-controlled code, D-13.1)
-  opts: { depCache?: { volumePath: string; key: string }; timeoutMs?: number; offline?: boolean; as?: AgentIds },
+  opts: {
+    depCache?: { volumePath: string; key: string }
+    timeoutMs?: number
+    offline?: boolean
+    as?: AgentIds
+  },
 ): Promise<InstallResult> {
   const started = Date.now()
   const state = lockfileState(dir, install)
-  if (state === 'unparsable') return { ok: false, reason: 'core/runner:lockfile-unparsable', detail: install.lockfiles.join(','), ms: 0 }
+  if (state === 'unparsable')
+    return {
+      ok: false,
+      reason: 'core/runner:lockfile-unparsable',
+      detail: install.lockfiles.join(','),
+      ms: 0,
+    }
   const fingerprint = depsFingerprint(dir, install)
   if (state === 'empty') return { ok: true, skipped: true, fingerprint, ms: 0 }
   // Per-Run cache (CAP K-098): <volume>/<CAP key>/<lockfile fingerprint>/ holds the installed tree.
-  const cached = opts.depCache ? join(opts.depCache.volumePath, opts.depCache.key, fingerprint) : null
+  const cached = opts.depCache
+    ? join(opts.depCache.volumePath, opts.depCache.key, fingerprint)
+    : null
   if (cached && existsSync(cached)) {
     if (!opts.as) cpSync(cached, dir, { recursive: true })
     else {
-      const c = await run('cp', ['-a', `${cached}/.`, dir], { uid: opts.as.uid, gid: opts.as.gid, timeoutMs: opts.timeoutMs ?? 900_000 })
-      if (c.code !== 0) return { ok: false, reason: 'core/runner:install-transient', detail: c.stderr.trim().slice(-400), ms: Date.now() - started }
+      const c = await run('cp', ['-a', `${cached}/.`, dir], {
+        uid: opts.as.uid,
+        gid: opts.as.gid,
+        timeoutMs: opts.timeoutMs ?? 900_000,
+      })
+      if (c.code !== 0)
+        return {
+          ok: false,
+          reason: 'core/runner:install-transient',
+          detail: c.stderr.trim().slice(-400),
+          ms: Date.now() - started,
+        }
     }
     return { ok: true, skipped: false, fingerprint, ms: Date.now() - started }
   }
@@ -70,7 +101,11 @@ export async function installDeps(
     const r = await run(install.command[0], install.command.slice(1), {
       cwd: dir,
       timeoutMs: opts.timeoutMs ?? 900_000,
-      env: { ...process.env, ...(opts.as ? { HOME: opts.as.home } : {}), ...(opts.offline ? { npm_config_offline: 'true' } : {}) },
+      env: {
+        ...process.env,
+        ...(opts.as ? { HOME: opts.as.home } : {}),
+        ...(opts.offline ? { npm_config_offline: 'true' } : {}),
+      },
       ...(opts.as ? { uid: opts.as.uid, gid: opts.as.gid } : {}),
     })
     if (r.code === 0) {

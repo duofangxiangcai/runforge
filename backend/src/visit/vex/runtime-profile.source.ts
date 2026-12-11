@@ -66,9 +66,15 @@ export const RUNTIME_PROFILE_SOURCE: SourcePlugin = registerPlugin({
     maxBytes: MAX,
   },
   async read(req, ports): Promise<SourceResult> {
-    const p = req.params && typeof req.params === 'object' && !Array.isArray(req.params) ? req.params : {}
+    const p =
+      req.params && typeof req.params === 'object' && !Array.isArray(req.params) ? req.params : {}
     const name = typeof p.name === 'string' ? p.name : ''
-    if (!name) return { kind: 'failed', reason: 'content-invalid', detail: { message: 'params.name missing' } }
+    if (!name)
+      return {
+        kind: 'failed',
+        reason: 'content-invalid',
+        detail: { message: 'params.name missing' },
+      }
     const repo = typeof p.repo === 'string' && p.repo ? p.repo : req.run.repo
     const port = ports['configRepo.read'] as {
       readRuntimeProfile(q: { repo: string; name: string; ref: string | null }): Promise<PortRead>
@@ -76,20 +82,33 @@ export const RUNTIME_PROFILE_SOURCE: SourcePlugin = registerPlugin({
     const r = await port.readRuntimeProfile({ repo, name, ref: req.ref.sha })
     if (r.kind === 'absent') {
       return r.why === 'not-yet'
-        ? { kind: 'failed', reason: 'binding-missing', detail: { message: `repository ${repo} has no binding for profile ${name}` } }
+        ? {
+            kind: 'failed',
+            reason: 'binding-missing',
+            detail: { message: `repository ${repo} has no binding for profile ${name}` },
+          }
         : { kind: 'absent', why: r.why }
     }
     if (r.kind === 'failed') {
       const message = r.evidence?.message ?? r.evidence?.error ?? r.reason
-      if (r.reason === 'core/external:profile-unknown') return { kind: 'failed', reason: 'profile-unknown', detail: { message } }
-      if (r.reason === 'core/plugin-host:port-unconfigured') return { kind: 'failed', reason: 'port-unconfigured', detail: { message } }
-      if (r.reason === 'core/external:credential-rejected') return { kind: 'failed', reason: 'port-auth', detail: { message } }
-      if (r.reason === 'core/external:malformed') return { kind: 'failed', reason: 'content-invalid', detail: { message } }
+      if (r.reason === 'core/external:profile-unknown')
+        return { kind: 'failed', reason: 'profile-unknown', detail: { message } }
+      if (r.reason === 'core/plugin-host:port-unconfigured')
+        return { kind: 'failed', reason: 'port-unconfigured', detail: { message } }
+      if (r.reason === 'core/external:credential-rejected')
+        return { kind: 'failed', reason: 'port-auth', detail: { message } }
+      if (r.reason === 'core/external:malformed')
+        return { kind: 'failed', reason: 'content-invalid', detail: { message } }
       return { kind: 'failed', reason: 'port-transient', detail: { message, raw: r.reason } }
     }
     const bytes = Buffer.byteLength(JSON.stringify(r.value))
     if (bytes > MAX) {
-      return { kind: 'failed', reason: 'cut', detail: { message: `profile of ${bytes} bytes` }, cut: { what: 'profile', keptBytes: 0, totalBytes: bytes } }
+      return {
+        kind: 'failed',
+        reason: 'cut',
+        detail: { message: `profile of ${bytes} bytes` },
+        cut: { what: 'profile', keptBytes: 0, totalBytes: bytes },
+      }
     }
     return { kind: 'content', value: r.value, bytes }
   },

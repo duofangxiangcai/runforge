@@ -1,4 +1,13 @@
-import { Controller, HttpException, Inject, Param, Post, Req, Res, type RawBodyRequest } from '@nestjs/common'
+import {
+  Controller,
+  HttpException,
+  Inject,
+  Param,
+  Post,
+  Req,
+  Res,
+  type RawBodyRequest,
+} from '@nestjs/common'
 import type { Request, Response } from 'express'
 import type { Pool } from 'pg'
 import { PG_POOL } from '../../core/db/database.module'
@@ -19,10 +28,16 @@ export class WebhookController {
   ) {}
 
   @Post(':source')
-  async ingest(@Param('source') source: string, @Req() req: RawBodyRequest<Request>, @Res() res: Response): Promise<void> {
-    if (!WEBHOOK_SOURCES.includes(source as WebhookSource)) throw new HttpException({ error: 'unknown source' }, 404)
+  async ingest(
+    @Param('source') source: string,
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!WEBHOOK_SOURCES.includes(source as WebhookSource))
+      throw new HttpException({ error: 'unknown source' }, 404)
     const headers: Record<string, string> = {}
-    for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers[k.toLowerCase()] = v
+    for (const [k, v] of Object.entries(req.headers))
+      if (typeof v === 'string') headers[k.toLowerCase()] = v
     // rawBody is set by NestFactory({ rawBody: true }); without it HMAC sources fail closed (mismatch).
     const raw = req.rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}))
     const r = await ingestWebhook(this.pool, this.verifier, source as WebhookSource, headers, raw)

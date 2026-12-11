@@ -50,7 +50,8 @@ export const KNOWN_OPEN_ROUTES: readonly {
   {
     kind: 'probe',
     controller: 'HltProbesController',
-    reason: '/api/livez, /api/readyz, /api/startupz, /api/metrics (HLT): kubelet probes and the metrics scrape',
+    reason:
+      '/api/livez, /api/readyz, /api/startupz, /api/metrics (HLT): kubelet probes and the metrics scrape',
   },
   {
     kind: 'probe',

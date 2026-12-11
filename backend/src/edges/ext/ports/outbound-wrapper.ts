@@ -1,7 +1,14 @@
 import { Logger } from '@nestjs/common'
 import type { DbTime, Queryable } from '../../../engine/shell'
 import { errorMessage } from '../../../core/util/error-message'
-import { BucketCache, DEFAULT_BREAKER, RetryBudget, SubjectBreaker, type BreakerConfig, type Now } from './breaker'
+import {
+  BucketCache,
+  DEFAULT_BREAKER,
+  RetryBudget,
+  SubjectBreaker,
+  type BreakerConfig,
+  type Now,
+} from './breaker'
 import { mask } from './mask'
 import {
   ExtPortError,
@@ -66,11 +73,19 @@ export class OutboundWrapperService implements OutboundWrapper {
     this.offsetMeasuredAt = this.now()
     await this.measureOffset()
     try {
-      const b = await pool.query<{ subject: string; state: string; since: Date; outage_window_id: string | null }>(
+      const b = await pool.query<{
+        subject: string
+        state: string
+        since: Date
+        outage_window_id: string | null
+      }>(
         `select subject, state, since, outage_window_id from breaker_state where state <> 'closed'`,
       )
       for (const r of b.rows) {
-        this.breaker(r.subject as Subject).restoreOpen(new Date(r.since).getTime(), r.outage_window_id ?? undefined)
+        this.breaker(r.subject as Subject).restoreOpen(
+          new Date(r.since).getTime(),
+          r.outage_window_id ?? undefined,
+        )
       }
       const rb = await pool.query<{ subject: string; ratio: string; floor_per_min: number }>(
         `select subject, ratio, floor_per_min from retry_budget`,
@@ -80,7 +95,9 @@ export class OutboundWrapperService implements OutboundWrapper {
         this.budgets.get(r.subject as Subject)?.configure(Number(r.ratio), r.floor_per_min)
       }
     } catch (err) {
-      logger.warn(`breaker_state / retry_budget not readable, starting closed: ${errorMessage(err)}`)
+      logger.warn(
+        `breaker_state / retry_budget not readable, starting closed: ${errorMessage(err)}`,
+      )
     }
   }
 
@@ -118,12 +135,19 @@ export class OutboundWrapperService implements OutboundWrapper {
 
   private async callInner<T>(spec: CallSpec<T>, ctx: CallContext): Promise<WrapperResult<T>> {
     const write = spec.kind === 'write'
-    if (ctx.signal?.aborted) return this.fail(spec, 'core/external:transient', 'cancelled', 0, false)
+    if (ctx.signal?.aborted)
+      return this.fail(spec, 'core/external:transient', 'cancelled', 0, false)
 
     const breaker = this.breaker(spec.subject)
     const admission = breaker.admit()
     if (admission === 'short') {
-      return this.fail(spec, 'core/external:outage', `breaker ${breaker.state} for ${spec.subject}`, 0, false)
+      return this.fail(
+        spec,
+        'core/external:outage',
+        `breaker ${breaker.state} for ${spec.subject}`,
+        0,
+        false,
+      )
     }
     const isProbe = admission === 'probe'
 
@@ -174,11 +198,19 @@ export class OutboundWrapperService implements OutboundWrapper {
       if (r.t === 'status' && (r.status === 401 || r.status === 403)) {
         const ev = await this.evidence(spec, r.error, tries, r.status)
         void this.health()?.raise(`credential:${spec.subject}`, 'credential-rejected', ev)
-        return { ok: false, reason: 'core/external:credential-rejected', evidence: ev, maybeApplied: false }
+        return {
+          ok: false,
+          reason: 'core/external:credential-rejected',
+          evidence: ev,
+          maybeApplied: false,
+        }
       }
 
       const maybeApplied =
-        write && (r.t === 'timeout' || (r.t === 'network' && !r.refused) || (r.t === 'status' && r.status >= 500))
+        write &&
+        (r.t === 'timeout' ||
+          (r.t === 'network' && !r.refused) ||
+          (r.t === 'status' && r.status >= 500))
       const reason = classify(r)
       const status = r.t === 'status' ? r.status : undefined
 
@@ -194,7 +226,15 @@ export class OutboundWrapperService implements OutboundWrapper {
       if (!retryable) return this.fail(spec, reason, errOf(r), tries, maybeApplied, {}, status)
       if (!budget.take()) {
         this.count(`wb_ext_retry_budget_exhausted_total{subject="${spec.subject}"}`)
-        return this.fail(spec, 'core/external:retry-budget-spent', errOf(r), tries, maybeApplied, {}, status)
+        return this.fail(
+          spec,
+          'core/external:retry-budget-spent',
+          errOf(r),
+          tries,
+          maybeApplied,
+          {},
+          status,
+        )
       }
       this.count(`wb_ext_retries_total{subject="${spec.subject}"}`)
       let wait: number
@@ -219,7 +259,10 @@ export class OutboundWrapperService implements OutboundWrapper {
   private async tryOnce<T>(spec: CallSpec<T>, ctx: CallContext, timeoutMs: number): Promise<Try> {
     // A ref'd timer (AbortSignal.timeout's is unref'd): a pending external call keeps its deadline.
     const ac = new AbortController()
-    const timer = setTimeout(() => ac.abort(Object.assign(new Error('timeout'), { name: 'TimeoutError' })), timeoutMs)
+    const timer = setTimeout(
+      () => ac.abort(Object.assign(new Error('timeout'), { name: 'TimeoutError' })),
+      timeoutMs,
+    )
     const timeout = ac.signal
     const signal = ctx.signal ? AbortSignal.any([ctx.signal, timeout]) : timeout
     try {
@@ -235,16 +278,24 @@ export class OutboundWrapperService implements OutboundWrapper {
       return { t: 'status', status: raw.status, error: raw.error, retryAfterS: raw.retryAfterS }
     } catch (err) {
       if (ctx.signal?.aborted) return { t: 'cancelled' }
-      if (err instanceof ExtPortError) return { t: 'port', reason: err.reason, error: err.message, extra: err.extra }
-      if (err instanceof SyntaxError) return { t: 'port', reason: 'core/external:malformed', error: err.message, extra: {} }
-      if (timeout.aborted || isTimeoutError(err)) return { t: 'timeout', error: `no answer within ${timeoutMs} ms` }
+      if (err instanceof ExtPortError)
+        return { t: 'port', reason: err.reason, error: err.message, extra: err.extra }
+      if (err instanceof SyntaxError)
+        return { t: 'port', reason: 'core/external:malformed', error: err.message, extra: {} }
+      if (timeout.aborted || isTimeoutError(err))
+        return { t: 'timeout', error: `no answer within ${timeoutMs} ms` }
       return { t: 'network', refused: isConnectRefused(err), error: errorMessage(err) }
     } finally {
       clearTimeout(timer)
     }
   }
 
-  private async record(subject: Subject, b: SubjectBreaker, transportFailure: boolean, isProbe: boolean): Promise<void> {
+  private async record(
+    subject: Subject,
+    b: SubjectBreaker,
+    transportFailure: boolean,
+    isProbe: boolean,
+  ): Promise<void> {
     const transition = b.record(transportFailure, isProbe)
     if (isProbe && transportFailure) await this.persist(subject, b)
     if (transition === 'opened') {
@@ -294,7 +345,12 @@ export class OutboundWrapperService implements OutboundWrapper {
     extra: Record<string, unknown> = {},
     httpStatus?: number,
   ): Promise<WrapperResult<T>> {
-    return { ok: false, reason, evidence: await this.evidence(spec, error, tries, httpStatus, extra), maybeApplied }
+    return {
+      ok: false,
+      reason,
+      evidence: await this.evidence(spec, error, tries, httpStatus, extra),
+      maybeApplied,
+    }
   }
 
   private async evidence<T>(
@@ -405,9 +461,13 @@ function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(signal.reason)
     const t = setTimeout(resolve, ms)
-    signal?.addEventListener('abort', () => {
-      clearTimeout(t)
-      reject(signal.reason)
-    }, { once: true })
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(t)
+        reject(signal.reason)
+      },
+      { once: true },
+    )
   })
 }

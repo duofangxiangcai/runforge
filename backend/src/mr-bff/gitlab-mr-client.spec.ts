@@ -149,11 +149,15 @@ describe('merge', () => {
     }) as unknown as typeof fetch
     const c = new GitLabMrClient('https://gl', PAT('glpat'), f)
 
-    const detail = await c.merge('workbench-demo/billing', '42', 'feat(x): y\n\nAI-Contribution: ai-reviewed')
+    const detail = await c.merge(
+      'workbench-demo/billing',
+      '42',
+      'feat(x): y\n\nAI-Contribution: ai-reviewed',
+    )
 
     expect(detail.iid).toBe('42')
     const put = calls.find((call) => call.method === 'PUT')
-    expect(put?.path).toBe('/projects/example%2Fbilling/merge_requests/42/merge')
+    expect(put?.path).toBe('/projects/workbench-demo%2Fbilling/merge_requests/42/merge')
     expect(put?.body).toEqual({
       squash: true,
       squash_commit_message: 'feat(x): y\n\nAI-Contribution: ai-reviewed',
@@ -168,7 +172,9 @@ describe('merge', () => {
     })) as unknown as typeof fetch
     const c = new GitLabMrClient('https://gl', PAT('glpat'), f)
 
-    await expect(c.merge('workbench-demo/billing', '42', 'msg')).rejects.toThrow(/Method Not Allowed/)
+    await expect(c.merge('workbench-demo/billing', '42', 'msg')).rejects.toThrow(
+      /Method Not Allowed/,
+    )
   })
 })
 

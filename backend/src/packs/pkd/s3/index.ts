@@ -10,4 +10,12 @@ import { S3_EFFECTORS } from './effectors'
 import { CI_CAUSE_DERIVER, S3_RULES } from './rules'
 import { S3_SOURCES } from './sources'
 
-export const S3_PLUGINS: AnyPlugin[] = [...S3_SOURCES, ...S3_COMPILERS, ...S3_CHECKS, ...S3_RULES, QA_COMPOSER, ...S3_EFFECTORS, CI_CAUSE_DERIVER]
+export const S3_PLUGINS: AnyPlugin[] = [
+  ...S3_SOURCES,
+  ...S3_COMPILERS,
+  ...S3_CHECKS,
+  ...S3_RULES,
+  QA_COMPOSER,
+  ...S3_EFFECTORS,
+  CI_CAUSE_DERIVER,
+]

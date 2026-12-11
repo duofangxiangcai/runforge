@@ -3,14 +3,21 @@ import type { JsonValue, SourceRequest, SourceResult } from '../../../visit/ph/s
 import { portFailed, sized, str, type PortRead } from '../../lib/plugin'
 import type { ArtifactReadPort, LedgerEntryView, LedgerReadPort } from './ports'
 
-export const stationOf = (req: Pick<SourceRequest, 'visit' | 'params'>, key = 'station'): string | null => {
+export const stationOf = (
+  req: Pick<SourceRequest, 'visit' | 'params'>,
+  key = 'station',
+): string | null => {
   const s = str(req.params, key)
   if (s === 'self' || s === null) return req.visit?.station ?? null
   return s
 }
 
 const storeFailed = (reason: string, error: string): SourceResult =>
-  portFailed({ kind: 'failed', reason: reason === 'core/store:io' ? 'core/external:transient' : reason, evidence: { message: error } })
+  portFailed({
+    kind: 'failed',
+    reason: reason === 'core/store:io' ? 'core/external:transient' : reason,
+    evidence: { message: error },
+  })
 
 export type AcceptedArtifact = {
   station: string
@@ -51,8 +58,18 @@ export async function readAccepted(
   }
 }
 
-export async function acceptedSource(port: ArtifactReadPort, station: string | null, type: string | null, maxBytes: number): Promise<SourceResult> {
-  if (!station || !type) return { kind: 'failed', reason: 'content-invalid', detail: { message: 'params.station and params.type are required' } }
+export async function acceptedSource(
+  port: ArtifactReadPort,
+  station: string | null,
+  type: string | null,
+  maxBytes: number,
+): Promise<SourceResult> {
+  if (!station || !type)
+    return {
+      kind: 'failed',
+      reason: 'content-invalid',
+      detail: { message: 'params.station and params.type are required' },
+    }
   const r = await readAccepted(port, station, type)
   return r.ok ? sized(r.value as unknown as JsonValue, maxBytes) : r.result
 }

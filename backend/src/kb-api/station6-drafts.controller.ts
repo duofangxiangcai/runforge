@@ -94,7 +94,14 @@ export class Station6DraftsController {
            from pending_item where station = $1 and state = $2 order by created_at desc limit 200`,
         [DOCS_STATION, state && /^[a-z]+$/.test(state) ? state : 'open'],
       )
-      return rows.map((r) => ({ chain: r.id, draftId: String(r.version), workOrder: r.ticket_ref, fromKind: r.from_kind, actions: r.actions, createdAt: r.created_at }))
+      return rows.map((r) => ({
+        chain: r.id,
+        draftId: String(r.version),
+        workOrder: r.ticket_ref,
+        fromKind: r.from_kind,
+        actions: r.actions,
+        createdAt: r.created_at,
+      }))
     })
   }
 
@@ -103,7 +110,9 @@ export class Station6DraftsController {
   async view(@Req() req: AuthedRequest, @Param('chain') chain: string, @Param('id') id: string) {
     const target = targetOf(chain, id)
     const identity = this.person(req, `${chain}/${id}`)
-    return this.run(identity, STATION6_DRAFT_ACTIONS.read, `${chain}/${id}`, false, async () => this.viewOf(await this.item(target)))
+    return this.run(identity, STATION6_DRAFT_ACTIONS.read, `${chain}/${id}`, false, async () =>
+      this.viewOf(await this.item(target)),
+    )
   }
 
   @Post(':chain/:id/confirm')
@@ -120,12 +129,28 @@ export class Station6DraftsController {
           ? { kind: 'not-confirmable' as const, message: out.text }
           : { kind: 'refused' as const, refusal: { kind: out.kind }, message: out.text }
       }
-      if (out.result === 'deferred') return { kind: 'refused' as const, refusal: { kind: 'deferredByHold' }, message: out.text }
-      if (out.result === 'recorded') return { kind: 'refused' as const, refusal: { kind: 'quorum' }, message: 'your confirmation is recorded; more signatures are needed' }
+      if (out.result === 'deferred')
+        return { kind: 'refused' as const, refusal: { kind: 'deferredByHold' }, message: out.text }
+      if (out.result === 'recorded')
+        return {
+          kind: 'refused' as const,
+          refusal: { kind: 'quorum' },
+          message: 'your confirmation is recorded; more signatures are needed',
+        }
       const write = out.effects?.find((e) => e.effect === 'write-wiki')
-      if (write?.outcome === 'refused') return { kind: 'refused' as const, refusal: { kind: 'write-refused' }, message: write.text ?? 'the wiki refused the write' }
-      if (write?.outcome === 'applied') return { kind: 'written' as const, commit: write.text ?? out.actionRecordId }
-      return { kind: 'queued' as const, actionRecordId: out.actionRecordId, message: 'confirmed; the wiki write is queued and its outcome shows on the run page' }
+      if (write?.outcome === 'refused')
+        return {
+          kind: 'refused' as const,
+          refusal: { kind: 'write-refused' },
+          message: write.text ?? 'the wiki refused the write',
+        }
+      if (write?.outcome === 'applied')
+        return { kind: 'written' as const, commit: write.text ?? out.actionRecordId }
+      return {
+        kind: 'queued' as const,
+        actionRecordId: out.actionRecordId,
+        message: 'confirmed; the wiki write is queued and its outcome shows on the run page',
+      }
     })
   }
 
@@ -140,8 +165,17 @@ export class Station6DraftsController {
     const identity = this.person(req, `${chain}/${id}`)
     return this.run(identity, STATION6_DRAFT_ACTIONS.redraft, `${chain}/${id}`, true, async () => {
       const out = await this.act(req, await this.item(target), 'redraft')
-      if (out.result !== 'applied') return { kind: 'conflicted' as const, message: 'text' in out ? out.text : 'more signatures are needed' }
-      return { kind: 'requested' as const, actionRecordId: out.actionRecordId, message: 'a redraft against the current wiki was requested; the new draft is reviewed again before it is held' }
+      if (out.result !== 'applied')
+        return {
+          kind: 'conflicted' as const,
+          message: 'text' in out ? out.text : 'more signatures are needed',
+        }
+      return {
+        kind: 'requested' as const,
+        actionRecordId: out.actionRecordId,
+        message:
+          'a redraft against the current wiki was requested; the new draft is reviewed again before it is held',
+      }
     })
   }
 
@@ -153,7 +187,8 @@ export class Station6DraftsController {
     const identity = this.person(req, `${chain}/${id}`)
     return this.run(identity, STATION6_DRAFT_ACTIONS.discard, `${chain}/${id}`, true, async () => {
       const out = await this.act(req, await this.item(target), 'discard')
-      if (out.result !== 'applied') throw new ForbiddenException('text' in out ? out.text : 'the discard was not applied')
+      if (out.result !== 'applied')
+        throw new ForbiddenException('text' in out ? out.text : 'the discard was not applied')
       return { discarded: true as const }
     })
   }
@@ -164,8 +199,14 @@ export class Station6DraftsController {
     const identity = req.identity
     if (!identity) throw sessionInvalid()
     if (identity.via === 'agent') {
-      this.governance.denyWrite({ actor: identity.username, action: STATION6_DRAFT_ACTIONS.read, target })
-      throw new ForbiddenException('A held station 6 draft is handled by a person, not by an agent run.')
+      this.governance.denyWrite({
+        actor: identity.username,
+        action: STATION6_DRAFT_ACTIONS.read,
+        target,
+      })
+      throw new ForbiddenException(
+        'A held station 6 draft is handled by a person, not by an agent run.',
+      )
     }
     return identity
   }
@@ -177,13 +218,19 @@ export class Station6DraftsController {
       [t.chain],
     )
     const r = rows[0]
-    if (!r || r.station !== DOCS_STATION || r.state !== 'open' || r.version !== t.version) throw new NotFoundException(NOT_ADDRESSABLE)
+    if (!r || r.station !== DOCS_STATION || r.state !== 'open' || r.version !== t.version)
+      throw new NotFoundException(NOT_ADDRESSABLE)
     return r
   }
 
   private act(req: AuthedRequest, item: ItemRow, action: string): Promise<ActionResponse> {
     return this.actions.act(
-      { action: 'pendingItem.act', target: { pendingItem: item.id, version: item.version }, reason: `station 6 held draft: ${action}`, args: { action } },
+      {
+        action: 'pendingItem.act',
+        target: { pendingItem: item.id, version: item.version },
+        reason: `station 6 held draft: ${action}`,
+        args: { action },
+      },
       principalOf(req.identity),
       randomUUID(),
     )
@@ -191,11 +238,19 @@ export class Station6DraftsController {
 
   private async viewOf(item: ItemRow) {
     const pages = item.run_id ? await this.draftPages(item.run_id) : []
-    const docsLedger = item.ticket_ref ? await this.ledger.read('docs', { ticketRef: item.ticket_ref }) : null
+    const docsLedger = item.ticket_ref
+      ? await this.ledger.read('docs', { ticketRef: item.ticket_ref })
+      : null
     const entries = docsLedger?.kind === 'content' ? docsLedger.entries : []
-    const rejected = entries.some((e) => (e.payload as { entry?: string } | null)?.entry === 'review-rejected' && e.state !== 'cleared')
+    const rejected = entries.some(
+      (e) =>
+        (e.payload as { entry?: string } | null)?.entry === 'review-rejected' &&
+        e.state !== 'cleared',
+    )
     const findings = Array.isArray(item.findings) ? item.findings : []
-    const reviewFindings = findings.filter((f) => f.gateKind === 'panel' || f.gateId === 'doc-review')
+    const reviewFindings = findings.filter(
+      (f) => f.gateKind === 'panel' || f.gateId === 'doc-review',
+    )
     return {
       workOrder: item.ticket_ref,
       confirmable: item.actions.includes('confirm') && !rejected,
@@ -203,15 +258,37 @@ export class Station6DraftsController {
         chain: item.id,
         draftId: String(item.version),
         wiki: pages[0]?.page.split(':')[0] ?? '',
-        pieces: pages.map((p) => ({ path: p.page, kind: p.kind, content: p.content, removedLineCount: p.removedLines ?? -1 })),
+        pieces: pages.map((p) => ({
+          path: p.page,
+          kind: p.kind,
+          content: p.content,
+          removedLineCount: p.removedLines ?? -1,
+        })),
         removedLines: [] as string[],
         reviewRounds: reviewFindings.length,
-        ...(reviewFindings.length > 0 ? { review: { kind: 'refused' as const, detail: reviewFindings.map((f) => String(f.title ?? f.detail ?? '')).join('\n') } } : {}),
+        ...(reviewFindings.length > 0
+          ? {
+              review: {
+                kind: 'refused' as const,
+                detail: reviewFindings.map((f) => String(f.title ?? f.detail ?? '')).join('\n'),
+              },
+            }
+          : {}),
         checks: findings
           .filter((f) => !reviewFindings.includes(f))
-          .map((f) => ({ check: String(f.source ?? f.gateId ?? ''), page: String((f.locus as { path?: string } | undefined)?.path ?? ''), detail: String(f.detail ?? f.title ?? '') })),
+          .map((f) => ({
+            check: String(f.source ?? f.gateId ?? ''),
+            page: String((f.locus as { path?: string } | undefined)?.path ?? ''),
+            detail: String(f.detail ?? f.title ?? ''),
+          })),
       },
-      pendingItem: { id: item.id, version: item.version, fromKind: item.from_kind, actions: item.actions, createdAt: item.created_at },
+      pendingItem: {
+        id: item.id,
+        version: item.version,
+        fromKind: item.from_kind,
+        actions: item.actions,
+        createdAt: item.created_at,
+      },
       ledger: entries,
     }
   }
@@ -230,14 +307,22 @@ export class Station6DraftsController {
     return Array.isArray(value?.pages) ? value.pages : []
   }
 
-  private async run<T>(identity: Identity, action: string, target: string, write: boolean, fn: () => Promise<T>): Promise<T> {
+  private async run<T>(
+    identity: Identity,
+    action: string,
+    target: string,
+    write: boolean,
+    fn: () => Promise<T>,
+  ): Promise<T> {
     return this.governance.govern({ identity, action, target, write }, fn)
   }
 }
 
 function targetOf(chain: string, id: string): { chain: string; version: number } {
-  if (typeof chain !== 'string' || chain.trim() === '') throw new BadRequestException('The item id in the path is blank.')
+  if (typeof chain !== 'string' || chain.trim() === '')
+    throw new BadRequestException('The item id in the path is blank.')
   const version = Number(id)
-  if (!Number.isInteger(version) || version < 0) throw new BadRequestException('The draft id in the path is not a PendingItem version.')
+  if (!Number.isInteger(version) || version < 0)
+    throw new BadRequestException('The draft id in the path is not a PendingItem version.')
   return { chain, version }
 }

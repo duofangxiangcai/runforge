@@ -56,9 +56,9 @@ describe('resolveAudience', () => {
   })
 
   it('resolves email:<address> case-insensitively against the verified email', () => {
-    expect(resolveAudience({ kind: 'principal', principal: 'email:Becker@de.example.com' }, users)).toEqual(
-      ['2'],
-    )
+    expect(
+      resolveAudience({ kind: 'principal', principal: 'email:Becker@de.example.com' }, users),
+    ).toEqual(['2'])
   })
 
   it('resolves a schemeless principal to NOBODY, never to a guessed user:', () => {

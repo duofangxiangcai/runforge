@@ -320,7 +320,9 @@ describe('checkRecordedRepositories', () => {
     ['no roots are handed in', undefined],
     ['the root list is empty, which is what an unset configuration parses to', []],
   ])('reports nothing when %s', (_case, roots) => {
-    expect(checkRecordedRepositories([recording('example-workbench:scripts/**')], roots)).toEqual([])
+    expect(checkRecordedRepositories([recording('example-workbench:scripts/**')], roots)).toEqual(
+      [],
+    )
   })
 
   // It reads a record that is THERE, and the absent one is the other check's finding: a page with no
@@ -460,7 +462,9 @@ describe('runReportOnlyChecks', () => {
   // The other direction of the split: nothing that blocks a write may be duplicated into the report,
   // or the two lists would disagree about what a finding costs.
   it('holds none of the blocking findings, not even for a page that records nothing', () => {
-    const page404 = [page({ path: 'projects/sampleapp/bare.md', layer: 'L5', content: pageWith([]) })]
+    const page404 = [
+      page({ path: 'projects/sampleapp/bare.md', layer: 'L5', content: pageWith([]) }),
+    ]
     expect(runMechanicalChecks({ drafted: page404, corpus: [] })).toHaveLength(1)
     expect(
       runReportOnlyChecks({ drafted: page404, corpus: [], codeRoots: ['/srv/repos/ai-workbench'] }),

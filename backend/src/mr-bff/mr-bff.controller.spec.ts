@@ -37,7 +37,7 @@ it('rejects an unauthenticated comment', () => {
 // is well-formed, never the 400 `parseBody` would otherwise produce for a non-string `body.body`.
 it('answers 401, not 400, for an unauthenticated comment with a malformed body', () => {
   const ctrl = new MrController(auth, stubService)
-  expect(() => ctrl.comment('workbench-demo/billing', '42', { body: 42 as never }, undefined)).toThrow(
-    UnauthorizedException,
-  )
+  expect(() =>
+    ctrl.comment('workbench-demo/billing', '42', { body: 42 as never }, undefined),
+  ).toThrow(UnauthorizedException)
 })

@@ -82,8 +82,21 @@ export interface ModelRequest {
 }
 
 export type ModelResult =
-  | { ok: true; text: string; toolCalls?: unknown[]; usage: TokenUsage; usageLogId: string; cached: boolean }
-  | { ok: false; refusal: RefusalKind; deterministic: boolean; usageLogId: string; evidence: string }
+  | {
+      ok: true
+      text: string
+      toolCalls?: unknown[]
+      usage: TokenUsage
+      usageLogId: string
+      cached: boolean
+    }
+  | {
+      ok: false
+      refusal: RefusalKind
+      deterministic: boolean
+      usageLogId: string
+      evidence: string
+    }
 
 export interface CallCtx {
   attribution: Omit<Attribution, 'purpose'>
@@ -107,17 +120,35 @@ export interface AttemptGrantRequest {
 }
 
 export type AttemptGrant =
-  | { ok: true; runnerToken: string; modelToken: string; aliases: Record<string, string>; exp: string }
+  | {
+      ok: true
+      runnerToken: string
+      modelToken: string
+      aliases: Record<string, string>
+      exp: string
+    }
   | {
       ok: false
-      refusal: 'purpose-not-admitted' | 'spend-ceiling' | 'cost-budget' | 'same-model' | 'local-only' | 'route-busy'
+      refusal:
+        | 'purpose-not-admitted'
+        | 'spend-ceiling'
+        | 'cost-budget'
+        | 'same-model'
+        | 'local-only'
+        | 'route-busy'
       evidence: string
     }
 
 export type TokenScope = 'heartbeat' | 'upload' | 'result' | 'model'
 
 export type VerifiedToken =
-  | { ok: true; attemptId: string; runId: string; attribution: Attribution; kind: 'runner' | 'model' }
+  | {
+      ok: true
+      attemptId: string
+      runId: string
+      attribution: Attribution
+      kind: 'runner' | 'model'
+    }
   | { ok: false; refusal: 'token-invalid' | 'token-scope' | 'revoked' }
 
 export interface PurposeListing {
@@ -145,7 +176,12 @@ export interface ModelGateway {
   listPurposes(): Promise<PurposeListing[]>
   routeIndependent(authorModel: string, reviewerModel: string, purpose: Purpose): Promise<boolean>
   verifyScopedToken(bearer: string, scope: TokenScope): Promise<VerifiedToken>
-  reversePseudonym(req: { ticketId: string; pseudonym: string; actor: string; reason: string }): Promise<string>
+  reversePseudonym(req: {
+    ticketId: string
+    pseudonym: string
+    actor: string
+    reason: string
+  }): Promise<string>
 }
 
 /** Nest token: the in-backend gateway (JDG, HAC, SAT, VEX, CAP). */
@@ -163,7 +199,12 @@ export const MGW_TOKEN_STORE = Symbol('MGW_TOKEN_STORE')
  */
 export const MGW_USAGE_READ = Symbol('MGW_USAGE_READ')
 export type UsagePortRead =
-  | { kind: 'content'; value: { purpose: string; admitted: boolean; cause: string | null; since: string }; observedAt: string; fromCache: false }
+  | {
+      kind: 'content'
+      value: { purpose: string; admitted: boolean; cause: string | null; since: string }
+      observedAt: string
+      fromCache: false
+    }
   | { kind: 'absent'; why: 'not-found' }
   | { kind: 'failed'; reason: 'core/external:transient'; evidence: { message: string } }
 export interface UsageReadPort {

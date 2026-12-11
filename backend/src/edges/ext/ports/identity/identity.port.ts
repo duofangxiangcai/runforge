@@ -1,4 +1,7 @@
-import type { ConnectorAccess, CredentialConnectorId } from '../../../../connector-credentials/connector-access.service'
+import type {
+  ConnectorAccess,
+  CredentialConnectorId,
+} from '../../../../connector-credentials/connector-access.service'
 import { isCredentialConnectorId } from '../../../../connector-credentials/connector-access.service'
 import type { Identity as AuthIdentity } from '../../../../core/governance/identity'
 import { resolveAudience } from '../../../../notification/audience-resolution'
@@ -52,7 +55,11 @@ export class UsersIdentity implements IdentityPort {
 
   async resolvePrincipals(ps: Principal[]): Promise<ResolvedPrincipal[]> {
     const users = await this.deps.users()
-    const botNames = new Set(Object.values(this.deps.bots).flatMap((b) => (b ? [`user:${b.name}`, `email:${b.email}`] : [])))
+    const botNames = new Set(
+      Object.values(this.deps.bots).flatMap((b) =>
+        b ? [`user:${b.name}`, `email:${b.email}`] : [],
+      ),
+    )
     return ps.map((principal) => {
       const userIds = resolveAudience({ kind: 'principal', principal }, users)
       const bot = botNames.has(principal)
@@ -62,12 +69,21 @@ export class UsersIdentity implements IdentityPort {
 
   async byRole(role: 'Admin' | 'operations'): Promise<Principal[]> {
     const name = role === 'Admin' ? 'Admin' : this.deps.operationsRole
-    return (await this.deps.users()).filter((u) => u.role === name && u.email).map((u) => `email:${u.email.toLowerCase()}`)
+    return (await this.deps.users())
+      .filter((u) => u.role === name && u.email)
+      .map((u) => `email:${u.email.toLowerCase()}`)
   }
 
   bot(subject: Subject): BotIdentity {
-    const family = subject.startsWith('gitlab') ? 'gitlab' : subject.startsWith('ticket') ? 'ticket'
-      : subject === 'wiki' ? 'wiki' : subject === 'cluster' || subject === 'registry' ? 'cluster' : 'notify'
+    const family = subject.startsWith('gitlab')
+      ? 'gitlab'
+      : subject.startsWith('ticket')
+        ? 'ticket'
+        : subject === 'wiki'
+          ? 'wiki'
+          : subject === 'cluster' || subject === 'registry'
+            ? 'cluster'
+            : 'notify'
     const b = this.deps.bots[family]
     if (!b) throw new Error(`no bot identity configured for ${subject}`)
     return b
@@ -86,9 +102,14 @@ export interface ConnectorOAuthPort {
 
 export const CONNECTOR_OAUTH_PORT = Symbol('CONNECTOR_OAUTH_PORT')
 
-type AccessLike = Pick<ConnectorAccess, 'gitlabToken' | 'erpnextAuthHeader' | 'jiraAuthHeader' | 'status' | 'disconnect'>
+type AccessLike = Pick<
+  ConnectorAccess,
+  'gitlabToken' | 'erpnextAuthHeader' | 'jiraAuthHeader' | 'status' | 'disconnect'
+>
 
-export function parseGrant(grantId: string): { owner: string; connector: CredentialConnectorId } | null {
+export function parseGrant(
+  grantId: string,
+): { owner: string; connector: CredentialConnectorId } | null {
   const i = grantId.lastIndexOf('::')
   if (i <= 0) return null
   const connector = grantId.slice(i + 2)
@@ -105,17 +126,36 @@ export class ConnectorAccessOAuth implements ConnectorOAuthPort {
   // has none or it needs a reconnect (reconnectNeeded / rebindPending).
   async accessToken(grantId: string, _ctx: CallContext): Promise<PortRead<string>> {
     const g = parseGrant(grantId)
-    if (!this.access) return failedRead('gitlab-read', 'oauth.accessToken', 'core/plugin-host:port-unconfigured', 'connector credentials are not wired')
-    if (!g) return failedRead('gitlab-read', 'oauth.accessToken', 'core/external:malformed', `not a grant id: ${grantId}`)
+    if (!this.access)
+      return failedRead(
+        'gitlab-read',
+        'oauth.accessToken',
+        'core/plugin-host:port-unconfigured',
+        'connector credentials are not wired',
+      )
+    if (!g)
+      return failedRead(
+        'gitlab-read',
+        'oauth.accessToken',
+        'core/external:malformed',
+        `not a grant id: ${grantId}`,
+      )
     try {
       const token =
-        g.connector === 'gitlab' ? (await this.access.gitlabToken(g.owner))?.value ?? null
-          : g.connector === 'erpnext' ? await this.access.erpnextAuthHeader(g.owner)
+        g.connector === 'gitlab'
+          ? ((await this.access.gitlabToken(g.owner))?.value ?? null)
+          : g.connector === 'erpnext'
+            ? await this.access.erpnextAuthHeader(g.owner)
             : await this.access.jiraAuthHeader(g.owner)
       if (!token) return { kind: 'absent', why: 'not-yet' }
       return { kind: 'content', value: token, observedAt: await this.dbNow(), fromCache: false }
     } catch (err) {
-      return failedRead('gitlab-read', 'oauth.accessToken', 'core/external:transient', (err as Error).message)
+      return failedRead(
+        'gitlab-read',
+        'oauth.accessToken',
+        'core/external:transient',
+        (err as Error).message,
+      )
     }
   }
 
@@ -132,17 +172,27 @@ export class ConnectorAccessOAuth implements ConnectorOAuthPort {
     if (!g || !this.access) throw new Error(`cannot rebind ${grantId}`)
     const s = await this.access.status(g.owner, g.connector)
     if (!s.configured || s.needsReconnect) {
-      throw new Error(`grant ${grantId} cannot be rebound (${s.reconnectReason ?? 'not configured'}): the owner must reconnect`)
+      throw new Error(
+        `grant ${grantId} cannot be rebound (${s.reconnectReason ?? 'not configured'}): the owner must reconnect`,
+      )
     }
   }
 
-  async testConnection(grantId: string): Promise<{ ok: boolean; status?: 502 | 503; error?: string }> {
+  async testConnection(
+    grantId: string,
+  ): Promise<{ ok: boolean; status?: 502 | 503; error?: string }> {
     const g = parseGrant(grantId)
-    if (!g || !this.access) return { ok: false, status: 503, error: 'connector credentials are not wired' }
+    if (!g || !this.access)
+      return { ok: false, status: 503, error: 'connector credentials are not wired' }
     try {
       const s = await this.access.status(g.owner, g.connector)
       if (!s.configured) return { ok: false, status: 503, error: 'not configured' }
-      if (s.needsReconnect) return { ok: false, status: 502, error: `reconnect needed (${s.reconnectReason ?? 'unknown'})` }
+      if (s.needsReconnect)
+        return {
+          ok: false,
+          status: 502,
+          error: `reconnect needed (${s.reconnectReason ?? 'unknown'})`,
+        }
       return { ok: true }
     } catch (err) {
       return { ok: false, status: 503, error: mask((err as Error).message) }

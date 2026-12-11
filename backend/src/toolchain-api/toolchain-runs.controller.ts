@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Headers, HttpException, Inject, Optional, Post, Query, Req } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpException,
+  Inject,
+  Optional,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common'
 import { randomUUID } from 'node:crypto'
 import type { Pool } from 'pg'
 import { z } from 'zod'
@@ -49,14 +60,24 @@ export class ToolchainRunsController {
   ) {}
 
   @Post('toolchain-runs')
-  @Access('service-checked', 'HAC admit pipeline (start.accountRoles, start.admit pkt/rule/repo-without-binding) decides and records')
-  async start(@Req() req: AuthedRequest, @Body() body: unknown, @Headers('idempotency-key') idemKey?: string) {
+  @Access(
+    'service-checked',
+    'HAC admit pipeline (start.accountRoles, start.admit pkt/rule/repo-without-binding) decides and records',
+  )
+  async start(
+    @Req() req: AuthedRequest,
+    @Body() body: unknown,
+    @Headers('idempotency-key') idemKey?: string,
+  ) {
     const who = principalOf(req.identity)
     const valid = parseBody(StartBody, body)
     // One active toolchain Run per repository (old starter dedupe): the existing one is the answer.
     const active = await this.newest(valid.subjectRepo, true)
     if (active) return { runId: active.id, jobRunId: active.id, created: false }
-    const request = valid.request && Object.keys(valid.request).length ? `\nrequest: ${JSON.stringify(valid.request)}` : ''
+    const request =
+      valid.request && Object.keys(valid.request).length
+        ? `\nrequest: ${JSON.stringify(valid.request)}`
+        : ''
     const out = await this.actions.act(
       {
         action: 'start',
@@ -77,7 +98,15 @@ export class ToolchainRunsController {
     const { subjectRepo } = parseBody(LookupQuery, query)
     const last = await this.newest(subjectRepo, false)
     return {
-      run: last ? { runId: last.id, jobRunId: last.id, station: last.station, state: last.state, ended: last.state === 'done' || last.state === 'cancelled' } : null,
+      run: last
+        ? {
+            runId: last.id,
+            jobRunId: last.id,
+            station: last.station,
+            state: last.state,
+            ended: last.state === 'done' || last.state === 'cancelled',
+          }
+        : null,
       binding: await this.binding(subjectRepo),
     }
   }
@@ -97,6 +126,8 @@ export class ToolchainRunsController {
     const port = this.ports?.['configRepo.read'] as ConfigRepoReadView | undefined
     if (!port) return { unreadable: 'configRepo.read is not bound' }
     const r = await readBinding(port, repo, { correlation: {} })
-    return r && 'result' in r ? { unreadable: r.result.kind === 'failed' ? r.result.detail.message : r.result.kind } : r
+    return r && 'result' in r
+      ? { unreadable: r.result.kind === 'failed' ? r.result.detail.message : r.result.kind }
+      : r
   }
 }

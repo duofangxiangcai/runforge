@@ -1,7 +1,13 @@
 import { Logger } from '@nestjs/common'
 import type { Pool } from 'pg'
 import { errorMessage } from '../../core/util/error-message'
-import { ALWAYS_PRODUCED, Catalogue, compileSchema, registeredPlugins, SLOT_CONTRACTS } from './catalogue'
+import {
+  ALWAYS_PRODUCED,
+  Catalogue,
+  compileSchema,
+  registeredPlugins,
+  SLOT_CONTRACTS,
+} from './catalogue'
 import type { CatalogReason, CatalogueEntry, PhIssue } from './catalogue'
 import {
   FindingContractError,
@@ -56,7 +62,9 @@ export type { PhIssue, CatalogReason, CatalogueEntry }
 // Every failure the host returns names its catalogue row, so callers never parse reason strings.
 export type HostFailed = Failed & { reasonRef: ReasonRef }
 export type Hosted<T> = Exclude<T, Failed> | HostFailed
-export type CheckOutcome = Hosted<CheckResult> | { kind: 'notRun'; reason: 'threw'; detail: Evidence }
+export type CheckOutcome =
+  | Hosted<CheckResult>
+  | { kind: 'notRun'; reason: 'threw'; detail: Evidence }
 export type RuleOutcome =
   | { kind: 'value'; value: boolean }
   | { kind: 'failed'; fact: FactTypeName; reason: ReasonRef }
@@ -158,15 +166,20 @@ export function makeFactBag(
 
 function findingIssue(f: unknown): string | null {
   if (!isRecord(f)) return 'finding is not an object'
-  if (typeof f.ref !== 'string' || !f.ref.startsWith('fr1:')) return 'finding not built with makeFinding'
+  if (typeof f.ref !== 'string' || !f.ref.startsWith('fr1:'))
+    return 'finding not built with makeFinding'
   if (!f.fault) return 'finding without fault'
   if (!isRecord(f.reproduction)) return 'finding without reproduction'
-  if (!['blocker', 'major', 'minor'].includes(f.severity as string)) return 'finding severity invalid'
+  if (!['blocker', 'major', 'minor'].includes(f.severity as string))
+    return 'finding severity invalid'
   return null
 }
 
 const failedShape = (o: Record<string, unknown>): string | null =>
-  typeof o.reason === 'string' && o.reason && isRecord(o.detail) && typeof o.detail.message === 'string'
+  typeof o.reason === 'string' &&
+  o.reason &&
+  isRecord(o.detail) &&
+  typeof o.detail.message === 'string'
     ? null
     : 'failed result needs reason and detail.message'
 
@@ -187,19 +200,26 @@ function resultIssue(e: CatalogueEntry, out: unknown): string | null {
       return out.kind === 'notApplicable' ? null : `unknown Source result kind ${String(out.kind)}`
     case 'Compiler':
       if (out.kind !== 'compiled') return `unknown Compiler result kind ${String(out.kind)}`
-      if (!Array.isArray(out.artifacts) || !Array.isArray(out.refusals)) return 'compiled needs artifacts and refusals'
+      if (!Array.isArray(out.artifacts) || !Array.isArray(out.refusals))
+        return 'compiled needs artifacts and refusals'
       for (const a of out.artifacts as Array<{ type?: string }>) {
-        if (!m.produces.some((p) => p.name === a.type)) return `artifact type ${a.type} not in produces`
+        if (!m.produces.some((p) => p.name === a.type))
+          return `artifact type ${a.type} not in produces`
       }
       return null
     case 'Check': {
       if (out.kind === 'notRun') {
-        return ['unparsable', 'undecided', 'not-implemented'].includes(out.reason as string) && isRecord(out.detail)
+        return ['unparsable', 'undecided', 'not-implemented'].includes(out.reason as string) &&
+          isRecord(out.detail)
           ? null
           : 'notRun reason must be unparsable | undecided | not-implemented with detail'
       }
       if (out.kind !== 'verdict') return `unknown Check result kind ${String(out.kind)}`
-      if (typeof out.passed !== 'boolean' || !Array.isArray(out.findings) || !Array.isArray(out.facts)) {
+      if (
+        typeof out.passed !== 'boolean' ||
+        !Array.isArray(out.findings) ||
+        !Array.isArray(out.facts)
+      ) {
         return 'verdict needs passed, findings, facts'
       }
       for (const f of out.findings) {
@@ -216,7 +236,8 @@ function resultIssue(e: CatalogueEntry, out: unknown): string | null {
       return null
     }
     case 'Composer': {
-      if (out.kind !== 'concluded' || !isRecord(out.conclusion)) return 'Composer must return concluded'
+      if (out.kind !== 'concluded' || !isRecord(out.conclusion))
+        return 'Composer must return concluded'
       const c = out.conclusion
       if (typeof c.passed !== 'boolean' || !Array.isArray(c.reds) || !Array.isArray(c.advisory)) {
         return 'conclusion needs passed, reds, advisory'
@@ -225,12 +246,15 @@ function resultIssue(e: CatalogueEntry, out: unknown): string | null {
     }
     case 'Locator':
       if (out.kind === 'located') return Array.isArray(out.origins) ? null : 'located needs origins'
-      if (out.kind === 'undeterminable') return typeof out.why === 'string' ? null : 'undeterminable needs why'
+      if (out.kind === 'undeterminable')
+        return typeof out.why === 'string' ? null : 'undeterminable needs why'
       return `unknown Locator result kind ${String(out.kind)}`
     case 'Effector':
-      if (out.kind === 'done') return typeof out.externalRef === 'string' ? null : 'done needs externalRef'
+      if (out.kind === 'done')
+        return typeof out.externalRef === 'string' ? null : 'done needs externalRef'
       if (out.kind === 'unknown') return isRecord(out.detail) ? null : 'unknown needs detail'
-      if (out.kind === 'expectMismatch') return typeof out.observed === 'string' ? null : 'expectMismatch needs observed'
+      if (out.kind === 'expectMismatch')
+        return typeof out.observed === 'string' ? null : 'expectMismatch needs observed'
       if (out.kind === 'refused') {
         if (out.reason !== undefined && !(m.refusalReasons ?? []).includes(out.reason as string)) {
           return `refusal reason ${String(out.reason)} not in refusalReasons`
@@ -241,12 +265,18 @@ function resultIssue(e: CatalogueEntry, out: unknown): string | null {
     case 'Deriver': {
       if (out.kind === 'none') return null
       const sigs: Array<{ signal?: unknown; eventKey?: unknown }> =
-        out.kind === 'signal' ? [out] : out.kind === 'signals' && Array.isArray(out.signals) ? out.signals : []
-      if (out.kind !== 'signal' && out.kind !== 'signals') return `unknown Deriver result kind ${String(out.kind)}`
+        out.kind === 'signal'
+          ? [out]
+          : out.kind === 'signals' && Array.isArray(out.signals)
+            ? out.signals
+            : []
+      if (out.kind !== 'signal' && out.kind !== 'signals')
+        return `unknown Deriver result kind ${String(out.kind)}`
       if (sigs.length === 0) return 'signals must not be empty'
       const keys = new Set<string>()
       for (const s of sigs) {
-        if (typeof s.signal !== 'string' || !m.signals.includes(s.signal)) return `signal ${String(s.signal)} not declared`
+        if (typeof s.signal !== 'string' || !m.signals.includes(s.signal))
+          return `signal ${String(s.signal)} not declared`
         if (typeof s.eventKey !== 'string' || !s.eventKey.startsWith(`${s.signal}:`)) {
           return `eventKey must start with "${String(s.signal)}:"`
         }
@@ -290,10 +320,15 @@ export class PluginHost {
   // Builds the catalogue from the registered plugins (refused ≠ [] ⇒ the caller fails the boot) and,
   // given a pool, mirrors it into plugin_catalogue / failure_reason / fact_type / slot_contract.
   async loadCatalogue(
-    opts: { pool?: Pool | null; imageTag?: string; plugins?: ReturnType<typeof registeredPlugins> } = {},
+    opts: {
+      pool?: Pool | null
+      imageTag?: string
+      plugins?: ReturnType<typeof registeredPlugins>
+    } = {},
   ): Promise<{ plugins: number; reasons: number; refused: PhIssue[] }> {
     const { catalogue, refused } = Catalogue.build(opts.plugins ?? registeredPlugins())
-    const reasons = catalogue.coreReasonList().length + catalogue.all().reduce((n, e) => n + e.reasons.length, 0)
+    const reasons =
+      catalogue.coreReasonList().length + catalogue.all().reduce((n, e) => n + e.reasons.length, 0)
     if (refused.length > 0) {
       await this.alert('plugin-catalogue', 'catalogue-refused', { refused })
       return { plugins: catalogue.all().length, reasons, refused }
@@ -319,7 +354,16 @@ export class PluginHost {
           `insert into plugin_catalogue (plugin_id, fingerprint, slot, contract_major, pack, owner, manifest,
              first_image, last_image) values ($1, $2, $3, $4, $5, $6, $7, $8, $8)
            on conflict (plugin_id, fingerprint) do update set last_image = excluded.last_image`,
-          [e.id, e.fingerprint, e.slot, e.contractMajor, e.pack, e.owner, JSON.stringify(e.manifest), imageTag],
+          [
+            e.id,
+            e.fingerprint,
+            e.slot,
+            e.contractMajor,
+            e.pack,
+            e.owner,
+            JSON.stringify(e.manifest),
+            imageTag,
+          ],
         )
         for (const r of e.reasons) await insertReason(tx, r, e.fingerprint)
       }
@@ -328,7 +372,13 @@ export class PluginHost {
         await tx.query(
           `insert into fact_type (name, producer, fingerprint, origin, schema) values ($1, $2, $3, $4, $5)
            on conflict (name, fingerprint) do nothing`,
-          [decl.name, producer, this.fingerprint(producer), decl.origin, JSON.stringify(decl.schema)],
+          [
+            decl.name,
+            producer,
+            this.fingerprint(producer),
+            decl.origin,
+            JSON.stringify(decl.schema),
+          ],
         )
       }
       await tx.query('commit')
@@ -345,7 +395,11 @@ export class PluginHost {
     return this.catalogue
   }
 
-  private async alert(subject: string, cause: string, evidence: Record<string, unknown>): Promise<void> {
+  private async alert(
+    subject: string,
+    cause: string,
+    evidence: Record<string, unknown>,
+  ): Promise<void> {
     this.logger.warn(`${subject} ${cause}: ${JSON.stringify(evidence).slice(0, 2000)}`)
     if (this.health) await this.health.raise(subject, cause, evidence).catch(() => undefined)
   }
@@ -382,12 +436,19 @@ export class PluginHost {
     const e = this.cat().entry(b.plugin)
     if (!e) return [{ code: 'plugin-missing', at: b.plugin, message: 'not in the catalogue' }]
     if (e.slot !== b.slot) {
-      return [{ code: 'slot-mismatch', at: b.plugin, message: `bound as ${b.slot}, catalogued as ${e.slot}` }]
+      return [
+        {
+          code: 'slot-mismatch',
+          at: b.plugin,
+          message: `bound as ${b.slot}, catalogued as ${e.slot}`,
+        },
+      ]
     }
     const schema = e.plugin.manifest.paramsSchema
     if (schema) {
       const r = compileSchema(schema).safeParse(b.params)
-      if (!r.success) return [{ code: 'params-invalid', at: b.plugin, message: r.error.message.slice(0, 500) }]
+      if (!r.success)
+        return [{ code: 'params-invalid', at: b.plugin, message: r.error.message.slice(0, 500) }]
     }
     return []
   }
@@ -404,7 +465,11 @@ export class PluginHost {
         continue
       }
       if (e.plugin.manifest.slot !== 'Source') {
-        issues.push({ code: 'slot-mismatch', at: `${w.station}/${s.input}`, message: `${s.plugin} is not a Source` })
+        issues.push({
+          code: 'slot-mismatch',
+          at: `${w.station}/${s.input}`,
+          message: `${s.plugin} is not a Source`,
+        })
         continue
       }
       if (!e.plugin.manifest.modes.includes(s.mode)) {
@@ -433,9 +498,18 @@ export class PluginHost {
         if (f) available.add(f)
       }
       for (const f of factsIn) {
-        if (!available.has(f)) issues.push({ code: 'fact-unwired', at, message: `${c.plugin} reads ${f}, nothing produces it` })
+        if (!available.has(f))
+          issues.push({
+            code: 'fact-unwired',
+            at,
+            message: `${c.plugin} reads ${f}, nothing produces it`,
+          })
         if (m.slot === 'Rule' && cat.factType(f)?.origin === 'agent') {
-          issues.push({ code: 'fact-from-agent-in-rule', at, message: `${c.plugin} reads agent-written ${f}` })
+          issues.push({
+            code: 'fact-from-agent-in-rule',
+            at,
+            message: `${c.plugin} reads agent-written ${f}`,
+          })
         }
       }
       if (m.slot === 'Check') for (const d of m.factsOut) fromChecks.add(d.name)
@@ -450,7 +524,10 @@ export class PluginHost {
   }
 
   // §9.1 step 3: the first declared fact that failed, if any.
-  private failedFact(e: CatalogueEntry, facts: FactBag): Extract<FactValue, { state: 'failed' }> | null {
+  private failedFact(
+    e: CatalogueEntry,
+    facts: FactBag,
+  ): Extract<FactValue, { state: 'failed' }> | null {
     const m = e.plugin.manifest
     for (const t of ('factsIn' in m ? m.factsIn : undefined) ?? []) {
       for (const f of facts.all(t)) if (f.state === 'failed') return f
@@ -472,8 +549,10 @@ export class PluginHost {
     if (why) return this.violation(e, why, out)
     const o = out as Record<string, unknown>
     if (o.kind === 'failed') {
-      if (o.reason === 'port-unconfigured') return hostFailed('port-unconfigured', o.detail as Evidence)
-      if (!e.reasons.some((r) => r.name === o.reason)) return this.undeclared(e, `returned undeclared reason "${String(o.reason)}"`, out)
+      if (o.reason === 'port-unconfigured')
+        return hostFailed('port-unconfigured', o.detail as Evidence)
+      if (!e.reasons.some((r) => r.name === o.reason))
+        return this.undeclared(e, `returned undeclared reason "${String(o.reason)}"`, out)
     }
     return undefined
   }
@@ -517,11 +596,16 @@ export class PluginHost {
     return Object.freeze(set)
   }
 
-  async invokeSource(id: PluginId, req: SourceRequest, views: CallerViews = {}): Promise<FactValue> {
+  async invokeSource(
+    id: PluginId,
+    req: SourceRequest,
+    views: CallerViews = {},
+  ): Promise<FactValue> {
     const e = this.resolve(id)
-    const type = (e as CatalogueEntry).plugin?.manifest.slot === 'Source'
-      ? ((e as CatalogueEntry).plugin as SourcePlugin).manifest.produces.name
-      : ('core.unknown@1' as FactTypeName)
+    const type =
+      (e as CatalogueEntry).plugin?.manifest.slot === 'Source'
+        ? ((e as CatalogueEntry).plugin as SourcePlugin).manifest.produces.name
+        : ('core.unknown@1' as FactTypeName)
     const failedFact = (f: HostFailed, cut?: SourceResult & { cut?: unknown }): FactValue => {
       const row = this.reason(f.reasonRef)
       return {
@@ -549,14 +633,17 @@ export class PluginHost {
     const bad = this.checkReturned(e, out)
     if (bad) return failedFact(bad)
     if (out.kind === 'failed') {
-      if (out.reason === 'cut' && !out.cut) return failedFact(this.violation(e, 'failed cut without CutNote', out))
+      if (out.reason === 'cut' && !out.cut)
+        return failedFact(this.violation(e, 'failed cut without CutNote', out))
       return failedFact(this.ownFailed(e, out), out)
     }
     if (out.kind === 'content') {
       const parsed = compileSchema(plugin.manifest.produces.schema).safeParse(out.value)
       if (!parsed.success) {
         return failedFact({
-          ...hostFailed('content-invalid', { message: `${type} schema: ${parsed.error.message.slice(0, 300)}` }),
+          ...hostFailed('content-invalid', {
+            message: `${type} schema: ${parsed.error.message.slice(0, 300)}`,
+          }),
           reasonRef: { element: id, name: 'content-invalid' },
         })
       }
@@ -617,7 +704,9 @@ export class PluginHost {
     if (failed) return this.propagate(failed)
     let out: CheckResult
     try {
-      out = (e.plugin as CheckPlugin).evaluate(deepFreeze({ ...input, facts: this.bagFor(e, input.facts) }))
+      out = (e.plugin as CheckPlugin).evaluate(
+        deepFreeze({ ...input, facts: this.bagFor(e, input.facts) }),
+      )
     } catch (err) {
       if (err instanceof FindingContractError) return this.violation(e, err.message, null)
       return { kind: 'notRun', reason: 'threw', detail: evidenceOf(err) } // K-009, C3
@@ -630,7 +719,12 @@ export class PluginHost {
   evalRule(id: PluginId, facts: FactBag, params: JsonValue): RuleOutcome {
     const e = this.resolve(id)
     if ('kind' in e) return { kind: 'error', reason: e.reasonRef, detail: e.detail }
-    if (e.slot !== 'Rule') return { kind: 'error', reason: ref('contract-violation'), detail: { message: `${id} is not a Rule` } }
+    if (e.slot !== 'Rule')
+      return {
+        kind: 'error',
+        reason: ref('contract-violation'),
+        detail: { message: `${id} is not a Rule` },
+      }
     const failed = this.failedFact(e, facts)
     if (failed) return { kind: 'failed', fact: failed.type, reason: failed.reason }
     let value: unknown
@@ -663,7 +757,11 @@ export class PluginHost {
     return makeFactBag(values)
   }
 
-  async invokeEffector(id: PluginId, req: EffectRequest, views: CallerViews = {}): Promise<Hosted<EffectResult>> {
+  async invokeEffector(
+    id: PluginId,
+    req: EffectRequest,
+    views: CallerViews = {},
+  ): Promise<Hosted<EffectResult>> {
     const e = this.resolve(id)
     if ('kind' in e) return e
     if (e.slot !== 'Effector') return this.violation(e, 'bound as Effector', null)
@@ -678,7 +776,11 @@ export class PluginHost {
     return out.kind === 'failed' ? this.ownFailed(e, out) : out
   }
 
-  async confirmEffect(id: PluginId, req: EffectRequest, views: CallerViews = {}): Promise<ConfirmResult> {
+  async confirmEffect(
+    id: PluginId,
+    req: EffectRequest,
+    views: CallerViews = {},
+  ): Promise<ConfirmResult> {
     const e = this.resolve(id)
     if ('kind' in e) return { kind: 'unreadable', detail: e.detail }
     const plugin = e.plugin as EffectorPlugin
@@ -688,7 +790,10 @@ export class PluginHost {
     try {
       const out = await plugin.confirm(deepFreeze(req), this.portsFor(e, views))
       if (isRecord(out) && ['applied', 'notApplied', 'unreadable'].includes(out.kind)) return out
-      return { kind: 'unreadable', detail: { message: `${id}: confirm returned an invalid result`, raw: safeRaw(out) } }
+      return {
+        kind: 'unreadable',
+        detail: { message: `${id}: confirm returned an invalid result`, raw: safeRaw(out) },
+      }
     } catch (err) {
       return { kind: 'unreadable', detail: evidenceOf(err) }
     }

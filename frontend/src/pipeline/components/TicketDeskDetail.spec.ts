@@ -10,9 +10,8 @@ vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-  ElMessage: { success: vi.fn(), error: vi.fn() },
-  ElMessageBox: { confirm: vi.fn() },
-
+    ElMessage: { success: vi.fn(), error: vi.fn() },
+    ElMessageBox: { confirm: vi.fn() },
   }
 })
 
@@ -134,7 +133,9 @@ function mountDetail(tk = ticket()) {
 }
 
 const select = (w: ReturnType<typeof mountDetail>, test: string) =>
-  w.findAllComponents({ name: 'ElSelect' }).find((c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists())!
+  w
+    .findAllComponents({ name: 'ElSelect' })
+    .find((c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists())!
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -163,7 +164,9 @@ beforeEach(() => {
 })
 
 const button = (w: ReturnType<typeof mountDetail>, test: string) =>
-  w.findAllComponents({ name: 'ElButton' }).find((c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists())!
+  w
+    .findAllComponents({ name: 'ElButton' })
+    .find((c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists())!
 
 describe('TicketDeskDetail', () => {
   it('shows the ticket number, its title and its description as text', () => {
@@ -279,7 +282,10 @@ describe('TicketDeskDetail', () => {
     const w = mountDetail()
     await select(w, 'desk-assignees').vm.$emit('update:modelValue', ['bob@example.com'])
     w.unmount()
-    expect(store.setAssignees).toHaveBeenCalledWith({ id: 'DECN-7', assignees: ['bob@example.com'] })
+    expect(store.setAssignees).toHaveBeenCalledWith({
+      id: 'DECN-7',
+      assignees: ['bob@example.com'],
+    })
   })
 
   it('writes a removed person at once', async () => {

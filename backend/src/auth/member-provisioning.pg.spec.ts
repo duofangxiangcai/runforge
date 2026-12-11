@@ -119,7 +119,9 @@ describe('MemberProvisioning (Postgres)', () => {
     await boot()
     await boot()
 
-    expect(await members()).toEqual([{ email: 'MMG@de.example.com', name: 'Edited Name', role: 'Admin' }])
+    expect(await members()).toEqual([
+      { email: 'MMG@de.example.com', name: 'Edited Name', role: 'Admin' },
+    ])
   })
 
   // A retired member is archived, not deleted. Bringing the row back because the login still exists
@@ -138,7 +140,9 @@ describe('MemberProvisioning (Postgres)', () => {
     const { rows } = await db.pool.query<{ n: number }>('select count(*)::int as n from users')
     expect(rows[0].n).toBe(1)
     expect(
-      warnings.some((w) => w.includes(userRef('gone')) && w.includes(userRef('gone@de.example.com'))),
+      warnings.some(
+        (w) => w.includes(userRef('gone')) && w.includes(userRef('gone@de.example.com')),
+      ),
     ).toBe(true)
   })
 

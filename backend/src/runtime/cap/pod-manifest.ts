@@ -44,7 +44,11 @@ export const VENDOR_HOSTS = [
 const DNS_1123 = /[^a-z0-9-]/g
 
 // Workspace name = f(schema, id, impl) (K-082): deterministic, DNS-1123, ≤ 63 chars.
-export function workspaceName(schema: string, id: string, impl: 'pod' | 'sessionhost-slot' | 'host'): string {
+export function workspaceName(
+  schema: string,
+  id: string,
+  impl: 'pod' | 'sessionhost-slot' | 'host',
+): string {
   const prefix = impl === 'pod' ? 'ws' : impl === 'host' ? 'wsh' : 'wss'
   const s = schema.toLowerCase().replace(DNS_1123, '-').slice(0, 12)
   const idPart = id.toLowerCase().replace(DNS_1123, '')
@@ -53,10 +57,17 @@ export function workspaceName(schema: string, id: string, impl: 'pod' | 'session
 }
 
 export function ownLabels(schema: string): Record<string, string> {
-  return { [LABEL_MANAGED]: MANAGED_BY, [LABEL_SCHEMA]: schema.toLowerCase().replace(DNS_1123, '-').slice(0, 63) }
+  return {
+    [LABEL_MANAGED]: MANAGED_BY,
+    [LABEL_SCHEMA]: schema.toLowerCase().replace(DNS_1123, '-').slice(0, 63),
+  }
 }
 
-function labels(schema: string, name: string, kind: WorkspaceKind | 'host'): Record<string, string> {
+function labels(
+  schema: string,
+  name: string,
+  kind: WorkspaceKind | 'host',
+): Record<string, string> {
   return { ...ownLabels(schema), [LABEL_WORKSPACE]: name, [LABEL_KIND]: kind }
 }
 
@@ -76,7 +87,13 @@ export function isForbiddenEgress(host: string, cfg: CapConfig): boolean {
 }
 
 // An empty (or fully filtered) list renders deny-all: no egress rule at all, not even DNS.
-export function networkPolicy(name: string, namespace: string, schema: string, egress: EgressTarget[], cfg: CapConfig): K8sObject {
+export function networkPolicy(
+  name: string,
+  namespace: string,
+  schema: string,
+  egress: EgressTarget[],
+  cfg: CapConfig,
+): K8sObject {
   const allowed = egress.filter((e) => !isForbiddenEgress(e.host, cfg) && e.ips.length > 0)
   const rules = allowed.map((e) => ({
     to: e.ips.map((ip) => ({ ipBlock: { cidr: ip.includes(':') ? `${ip}/128` : `${ip}/32` } })),
@@ -86,7 +103,9 @@ export function networkPolicy(name: string, namespace: string, schema: string, e
     rules.length > 0
       ? [
           {
-            to: [{ namespaceSelector: {}, podSelector: { matchLabels: { 'k8s-app': 'kube-dns' } } }],
+            to: [
+              { namespaceSelector: {}, podSelector: { matchLabels: { 'k8s-app': 'kube-dns' } } },
+            ],
             ports: [
               { protocol: 'UDP', port: 53 },
               { protocol: 'TCP', port: 53 },
@@ -110,11 +129,24 @@ export function networkPolicy(name: string, namespace: string, schema: string, e
 // Cilium does not match a node's own IP with ipBlock (it is the `host` / `remote-node` entity unless
 // policy-cidr-match-mode=nodes). Targets on those IPs (backend :3002, GitLab on the node) get a
 // CiliumNetworkPolicy allowing exactly their ports to those entities; additive to the NetworkPolicy.
-export function fencePolicies(name: string, namespace: string, schema: string, egress: EgressTarget[], cfg: CapConfig): K8sObject[] {
+export function fencePolicies(
+  name: string,
+  namespace: string,
+  schema: string,
+  egress: EgressTarget[],
+  cfg: CapConfig,
+): K8sObject[] {
   const np = networkPolicy(name, namespace, schema, egress, cfg)
-  const ports = [...new Set(
-    egress.filter((e) => !isForbiddenEgress(e.host, cfg) && e.ips.some((ip) => cfg.ciliumHostIps.includes(ip))).map((e) => e.port),
-  )]
+  const ports = [
+    ...new Set(
+      egress
+        .filter(
+          (e) =>
+            !isForbiddenEgress(e.host, cfg) && e.ips.some((ip) => cfg.ciliumHostIps.includes(ip)),
+        )
+        .map((e) => e.port),
+    ),
+  ]
   if (ports.length === 0) return [np]
   return [
     np,
@@ -124,7 +156,12 @@ export function fencePolicies(name: string, namespace: string, schema: string, e
       metadata: { name, namespace, labels: { ...ownLabels(schema), [LABEL_WORKSPACE]: name } },
       spec: {
         endpointSelector: { matchLabels: { [LABEL_WORKSPACE]: name } },
-        egress: [{ toEntities: ['host', 'remote-node'], toPorts: [{ ports: ports.map((p) => ({ port: String(p), protocol: 'TCP' })) }] }],
+        egress: [
+          {
+            toEntities: ['host', 'remote-node'],
+            toPorts: [{ ports: ports.map((p) => ({ port: String(p), protocol: 'TCP' })) }],
+          },
+        ],
       },
     },
   ]
@@ -164,14 +201,24 @@ function podBase(cfg: CapConfig, activeDeadlineSec: number): Record<string, unkn
     automountServiceAccountToken: false,
     enableServiceLinks: false,
     securityContext: { seccompProfile: { type: 'RuntimeDefault' } },
-    ...(cfg.runner.imagePullSecret ? { imagePullSecrets: [{ name: cfg.runner.imagePullSecret }] } : {}),
+    ...(cfg.runner.imagePullSecret
+      ? { imagePullSecrets: [{ name: cfg.runner.imagePullSecret }] }
+      : {}),
   }
 }
 
 function resourcesBlock(r: Resources): Record<string, unknown> {
   return {
-    requests: { cpu: `${r.cpuRequestMilli}m`, memory: `${r.memRequestMi}Mi`, 'ephemeral-storage': `${r.ephemeralRequestMi}Mi` },
-    limits: { cpu: `${r.cpuLimitMilli}m`, memory: `${r.memLimitMi}Mi`, 'ephemeral-storage': `${r.ephemeralLimitMi}Mi` },
+    requests: {
+      cpu: `${r.cpuRequestMilli}m`,
+      memory: `${r.memRequestMi}Mi`,
+      'ephemeral-storage': `${r.ephemeralRequestMi}Mi`,
+    },
+    limits: {
+      cpu: `${r.cpuLimitMilli}m`,
+      memory: `${r.memLimitMi}Mi`,
+      'ephemeral-storage': `${r.ephemeralLimitMi}Mi`,
+    },
   }
 }
 
@@ -182,9 +229,16 @@ function bundleInit(bundleRef: string, cfg: CapConfig): Record<string, unknown> 
     name: 'harness-bundle',
     image: bundleRef,
     imagePullPolicy: 'IfNotPresent',
-    command: ['sh', '-c', `find ${BUNDLE_DIR} -mindepth 1 -maxdepth 1 -exec cp -a -t /bundle/ {} +`],
+    command: [
+      'sh',
+      '-c',
+      `find ${BUNDLE_DIR} -mindepth 1 -maxdepth 1 -exec cp -a -t /bundle/ {} +`,
+    ],
     volumeMounts: [{ name: 'harness-bundle', mountPath: '/bundle' }],
-    resources: { requests: { cpu: '100m', memory: '64Mi' }, limits: { cpu: '500m', memory: '256Mi' } },
+    resources: {
+      requests: { cpu: '100m', memory: '64Mi' },
+      limits: { cpu: '500m', memory: '256Mi' },
+    },
     securityContext: plainSecurity(cfg),
   }
 }
@@ -227,7 +281,9 @@ export function warmCommand(cfg: CapConfig): string[] {
 }
 
 export function workspacePod(i: PodInput, cfg: CapConfig): K8sObject {
-  const deadline = i.warm ? 7 * 24 * 3600 : i.durationBudgetSec + cfg.durationReaperGraceMin * 60 + 600
+  const deadline = i.warm
+    ? 7 * 24 * 3600
+    : i.durationBudgetSec + cfg.durationReaperGraceMin * 60 + 600
   const host = i.kind === 'host'
   const credItems = host
     ? [{ key: 'host-token', path: 'host-token', mode: 0o400 }]
@@ -261,7 +317,13 @@ export function workspacePod(i: PodInput, cfg: CapConfig): K8sObject {
           name: WORKSPACE_CONTAINER,
           image: i.imageRef,
           imagePullPolicy: 'IfNotPresent',
-          ...(i.command ? { command: i.command } : i.warm ? { command: warmCommand(cfg) } : host ? { args: cfg.sessionHost.args } : {}),
+          ...(i.command
+            ? { command: i.command }
+            : i.warm
+              ? { command: warmCommand(cfg) }
+              : host
+                ? { args: cfg.sessionHost.args }
+                : {}),
           env: [
             { name: 'HOME', value: '/home/agent' },
             { name: 'TMPDIR', value: '/tmp' },
@@ -277,33 +339,71 @@ export function workspacePod(i: PodInput, cfg: CapConfig): K8sObject {
           securityContext: runnerSecurity(),
           volumeMounts: [
             ...(bundle ? [{ name: 'harness-bundle', mountPath: BUNDLE_DIR, readOnly: true }] : []),
-            ...(i.warm ? [] : credItems.map((c) => ({ name: 'cred', mountPath: `/harness/${c.path}`, subPath: c.path, readOnly: true }))),
+            ...(i.warm
+              ? []
+              : credItems.map((c) => ({
+                  name: 'cred',
+                  mountPath: `/harness/${c.path}`,
+                  subPath: c.path,
+                  readOnly: true,
+                }))),
             { name: 'work', mountPath: '/work' },
             { name: 'home', mountPath: '/home/agent' },
             { name: 'spool', mountPath: '/spool' },
             { name: 'tmp', mountPath: '/tmp' },
             { name: 'target-config', mountPath: '/harness/target-config' },
             ...(i.warm ? [{ name: 'live', mountPath: WARM_HARNESS_DIR }] : []),
-            ...(i.depCache ? [{ name: 'deps-cache', mountPath: DEPS_CACHE_DIR, readOnly: i.depCache.readOnly }] : []),
+            ...(i.depCache
+              ? [{ name: 'deps-cache', mountPath: DEPS_CACHE_DIR, readOnly: i.depCache.readOnly }]
+              : []),
           ],
         },
       ],
       volumes: [
         ...(bundle ? [{ name: 'harness-bundle', emptyDir: {} }] : []),
-        ...(i.warm ? [] : [{ name: 'cred', secret: { secretName: `${i.name}-cred`, defaultMode: 0o400, items: credItems } }]),
-        ...empty.map((n) => ({ name: n, emptyDir: n === 'live' ? { medium: 'Memory', sizeLimit: '16Mi' } : {} })),
-        ...(i.depCache ? [{ name: 'deps-cache', persistentVolumeClaim: { claimName: i.depCache.claim, readOnly: i.depCache.readOnly } }] : []),
+        ...(i.warm
+          ? []
+          : [
+              {
+                name: 'cred',
+                secret: { secretName: `${i.name}-cred`, defaultMode: 0o400, items: credItems },
+              },
+            ]),
+        ...empty.map((n) => ({
+          name: n,
+          emptyDir: n === 'live' ? { medium: 'Memory', sizeLimit: '16Mi' } : {},
+        })),
+        ...(i.depCache
+          ? [
+              {
+                name: 'deps-cache',
+                persistentVolumeClaim: {
+                  claimName: i.depCache.claim,
+                  readOnly: i.depCache.readOnly,
+                },
+              },
+            ]
+          : []),
       ],
     },
   }
 }
 
-export function credentialSecret(name: string, namespace: string, schema: string, data: Record<string, string>): K8sObject {
+export function credentialSecret(
+  name: string,
+  namespace: string,
+  schema: string,
+  data: Record<string, string>,
+): K8sObject {
   return {
     apiVersion: 'v1',
     kind: 'Secret',
     type: 'Opaque',
-    metadata: { name: `${name}-cred`, namespace, labels: { ...ownLabels(schema), [LABEL_WORKSPACE]: name } },
+    metadata: {
+      name: `${name}-cred`,
+      namespace,
+      labels: { ...ownLabels(schema), [LABEL_WORKSPACE]: name },
+    },
     stringData: data,
   }
 }
@@ -313,7 +413,12 @@ export function depCacheClaimName(schema: string, runId: string): string {
   return workspaceName(schema, runId, 'pod').replace(/^ws-/, 'deps-')
 }
 
-export function depCachePvc(schema: string, runId: string, namespace: string, sizeMi: number): K8sObject {
+export function depCachePvc(
+  schema: string,
+  runId: string,
+  namespace: string,
+  sizeMi: number,
+): K8sObject {
   const name = depCacheClaimName(schema, runId)
   return {
     apiVersion: 'v1',
@@ -335,7 +440,13 @@ export function probeCommand(cfg: CapConfig): string[] {
   ]
 }
 
-export function probePod(name: string, namespace: string, schema: string, imageRef: string, cfg: CapConfig): K8sObject {
+export function probePod(
+  name: string,
+  namespace: string,
+  schema: string,
+  imageRef: string,
+  cfg: CapConfig,
+): K8sObject {
   return {
     apiVersion: 'v1',
     kind: 'Pod',
@@ -348,7 +459,10 @@ export function probePod(name: string, namespace: string, schema: string, imageR
           image: imageRef,
           imagePullPolicy: 'IfNotPresent',
           command: probeCommand(cfg),
-          resources: { requests: { cpu: '100m', memory: '128Mi' }, limits: { cpu: '500m', memory: '512Mi', 'ephemeral-storage': '256Mi' } },
+          resources: {
+            requests: { cpu: '100m', memory: '128Mi' },
+            limits: { cpu: '500m', memory: '512Mi', 'ephemeral-storage': '256Mi' },
+          },
           securityContext: plainSecurity(cfg),
           terminationMessagePolicy: 'FallbackToLogsOnError',
         },
@@ -383,7 +497,10 @@ export interface PodObservation {
 
 type ContainerStatus = {
   name?: string
-  state?: { waiting?: { reason?: string }; terminated?: { reason?: string; exitCode?: number; message?: string } }
+  state?: {
+    waiting?: { reason?: string }
+    terminated?: { reason?: string; exitCode?: number; message?: string }
+  }
   lastState?: { terminated?: { reason?: string; exitCode?: number; message?: string } }
 }
 
@@ -391,25 +508,39 @@ export function observePod(pod: K8sObject): PodObservation {
   const status = (pod.status ?? {}) as {
     phase?: string
     reason?: string
-    conditions?: Array<{ type?: string; status?: string; reason?: string; lastTransitionTime?: string }>
+    conditions?: Array<{
+      type?: string
+      status?: string
+      reason?: string
+      lastTransitionTime?: string
+    }>
     containerStatuses?: ContainerStatus[]
     initContainerStatuses?: ContainerStatus[]
   }
-  const spec = (pod.spec ?? {}) as { containers?: Array<{ name?: string; resources?: { limits?: Record<string, string> } }> }
+  const spec = (pod.spec ?? {}) as {
+    containers?: Array<{ name?: string; resources?: { limits?: Record<string, string> } }>
+  }
   const meta = (pod.metadata ?? {}) as { creationTimestamp?: string; deletionTimestamp?: string }
-  const unsched = (status.conditions ?? []).find((c) => c.type === 'PodScheduled' && c.status === 'False' && c.reason === 'Unschedulable')
+  const unsched = (status.conditions ?? []).find(
+    (c) => c.type === 'PodScheduled' && c.status === 'False' && c.reason === 'Unschedulable',
+  )
   const all = [...(status.initContainerStatuses ?? []), ...(status.containerStatuses ?? [])]
   const main = (status.containerStatuses ?? []).find((c) => c.name === WORKSPACE_CONTAINER)
   const waiting = all.map((c) => c.state?.waiting?.reason).find((r) => r) ?? null
   const term = main?.state?.terminated ?? main?.lastState?.terminated
-  const oomKilled = all.some((c) => (c.state?.terminated ?? c.lastState?.terminated)?.reason === 'OOMKilled')
-  const lim = spec.containers?.find((c) => c.name === WORKSPACE_CONTAINER)?.resources?.limits?.memory
+  const oomKilled = all.some(
+    (c) => (c.state?.terminated ?? c.lastState?.terminated)?.reason === 'OOMKilled',
+  )
+  const lim = spec.containers?.find((c) => c.name === WORKSPACE_CONTAINER)?.resources?.limits
+    ?.memory
   const limBytes = memoryBytes(lim)
   return {
     phase: status.phase ?? 'Unknown',
     unschedulableSinceMs: unsched ? Date.parse(unsched.lastTransitionTime ?? '') || null : null,
     waitingReason: waiting,
-    terminated: term ? { reason: term.reason ?? '', exitCode: term.exitCode ?? -1, message: term.message ?? '' } : null,
+    terminated: term
+      ? { reason: term.reason ?? '', exitCode: term.exitCode ?? -1, message: term.message ?? '' }
+      : null,
     oomKilled,
     evicted: status.reason === 'Evicted',
     memLimitMi: limBytes === null ? null : Math.round(limBytes / 2 ** 20),
@@ -424,19 +555,35 @@ export type PullCause = 'registry-5xx' | 'missing' | 'auth' | 'stalled'
 
 export function pullFailing(obs: PodObservation, eventReasons: readonly string[]): boolean {
   const bad = ['ErrImagePull', 'ImagePullBackOff', 'InvalidImageName']
-  return (obs.waitingReason !== null && bad.includes(obs.waitingReason)) || eventReasons.some((r) => bad.includes(r))
+  return (
+    (obs.waitingReason !== null && bad.includes(obs.waitingReason)) ||
+    eventReasons.some((r) => bad.includes(r))
+  )
 }
 
 // The registry's answer decides: 404 -> missing, 401/403 -> auth, anything transient -> registry-5xx.
 export function classifyPull(probeReason: string | null): PullCause {
   if (probeReason === null) return 'registry-5xx' // registry says pullable: node-side, transient
-  if (probeReason === 'core/external:not-found' || probeReason === 'core/external:malformed') return 'missing'
-  if (probeReason === 'core/external:credential-rejected' || probeReason === 'core/external:scope-rejected') return 'auth'
+  if (probeReason === 'core/external:not-found' || probeReason === 'core/external:malformed')
+    return 'missing'
+  if (
+    probeReason === 'core/external:credential-rejected' ||
+    probeReason === 'core/external:scope-rejected'
+  )
+    return 'auth'
   return 'registry-5xx'
 }
 
-export function pullStalled(eventReasons: readonly string[], pendingForSec: number, deadlineSec: number): boolean {
-  return pendingForSec > deadlineSec && eventReasons.includes('Pulling') && !eventReasons.includes('Pulled')
+export function pullStalled(
+  eventReasons: readonly string[],
+  pendingForSec: number,
+  deadlineSec: number,
+): boolean {
+  return (
+    pendingForSec > deadlineSec &&
+    eventReasons.includes('Pulling') &&
+    !eventReasons.includes('Pulled')
+  )
 }
 
 export function pullOob(cause: PullCause): OobEvidence {

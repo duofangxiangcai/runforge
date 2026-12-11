@@ -36,39 +36,102 @@ const cfg = satConfigFromEnv(process.env)
   imports: [ExtPortsModule, StoModule, KbWriteModule],
   controllers: [SatController],
   providers: [
-    { provide: SatSwitches, inject: [PG_POOL], useFactory: (pool: Pool) => new SatSwitches(pool, cfg) },
-    { provide: SourceHealth, inject: [HltService], useFactory: (hlt: HltService) => new SourceHealth(hlt, cfg.sourceFailuresToAlert) },
+    {
+      provide: SatSwitches,
+      inject: [PG_POOL],
+      useFactory: (pool: Pool) => new SatSwitches(pool, cfg),
+    },
+    {
+      provide: SourceHealth,
+      inject: [HltService],
+      useFactory: (hlt: HltService) => new SourceHealth(hlt, cfg.sourceFailuresToAlert),
+    },
     {
       provide: AdvisorService,
-      inject: [PG_POOL, SatSwitches, SourceHealth, { token: MODEL_GATEWAY_V2, optional: true }, TICKET_PORT, WIKI_PORT],
-      useFactory: (pool: Pool, sw: SatSwitches, src: SourceHealth, gw: ModelGateway | undefined, t: TicketPort, w: WikiPort) =>
-        new AdvisorService(pool, sw, src, gw ?? null, t, w, cfg.advisor),
+      inject: [
+        PG_POOL,
+        SatSwitches,
+        SourceHealth,
+        { token: MODEL_GATEWAY_V2, optional: true },
+        TICKET_PORT,
+        WIKI_PORT,
+      ],
+      useFactory: (
+        pool: Pool,
+        sw: SatSwitches,
+        src: SourceHealth,
+        gw: ModelGateway | undefined,
+        t: TicketPort,
+        w: WikiPort,
+      ) => new AdvisorService(pool, sw, src, gw ?? null, t, w, cfg.advisor),
     },
     {
       provide: MrReviewService,
-      inject: [PG_POOL, SatSwitches, SourceHealth, { token: MODEL_GATEWAY_V2, optional: true }, GIT_HOST_PORT],
-      useFactory: (pool: Pool, sw: SatSwitches, src: SourceHealth, gw: ModelGateway | undefined, git: GitHostPort) =>
-        new MrReviewService(pool, sw, src, gw ?? null, git, cfg.mrReview),
+      inject: [
+        PG_POOL,
+        SatSwitches,
+        SourceHealth,
+        { token: MODEL_GATEWAY_V2, optional: true },
+        GIT_HOST_PORT,
+      ],
+      useFactory: (
+        pool: Pool,
+        sw: SatSwitches,
+        src: SourceHealth,
+        gw: ModelGateway | undefined,
+        git: GitHostPort,
+      ) => new MrReviewService(pool, sw, src, gw ?? null, git, cfg.mrReview),
     },
     {
       provide: WikiObserver,
-      inject: [PG_POOL, SatSwitches, SourceHealth, WIKI_PORT, { token: WikiEventService, optional: true }],
-      useFactory: (pool: Pool, sw: SatSwitches, src: SourceHealth, w: WikiPort, ev: WikiEventService | undefined) =>
-        new WikiObserver(pool, sw, src, w, ev ? async (wiki, page) => void (await ev.handle({ wiki, page, kind: 'update' })) : null),
+      inject: [
+        PG_POOL,
+        SatSwitches,
+        SourceHealth,
+        WIKI_PORT,
+        { token: WikiEventService, optional: true },
+      ],
+      useFactory: (
+        pool: Pool,
+        sw: SatSwitches,
+        src: SourceHealth,
+        w: WikiPort,
+        ev: WikiEventService | undefined,
+      ) =>
+        new WikiObserver(
+          pool,
+          sw,
+          src,
+          w,
+          ev ? async (wiki, page) => void (await ev.handle({ wiki, page, kind: 'update' })) : null,
+        ),
     },
     {
       provide: DocSessionService,
       inject: [
-        PG_POOL, SatSwitches, { token: MODEL_GATEWAY_V2, optional: true }, WIKI_PORT,
-        { token: GateRunner, optional: true }, { token: PluginHost, optional: true }, LedgerStore,
+        PG_POOL,
+        SatSwitches,
+        { token: MODEL_GATEWAY_V2, optional: true },
+        WIKI_PORT,
+        { token: GateRunner, optional: true },
+        { token: PluginHost, optional: true },
+        LedgerStore,
       ],
-      useFactory: (pool: Pool, sw: SatSwitches, gw: ModelGateway | undefined, w: WikiPort, jdg: GateRunner | undefined, ph: PluginHost | undefined, l: LedgerStore) =>
-        new DocSessionService(pool, sw, gw ?? null, w, jdg ?? null, ph ?? null, l, cfg),
+      useFactory: (
+        pool: Pool,
+        sw: SatSwitches,
+        gw: ModelGateway | undefined,
+        w: WikiPort,
+        jdg: GateRunner | undefined,
+        ph: PluginHost | undefined,
+        l: LedgerStore,
+      ) => new DocSessionService(pool, sw, gw ?? null, w, jdg ?? null, ph ?? null, l, cfg),
     },
     {
       provide: RecordingService,
       inject: [PG_POOL, SatSwitches, ArtifactStore],
-      useFactory: (pool: Pool, sw: SatSwitches, a: ArtifactStore) => new RecordingService(pool, sw, a),
+      useFactory: (pool: Pool, sw: SatSwitches, a: ArtifactStore) =>
+        new RecordingService(pool, sw, a),
     },
     {
       provide: SatInbox,
@@ -101,12 +164,45 @@ export class SatModule implements OnApplicationBootstrap {
     await this.advisor.recover()
     await this.docs.recover()
     const once = (fn: () => Promise<unknown>) => async () => (await fn(), 0)
-    await this.loops.start({ name: 'sat.shed', intervalS: Math.max(5, cfg.switchRefreshS), liveness: false, step: once(() => this.switches.evaluateShed()) })
-    await this.loops.start({ name: 'sat.advisor', intervalS: 10, liveness: false, step: () => this.advisor.step(), maxStepsPerTick: 5 })
-    await this.loops.start({ name: 'sat.doc-session', intervalS: 10, liveness: false, step: () => this.docs.step(), maxStepsPerTick: 5 })
-    await this.loops.start({ name: 'sat.redraft', intervalS: 60, liveness: false, step: once(() => this.docs.redraftTick()) })
-    await this.loops.start({ name: 'sat.inbox', intervalS: 15, liveness: false, step: () => this.inbox.step(), maxStepsPerTick: 10 })
-    await this.loops.start({ name: 'sat.mr-review.sweep', intervalS: Math.max(60, cfg.mrReview.pollS), liveness: false, step: once(() => this.mr.sweep()) })
+    await this.loops.start({
+      name: 'sat.shed',
+      intervalS: Math.max(5, cfg.switchRefreshS),
+      liveness: false,
+      step: once(() => this.switches.evaluateShed()),
+    })
+    await this.loops.start({
+      name: 'sat.advisor',
+      intervalS: 10,
+      liveness: false,
+      step: () => this.advisor.step(),
+      maxStepsPerTick: 5,
+    })
+    await this.loops.start({
+      name: 'sat.doc-session',
+      intervalS: 10,
+      liveness: false,
+      step: () => this.docs.step(),
+      maxStepsPerTick: 5,
+    })
+    await this.loops.start({
+      name: 'sat.redraft',
+      intervalS: 60,
+      liveness: false,
+      step: once(() => this.docs.redraftTick()),
+    })
+    await this.loops.start({
+      name: 'sat.inbox',
+      intervalS: 15,
+      liveness: false,
+      step: () => this.inbox.step(),
+      maxStepsPerTick: 10,
+    })
+    await this.loops.start({
+      name: 'sat.mr-review.sweep',
+      intervalS: Math.max(60, cfg.mrReview.pollS),
+      liveness: false,
+      step: once(() => this.mr.sweep()),
+    })
     await this.loops.start({
       name: 'sat.wiki-freshness',
       intervalS: 600,
@@ -114,7 +210,8 @@ export class SatModule implements OnApplicationBootstrap {
       step: once(async () => {
         const now = new Date()
         const day = now.toISOString().slice(0, 10)
-        if (now.getUTCHours() < cfg.wikiObserver.freshnessHourUtc || day === this.lastFreshnessDay) return
+        if (now.getUTCHours() < cfg.wikiObserver.freshnessHourUtc || day === this.lastFreshnessDay)
+          return
         this.lastFreshnessDay = day
         await this.wiki.freshnessScan()
       }),

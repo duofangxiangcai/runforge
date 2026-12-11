@@ -56,7 +56,7 @@ describe('RequirementWorkspaceService', () => {
     await svc.ensure(1)
     const ref = await svc.cloneRepo(1, 'https://g/workbench-demo/api.git', 'develop', 'glpat-x', [])
     expect(ref.status).toBe('ready')
-    expect(ref.slug).toBe('example-api')
+    expect(ref.slug).toBe('workbench-demo-api')
     expect(calls[0].args).toContain('--single-branch')
     expect(calls[0].env[TOKEN_ENV_VAR]).toBe('glpat-x')
   })
@@ -64,8 +64,10 @@ describe('RequirementWorkspaceService', () => {
   it('deduplicates a slug that is already taken', async () => {
     const { svc } = await svcWith()
     await svc.ensure(1)
-    const ref = await svc.cloneRepo(1, 'https://g/workbench-demo/api.git', 'main', 't', ['example-api'])
-    expect(ref.slug).toBe('example-api-2')
+    const ref = await svc.cloneRepo(1, 'https://g/workbench-demo/api.git', 'main', 't', [
+      'workbench-demo-api',
+    ])
+    expect(ref.slug).toBe('workbench-demo-api-2')
   })
 
   // A failed clone is not a failed session: this one repo is marked failed, the rest continue as normal.
@@ -256,7 +258,13 @@ describe('RequirementWorkspaceService', () => {
       throw err
     })
     await svc.ensure(1)
-    const ref = await svc.cloneRepo(1, 'https://g/workbench-demo/api.git', 'main', 'glpat-secret', [])
+    const ref = await svc.cloneRepo(
+      1,
+      'https://g/workbench-demo/api.git',
+      'main',
+      'glpat-secret',
+      [],
+    )
     expect(ref.error).not.toContain('glpat-secret')
     expect(ref.error).toContain('***')
     // Redaction isn't the same as losing information: the author still needs to understand why it
@@ -680,7 +688,13 @@ describe('RequirementWorkspaceService', () => {
     const { svc } = await svcWith(async (args) => {
       calls.push(args)
     })
-    const ref = await svc.cloneRepo(1, 'https://g/workbench-demo/api.git', 'main', 'glpat-SECRET', [])
+    const ref = await svc.cloneRepo(
+      1,
+      'https://g/workbench-demo/api.git',
+      'main',
+      'glpat-SECRET',
+      [],
+    )
     expect(ref.status).toBe('ready')
     expect(ref.url).toBe('https://g/workbench-demo/api.git')
     expect(calls).toHaveLength(1)

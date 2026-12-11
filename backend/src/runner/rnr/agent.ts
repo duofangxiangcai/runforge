@@ -66,9 +66,21 @@ export async function runAgent(input: AgentRunInput): Promise<AgentRunOutcome> {
   for (;;) {
     last = await runOnce(input, launch, usage, state)
     sawAnyOutput ||= last.sawOutput
-    if (input.signal?.aborted || last.spawnError || last.budgetStop || last.innerStopped || !last.cutWithoutEnd) break
+    if (
+      input.signal?.aborted ||
+      last.spawnError ||
+      last.budgetStop ||
+      last.innerStopped ||
+      !last.cutWithoutEnd
+    )
+      break
     const remaining = input.deadlineAt - input.timing.now()
-    if (resumes >= RUNNER_CONFIG.resume.max || remaining < RUNNER_CONFIG.resume.minRemainingSec * 1000 || !state.sessionId) break
+    if (
+      resumes >= RUNNER_CONFIG.resume.max ||
+      remaining < RUNNER_CONFIG.resume.minRemainingSec * 1000 ||
+      !state.sessionId
+    )
+      break
     resumes++
     input.onPhase('resuming')
     launch = input.expand(input.adapter.resumeSpec(state.sessionId, input.context))
@@ -122,7 +134,13 @@ function runOnce(
       ...launch.env,
     }
     let child: ReturnType<typeof spawn>
-    const o: Once = { code: null, cutWithoutEnd: false, sawOutput: false, budgetStop: false, innerStopped: false }
+    const o: Once = {
+      code: null,
+      cutWithoutEnd: false,
+      sawOutput: false,
+      budgetStop: false,
+      innerStopped: false,
+    }
     try {
       child = spawn(launch.argv[0], launch.argv.slice(1), {
         cwd: input.cwd,
@@ -147,22 +165,30 @@ function runOnce(
     const stopSequence = () => {
       if (stopping) return
       stopping = true
-      for (const s of input.adapter.stopSequence()) timers.push(setTimeout(() => kill(s.signal), s.afterMs))
+      for (const s of input.adapter.stopSequence())
+        timers.push(setTimeout(() => kill(s.signal), s.afterMs))
     }
     if (input.signal?.aborted) stopSequence()
     input.signal?.addEventListener('abort', stopSequence, { once: true })
-    const stopAt = input.deadlineAt - RUNNER_CONFIG.stopBeforeDeadlineSec * 1000 - input.timing.now()
+    const stopAt =
+      input.deadlineAt - RUNNER_CONFIG.stopBeforeDeadlineSec * 1000 - input.timing.now()
     timers.push(
-      setTimeout(() => {
-        o.budgetStop = true
-        stopSequence()
-      }, Math.max(0, stopAt)),
+      setTimeout(
+        () => {
+          o.budgetStop = true
+          stopSequence()
+        },
+        Math.max(0, stopAt),
+      ),
     )
     timers.push(
-      setTimeout(() => {
-        o.budgetStop = true
-        kill('SIGKILL')
-      }, Math.max(0, input.deadlineAt - input.timing.now())),
+      setTimeout(
+        () => {
+          o.budgetStop = true
+          kill('SIGKILL')
+        },
+        Math.max(0, input.deadlineAt - input.timing.now()),
+      ),
     )
 
     const rl = createInterface({ input: child.stdout! })
@@ -177,7 +203,11 @@ function runOnce(
         if (ev.type === 'turn-end') o.cutWithoutEnd = false
         if (ev.type === 'inner-revision') {
           state.innerRevisions = Math.max(state.innerRevisions, ev.n)
-          if (input.innerLoop !== 'none' && ev.n >= RUNNER_CONFIG.innerRevisionLimit && !o.innerStopped) {
+          if (
+            input.innerLoop !== 'none' &&
+            ev.n >= RUNNER_CONFIG.innerRevisionLimit &&
+            !o.innerStopped
+          ) {
             // K-020: stop the inner loop and hand the deliverable to the outer gates. A stdin stop is
             // not deliverable (stdin is closed after the prompt), so it degrades to the signal sequence.
             o.innerStopped = true

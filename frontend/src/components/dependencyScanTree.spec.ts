@@ -136,13 +136,23 @@ describe('the selection', () => {
     it('takes a member role from the set when the tick only showed the role it had', () => {
       // The role was changed on the page: the tick showed the old one and must not revert it.
       expect(
-        carrySelection({ 'example/pca': 'write' }, [write('example/pca')], [read('example/pca')], result()),
+        carrySelection(
+          { 'example/pca': 'write' },
+          [write('example/pca')],
+          [read('example/pca')],
+          result(),
+        ),
       ).toEqual({ 'example/pca': 'read' })
     })
 
     it('keeps a role the admin changed in the dialog for a member', () => {
       expect(
-        carrySelection({ 'example/pca': 'read' }, [write('example/pca')], [write('example/pca')], result()),
+        carrySelection(
+          { 'example/pca': 'read' },
+          [write('example/pca')],
+          [write('example/pca')],
+          result(),
+        ),
       ).toEqual({ 'example/pca': 'read' })
     })
 
@@ -158,7 +168,9 @@ describe('the selection', () => {
     })
 
     it('drops the tick of a repository that left the set when the tick only showed its role', () => {
-      expect(carrySelection({ 'example/core': 'read' }, [read('example/core')], [], result())).toEqual({})
+      expect(
+        carrySelection({ 'example/core': 'read' }, [read('example/core')], [], result()),
+      ).toEqual({})
     })
 
     it('starts with the members the scan found when nothing was ticked before', () => {
@@ -258,7 +270,10 @@ describe('dependant ticks', () => {
   })
 
   it('offers the dependants of dependants behind the transitive switch, and stops at a cycle', () => {
-    expect(offeredDependants(chain(), members, 'Example/UTIL', true)).toEqual(['Example/Lib', 'example/svc'])
+    expect(offeredDependants(chain(), members, 'Example/UTIL', true)).toEqual([
+      'Example/Lib',
+      'example/svc',
+    ])
     expect(offeredDependants(chain(), [], 'example/util', true)).toEqual([
       'example/app',
       'Example/Lib',

@@ -1,12 +1,6 @@
 import { classifySensitive } from '../../../agent/sensitive'
 import type { SensitiveVerdict } from '../../../agent/sensitive'
-import type {
-  ChangedFile,
-  FileFinding,
-  MrSnapshot,
-  ReviewNote,
-  RiskFlag,
-} from './review-shape'
+import type { ChangedFile, FileFinding, MrSnapshot, ReviewNote, RiskFlag } from './review-shape'
 
 // Review composition, pure (DESIGN-0004 §Compose). This is the `mock | real` **model** seam: the demo
 // derives a deterministic review from the diff (no model call); a real deployment swaps this for the

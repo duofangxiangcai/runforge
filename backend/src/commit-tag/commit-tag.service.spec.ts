@@ -89,7 +89,9 @@ describe('CommitTagService', () => {
 
   it('a developer sees only their own row, matched via their /settings GitLab token', async () => {
     const tokens: string[] = []
-    const { svc, connectors } = setup({ f: fakeGitLab({ userEmail: 'wang@cn.example.com', tokens }) })
+    const { svc, connectors } = setup({
+      f: fakeGitLab({ userEmail: 'wang@cn.example.com', tokens }),
+    })
     await connectors.provide(
       'wang',
       'gitlab',
@@ -105,7 +107,9 @@ describe('CommitTagService', () => {
 
   it('a developer with an OAuth grant reads their row with a bearer header', async () => {
     const tokens: string[] = []
-    const { svc, connectors } = setup({ f: fakeGitLab({ userEmail: 'wang@cn.example.com', tokens }) })
+    const { svc, connectors } = setup({
+      f: fakeGitLab({ userEmail: 'wang@cn.example.com', tokens }),
+    })
     await connectors.provide(
       'wang',
       'gitlab',

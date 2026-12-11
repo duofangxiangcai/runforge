@@ -4,7 +4,11 @@
 // value (PI-4, F-222).
 import type { PortRead } from '../../../lib/plugin'
 
-type Ctx = { correlation: Record<string, string | undefined>; deadline?: string; signal?: AbortSignal }
+type Ctx = {
+  correlation: Record<string, string | undefined>
+  deadline?: string
+  signal?: AbortSignal
+}
 
 export interface DeploymentFactsView {
   env: string
@@ -48,6 +52,16 @@ export interface ProtectedBranchView {
   allowForcePush: boolean
 }
 export interface ReleaseGitReadPort {
-  readFile(project: string, ref: string, path: string, maxBytes: number, ctx: Ctx): Promise<PortRead<string>>
-  readProtectedBranch?(project: string, branch: string, ctx: Ctx): Promise<PortRead<ProtectedBranchView>>
+  readFile(
+    project: string,
+    ref: string,
+    path: string,
+    maxBytes: number,
+    ctx: Ctx,
+  ): Promise<PortRead<string>>
+  readProtectedBranch?(
+    project: string,
+    branch: string,
+    ctx: Ctx,
+  ): Promise<PortRead<ProtectedBranchView>>
 }

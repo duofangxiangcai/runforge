@@ -51,7 +51,9 @@ function draft(overrides: Partial<Draft> = {}): Draft {
     wiki: 'general-wiki',
     base: BASE,
     patch: '--- a/projects/sampleapp/notes.md\n+++ b/projects/sampleapp/notes.md\n',
-    files: [{ path: 'projects/sampleapp/notes.md', kind: 'modified', addedLines: 3, removedLines: 0 }],
+    files: [
+      { path: 'projects/sampleapp/notes.md', kind: 'modified', addedLines: 3, removedLines: 0 },
+    ],
     pages: [{ path: 'projects/sampleapp/notes.md', content: 'Notes.\n' }],
     rounds: 0,
     reviewRounds: 1,

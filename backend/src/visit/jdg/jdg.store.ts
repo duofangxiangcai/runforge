@@ -32,7 +32,12 @@ export interface LaneRow {
   try: 1 | 2
   status: 'open' | 'verdict' | 'noVerdict' | 'refused' | 'notRun' | 'aborted'
   cause: string | null
-  verdict: { passed: boolean; findings: Finding[]; questionOf: Record<string, string>; escalate?: { why: string } } | null
+  verdict: {
+    passed: boolean
+    findings: Finding[]
+    questionOf: Record<string, string>
+    escalate?: { why: string }
+  } | null
   late: boolean
 }
 
@@ -202,7 +207,13 @@ export class JdgStore {
 
   // ---------------- audit and overrides ----------------
 
-  async audit(attemptId: string, runId: string | null, gateId: string, event: string, detail: object = {}): Promise<void> {
+  async audit(
+    attemptId: string,
+    runId: string | null,
+    gateId: string,
+    event: string,
+    detail: object = {},
+  ): Promise<void> {
     await this.pool.query(
       `insert into gate_audit (attempt_id, run_id, gate_id, event, detail) values ($1,$2,$3,$4,$5)`,
       [attemptId, isUuid(runId) ? runId : null, gateId, event, JSON.stringify(detail)],
@@ -212,13 +223,25 @@ export class JdgStore {
   async upsertOverrides(
     runId: string,
     entryKey: string,
-    list: Array<{ findingRef: FindingRef; actionRecordId: string; severity?: string; contentHash?: string }>,
+    list: Array<{
+      findingRef: FindingRef
+      actionRecordId: string
+      severity?: string
+      contentHash?: string
+    }>,
   ): Promise<void> {
     for (const o of list) {
       await this.pool.query(
         `insert into finding_override (run_id, entry_key, finding_ref, action_record_id, severity, content_hash)
          values ($1,$2,$3,$4,$5,$6) on conflict do nothing`,
-        [runId, entryKey, o.findingRef, o.actionRecordId, o.severity ?? null, o.contentHash ?? null],
+        [
+          runId,
+          entryKey,
+          o.findingRef,
+          o.actionRecordId,
+          o.severity ?? null,
+          o.contentHash ?? null,
+        ],
       )
     }
   }
@@ -244,10 +267,10 @@ export class JdgStore {
 
   // NEW-R3-4: an upstream resume voids the overrides of the Visit (VEX calls this).
   async clearOverrides(runId: string, entryKey: string): Promise<number> {
-    const { rowCount } = await this.pool.query(`delete from finding_override where run_id = $1 and entry_key = $2`, [
-      runId,
-      entryKey,
-    ])
+    const { rowCount } = await this.pool.query(
+      `delete from finding_override where run_id = $1 and entry_key = $2`,
+      [runId, entryKey],
+    )
     return rowCount ?? 0
   }
 
@@ -262,7 +285,9 @@ export class JdgStore {
       `insert into panel_state (chain_id, run_id, entry_key, gate_id) values ($1,$2,$3,$4) on conflict do nothing`,
       [chainId, isUuid(init.runId) ? init.runId : null, init.entryKey, init.gateId],
     )
-    const { rows } = await c.query(`select * from panel_state where chain_id = $1 for update`, [chainId])
+    const { rows } = await c.query(`select * from panel_state where chain_id = $1 for update`, [
+      chainId,
+    ])
     const r = rows[0]
     return {
       chainId,
@@ -303,7 +328,14 @@ export class JdgStore {
         order by lane, try`,
       [chainId, roundNo],
     )
-    return rows.map((r) => ({ lane: r.lane, try: r.try, status: r.status, cause: r.cause, verdict: r.verdict, late: r.late }))
+    return rows.map((r) => ({
+      lane: r.lane,
+      try: r.try,
+      status: r.status,
+      cause: r.cause,
+      verdict: r.verdict,
+      late: r.late,
+    }))
   }
 
   async openTry2(chainId: string, roundNo: number, lane: string): Promise<void> {
@@ -327,7 +359,13 @@ export class JdgStore {
     roundNo: number,
     lane: string,
     tryNo: 1 | 2,
-    r: { status: LaneRow['status']; cause?: string | null; verdict?: LaneRow['verdict']; usageRef?: string | null; late?: boolean },
+    r: {
+      status: LaneRow['status']
+      cause?: string | null
+      verdict?: LaneRow['verdict']
+      usageRef?: string | null
+      late?: boolean
+    },
   ): Promise<void> {
     await this.pool.query(
       `update panel_lane_result set status = $5, cause = $6, verdict = $7, usage_ref = coalesce($8, usage_ref),
@@ -363,7 +401,11 @@ export class JdgStore {
     return rows[0]?.deferred_since ? new Date(rows[0].deferred_since).toISOString() : null
   }
 
-  async closeRound(c: PoolClient, chainId: string, openFindings: PanelStateRow['openFindings']): Promise<void> {
+  async closeRound(
+    c: PoolClient,
+    chainId: string,
+    openFindings: PanelStateRow['openFindings'],
+  ): Promise<void> {
     await c.query(
       `update panel_state set round_state = 'idle', open_findings = $2, deferred_since = null, version = version + 1
         where chain_id = $1`,

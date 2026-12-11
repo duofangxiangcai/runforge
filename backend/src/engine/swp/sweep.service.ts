@@ -101,7 +101,11 @@ interface RunRow {
   interrupt_request: { upstream?: { version?: string } } | null
 }
 
-type RoundEnd = { kind: 'ok' } | { kind: 'skip'; why: string } | { kind: 'deleted' } | { kind: 'conflict' }
+type RoundEnd =
+  | { kind: 'ok' }
+  | { kind: 'skip'; why: string }
+  | { kind: 'deleted' }
+  | { kind: 'conflict' }
 
 // Port name → the breaker / OutageWindow subject a read on it goes to (EXT §2.1 Subject).
 const PORT_SUBJECT: Record<string, string> = {
@@ -111,7 +115,11 @@ const PORT_SUBJECT: Record<string, string> = {
   'wiki.read': 'wiki',
 }
 const GITLAB_READ_PORTS = new Set(['gitHost.read', 'configRepo.read'])
-const CREDENTIAL_REASONS = new Set(['port-auth', 'credential-rejected', 'core/external:credential-rejected'])
+const CREDENTIAL_REASONS = new Set([
+  'port-auth',
+  'credential-rejected',
+  'core/external:credential-rejected',
+])
 const WAKE_CHANNELS = ['sweep_wake', 'run_created'] as const
 const HOUSEKEEPING_MS = HOUR_MS
 
@@ -137,7 +145,8 @@ export class SweepService {
   async start(): Promise<void> {
     await this.reconcileSlots()
     if (this.d.wake) {
-      for (const ch of WAKE_CHANNELS) this.unsub.push(await this.d.wake.subscribe(ch, (p) => void this.onWake(p)))
+      for (const ch of WAKE_CHANNELS)
+        this.unsub.push(await this.d.wake.subscribe(ch, (p) => void this.onWake(p)))
     }
     if (this.d.loops) {
       this.loop = await this.d.loops.start({
@@ -173,8 +182,13 @@ export class SweepService {
       const v = await this.d.wfr.active(w.name).catch(() => null)
       // A version row WFR never validated (no `start`) is an alert on that workflow, never a crash.
       if (!v?.start) {
-        this.logger.warn(`workflow ${w.name}@${w.active}: resolved version unreadable (no start); no intake slot`)
-        await this.d.hlt?.raise(`workflow:${w.name}`, 'version-quarantined', { version: w.active, why: 'resolved body has no start' })
+        this.logger.warn(
+          `workflow ${w.name}@${w.active}: resolved version unreadable (no start); no intake slot`,
+        )
+        await this.d.hlt?.raise(`workflow:${w.name}`, 'version-quarantined', {
+          version: w.active,
+          why: 'resolved body has no start',
+        })
         continue
       }
       if (v.start.by === 'intake') {
@@ -224,7 +238,11 @@ export class SweepService {
   async requestRound(
     target: { runId: string } | { intake: string } | 'all',
     _by: string,
-  ): Promise<{ kind: 'scheduled' } | { kind: 'coalesced'; retryInMs: number } | { kind: 'busy'; holder: string }> {
+  ): Promise<
+    | { kind: 'scheduled' }
+    | { kind: 'coalesced'; retryInMs: number }
+    | { kind: 'busy'; holder: string }
+  > {
     let delay = 1_000
     for (let i = 0; i <= 6; i++) {
       const { rows } = await this.d.pool.query<{ holder: string | null; free: boolean }>(
@@ -234,7 +252,10 @@ export class SweepService {
       if (!rows[0] || rows[0].free) {
         if (target === 'all') await this.d.pool.query(`update sweep_slot set wake = true`)
         else if ('runId' in target) await this.onWake(target.runId)
-        else await this.d.pool.query(`update sweep_slot set wake = true where slot_key = $1`, [`intake:${target.intake}`])
+        else
+          await this.d.pool.query(`update sweep_slot set wake = true where slot_key = $1`, [
+            `intake:${target.intake}`,
+          ])
         this.loop?.kick()
         return { kind: 'scheduled' }
       }
@@ -284,7 +305,11 @@ export class SweepService {
     if (this.d.la) {
       const due = await this.d.la.due(20).catch(() => [])
       const runs = [...new Set(due.map((x) => x.runId).filter((x): x is string => !!x))]
-      if (runs.length) await this.d.pool.query(`update sweep_slot set wake = true where run_id = any($1::uuid[])`, [runs])
+      if (runs.length)
+        await this.d.pool.query(
+          `update sweep_slot set wake = true where run_id = any($1::uuid[])`,
+          [runs],
+        )
     }
     if (now - this.lastHousekeeping < HOUSEKEEPING_MS) return
     this.lastHousekeeping = now
@@ -347,7 +372,11 @@ export class SweepService {
         reason: 'failure',
         evidence: {
           kind: 'stall',
-          error: { element: 'core/sweep', failureReason: 'no-progress', raw: `${error.slice(0, 500)} (since ${iso(new Date(r.since))}, ${r.n} rounds)` },
+          error: {
+            element: 'core/sweep',
+            failureReason: 'no-progress',
+            raw: `${error.slice(0, 500)} (since ${iso(new Date(r.since))}, ${r.n} rounds)`,
+          },
         },
       })
       .catch((err) => this.logger.warn(`stall hold for ${run.id} failed: ${errorMessage(err)}`))
@@ -400,7 +429,8 @@ export class SweepService {
 
     const v = await this.d.wfr.get({ name: run.workflow_name, version: run.workflow_version })
     const station = (v.stations ?? []).find((s) => s.id === run.station)
-    if (!station) throw new Error(`station ${run.station} not in ${run.workflow_name}@${run.workflow_version}`)
+    if (!station)
+      throw new Error(`station ${run.station} not in ${run.workflow_name}@${run.workflow_version}`)
     const now = await this.dbNow()
     const meta: InvocationMeta = {
       runId: run.id,
@@ -415,11 +445,19 @@ export class SweepService {
     // 1. Attempt rows (K-276).
     const att = attemptSignal(await this.attemptRows(run), {
       entryKey: run.entry_key,
-      dispatches: !!(v.stationIndex[run.station]?.visits || v.stationIndex[run.station]?.dispatches), // backend-only Visits too
+      dispatches: !!(
+        v.stationIndex[run.station]?.visits || v.stationIndex[run.station]?.dispatches
+      ), // backend-only Visits too
       dispatchGen: run.dispatch_gen,
       dispatchedGen: run.dispatched_gen,
     })
-    if (att.kind === 'dispatch') moves.push({ kind: 'dispatch', runId: run.id, entryKey: run.entry_key, eventKey: att.eventKey })
+    if (att.kind === 'dispatch')
+      moves.push({
+        kind: 'dispatch',
+        runId: run.id,
+        entryKey: run.entry_key,
+        eventKey: att.eventKey,
+      })
     if (att.kind === 'completed') await notify(this.d.pool, 'vex_attempt', run.id) // SWP only wakes VEX
 
     // 2. Station Derivers over their Input facts (SI-2, K-274).
@@ -438,11 +476,14 @@ export class SweepService {
         run: { id: run.id, station: run.station, lastEventKey: run.last_event_key },
       })
       if (out.kind === 'signal' || out.kind === 'signals') {
-        const list = out.kind === 'signal' ? [{ signal: out.signal, eventKey: out.eventKey }] : out.signals
-        for (const s of list) moves.push(this.signalMove(run, s.signal, s.eventKey, reader.byType(), v))
+        const list =
+          out.kind === 'signal' ? [{ signal: out.signal, eventKey: out.eventKey }] : out.signals
+        for (const s of list)
+          moves.push(this.signalMove(run, s.signal, s.eventKey, reader.byType(), v))
       } else if (out.kind === 'failed') {
         const row = this.d.ph.reason(out.reasonRef)
-        if ((row?.persistence ?? 'permanent') === 'transient') return { kind: 'skip', why: `deriver ${d.deriver.plugin}: ${out.reason}` }
+        if ((row?.persistence ?? 'permanent') === 'transient')
+          return { kind: 'skip', why: `deriver ${d.deriver.plugin}: ${out.reason}` }
         moves.push({
           kind: 'hold',
           runId: run.id,
@@ -452,7 +493,11 @@ export class SweepService {
           ...(row?.awaits ? { awaits: row.awaits } : {}),
           evidence: {
             kind: row?.awaits ? 'awaiting' : 'failure',
-            error: { element: out.reasonRef.element, failureReason: out.reasonRef.name, raw: `${d.deriver.plugin}: ${out.detail.message}` },
+            error: {
+              element: out.reasonRef.element,
+              failureReason: out.reasonRef.name,
+              raw: `${d.deriver.plugin}: ${out.detail.message}`,
+            },
           },
         })
       }
@@ -461,9 +506,16 @@ export class SweepService {
     // 3. The open Hold: awaiting released by the sweep when observed (SI-7), interrupt by the engine.
     const hold = await this.openHold(run.id)
     if (hold?.reason === 'awaiting' && hold.awaits) {
-      const producer = this.d.ph.producerOf(hold.awaits.fact, station.inputs.map((i) => i.source.plugin as PluginId))
+      const producer = this.d.ph.producerOf(
+        hold.awaits.fact,
+        station.inputs.map((i) => i.source.plugin as PluginId),
+      )
       if (producer) {
-        const f = await reader.readPlugin(producer, hold.awaits.request?.params ?? {}, hold.awaits.request)
+        const f = await reader.readPlugin(
+          producer,
+          hold.awaits.request?.params ?? {},
+          hold.awaits.request,
+        )
         if (f.kind === 'skip') return { kind: 'skip', why: f.why }
         const bag = makeFactBag([...reader.all(), f.fact])
         if (observed(this.d.ph, hold.awaits, bag)) {
@@ -471,7 +523,14 @@ export class SweepService {
             `insert into fact_observed (run_id, hold_id, fact, via) values ($1, $2, $3, $4) on conflict (hold_id) do nothing`,
             [run.id, hold.id, hold.awaits.fact, slot.wake ? 'webhook' : 'timer'],
           )
-          moves.push({ kind: 'release', runId: run.id, entryKey: run.entry_key, eventKey: `release:${hold.id}`, holdId: hold.id, by: { kind: 'sweep' } })
+          moves.push({
+            kind: 'release',
+            runId: run.id,
+            entryKey: run.entry_key,
+            eventKey: `release:${hold.id}`,
+            holdId: hold.id,
+            by: { kind: 'sweep' },
+          })
         }
       }
     }
@@ -488,14 +547,21 @@ export class SweepService {
           eventKey: `release:${hold.id}`,
           holdId: hold.id,
           by: { kind: 'engine' },
-          ...(run.interrupt_request?.upstream?.version ? { upstreamVersion: run.interrupt_request.upstream.version } : {}),
+          ...(run.interrupt_request?.upstream?.version
+            ? { upstreamVersion: run.interrupt_request.upstream.version }
+            : {}),
         })
       }
     }
 
     // 4. Plan lead: member moves (ENG relays in that move, ENG §6.1).
     if (run.plan_id) {
-      const { rows } = await this.d.pool.query<{ lead: string | null; run_id: string; station: string; entry_key: string }>(
+      const { rows } = await this.d.pool.query<{
+        lead: string | null
+        run_id: string
+        station: string
+        entry_key: string
+      }>(
         `select p.lead_run_id as lead, m.run_id, r.station, r.entry_key
            from plan p join plan_member m on m.plan_id = p.id join run r on r.id = m.run_id
           where p.id = $1 and m.run_id <> p.lead_run_id
@@ -503,9 +569,19 @@ export class SweepService {
         [run.plan_id],
       )
       if (rows.length && rows[0].lead === run.id) {
-        const members = rows.map((r) => ({ runId: r.run_id, station: r.station, entryKey: r.entry_key }))
+        const members = rows.map((r) => ({
+          runId: r.run_id,
+          station: r.station,
+          entryKey: r.entry_key,
+        }))
         moves.push({
-          ...this.signalMove(run, 'plan-member-moved', factEventKey('plan-member-moved', run.plan_id, members), reader.byType(), v),
+          ...this.signalMove(
+            run,
+            'plan-member-moved',
+            factEventKey('plan-member-moved', run.plan_id, members),
+            reader.byType(),
+            v,
+          ),
           payload: { members },
         } as SweepMove)
       }
@@ -513,9 +589,20 @@ export class SweepService {
 
     // 5. Ticket deleted at the source (fix-2 I-10): global Signal, the kill path.
     if (!run.ticket_synthetic && this.d.tickets) {
-      const r = await this.d.tickets.probeDeleted([run.ticket_ref], { correlation: { runId: run.id }, signal })
+      const r = await this.d.tickets.probeDeleted([run.ticket_ref], {
+        correlation: { runId: run.id },
+        signal,
+      })
       if (r.kind === 'content' && r.value.deleted.includes(run.ticket_ref)) {
-        moves.push(this.signalMove(run, 'ticket-cancelled', `ticket-cancelled:${run.ticket_ref}`, reader.byType(), v))
+        moves.push(
+          this.signalMove(
+            run,
+            'ticket-cancelled',
+            `ticket-cancelled:${run.ticket_ref}`,
+            reader.byType(),
+            v,
+          ),
+        )
       }
     }
 
@@ -539,7 +626,13 @@ export class SweepService {
     return { kind: 'ok' }
   }
 
-  private signalMove(run: RunRow, signal: string, eventKey: string, inputs: Record<string, FactValue>, v: ResolvedWorkflow): SweepMove {
+  private signalMove(
+    run: RunRow,
+    signal: string,
+    eventKey: string,
+    inputs: Record<string, FactValue>,
+    v: ResolvedWorkflow,
+  ): SweepMove {
     return {
       kind: 'signal',
       runId: run.id,
@@ -547,7 +640,13 @@ export class SweepService {
       eventKey,
       signal,
       facts: {
-        run: { id: run.id, station: run.station, entryKey: run.entry_key, ticketRef: run.ticket_ref, repo: run.repo },
+        run: {
+          id: run.id,
+          station: run.station,
+          entryKey: run.entry_key,
+          ticketRef: run.ticket_ref,
+          repo: run.repo,
+        },
         counters: {},
         config: v.config,
         inputs,
@@ -572,7 +671,11 @@ export class SweepService {
 
   // In id order. outcome_hw advances past every delivered row but never past one ENG answered
   // deferred{openHold} (fix-4): it is re-delivered after the Hold's release.
-  private async deliverOutcomes(run: RunRow, slot: SlotRow, outs: EffectOutcomeView[]): Promise<'ok' | 'conflict'> {
+  private async deliverOutcomes(
+    run: RunRow,
+    slot: SlotRow,
+    outs: EffectOutcomeView[],
+  ): Promise<'ok' | 'conflict'> {
     if (!outs.length) return 'ok'
     let hw = Number(slot.outcome_hw)
     let blocked = false
@@ -582,13 +685,18 @@ export class SweepService {
       if (res.kind === 'deferred') blocked = true
       if (!blocked) hw = Math.max(hw, m.outcomeId ?? hw)
     }
-    await this.d.pool.query(`update sweep_slot set outcome_hw = greatest(outcome_hw, $2) where slot_key = $1`, [slot.slot_key, hw])
+    await this.d.pool.query(
+      `update sweep_slot set outcome_hw = greatest(outcome_hw, $2) where slot_key = $1`,
+      [slot.slot_key, hw],
+    )
     return 'ok'
   }
 
   private async attemptRows(run: RunRow): Promise<AttemptRowView[]> {
     // VEX publishes vex_attempt_view (P3); before it is deployed there are no Attempt rows.
-    const { rows: has } = await this.d.pool.query<{ ok: boolean }>(`select to_regclass('vex_attempt_view') is not null as ok`)
+    const { rows: has } = await this.d.pool.query<{ ok: boolean }>(
+      `select to_regclass('vex_attempt_view') is not null as ok`,
+    )
     if (!has[0].ok) return []
     const { rows } = await this.d.pool.query<AttemptRowView>(
       `select attempt_id, entry_key, unit, state from vex_attempt_view where run_id = $1 and entry_key = $2`,
@@ -598,10 +706,11 @@ export class SweepService {
   }
 
   private async openHold(runId: string) {
-    const { rows } = await this.d.pool.query<{ id: string; reason: string; awaits: AwaitedFact | null }>(
-      `select id, reason, awaits from hold where run_id = $1 and released_at is null`,
-      [runId],
-    )
+    const { rows } = await this.d.pool.query<{
+      id: string
+      reason: string
+      awaits: AwaitedFact | null
+    }>(`select id, reason, awaits from hold where run_id = $1 and released_at is null`, [runId])
     return rows[0]
   }
 
@@ -617,13 +726,21 @@ export class SweepService {
     const now = await this.dbNow()
     const src = intake.source.plugin
     const r = await this.d.ph.invokeSource(src as PluginId, {
-      meta: { runId: null, entryKey: null, attemptId: null, correlationId: `swp:intake:${name}:${now.getTime()}`, now: iso(now) as InvocationMeta['now'] },
+      meta: {
+        runId: null,
+        entryKey: null,
+        attemptId: null,
+        correlationId: `swp:intake:${name}:${now.getTime()}`,
+        now: iso(now) as InvocationMeta['now'],
+      },
       run: { id: '', ticket: { system: '', key: '' }, repo: intake.repo ?? '', planId: null },
       visit: null,
       unit: null,
       ref: { kind: 'change', sha: null },
       params: (intake.source.params ?? {}) as SourceRequest['params'],
-      deadline: iso(new Date(now.getTime() + this.opts.roundTimeoutS * 1000)) as SourceRequest['deadline'],
+      deadline: iso(
+        new Date(now.getTime() + this.opts.roundTimeoutS * 1000),
+      ) as SourceRequest['deadline'],
       signal,
     })
     if (r.state === 'failed') {
@@ -632,7 +749,9 @@ export class SweepService {
     }
     await this.sourceOk(src)
     if (r.state !== 'content') return { kind: 'ok' }
-    const list = Array.isArray(r.value) ? r.value : ((r.value as { tickets?: unknown[] }).tickets ?? [])
+    const list = Array.isArray(r.value)
+      ? r.value
+      : ((r.value as { tickets?: unknown[] }).tickets ?? [])
     for (const t of list as Array<Record<string, unknown>>) {
       const ref = String(t.ref ?? t.key ?? t.id ?? '') // PKD intake-tickets emits `key`
       if (!ref) continue
@@ -646,33 +765,70 @@ export class SweepService {
         workflow: name,
         ticket: { ref },
         repo,
-        by: { kind: 'intake', eventKey: factEventKey('intake', ref, t.version ?? t.modifiedUtc ?? null) },
+        by: {
+          kind: 'intake',
+          eventKey: factEventKey('intake', ref, t.version ?? t.modifiedUtc ?? null),
+        },
       })
       if (res.kind === 'created') await this.onWake(res.runId) // its slot exists from now on
     }
     return { kind: 'ok' }
   }
 
-  private async admitInputs(v: ResolvedWorkflow, ticketType: FactTypeName, ref: string, repo: string, now: Date, signal: AbortSignal): Promise<FactValue[]> {
-    const facts = new Set(v.start.admit.flatMap(pluginIdsOfRule).flatMap((id) => factsInOf((this.d.ph.entry(id as PluginId)?.plugin.manifest as unknown as Record<string, unknown>) ?? null)))
+  private async admitInputs(
+    v: ResolvedWorkflow,
+    ticketType: FactTypeName,
+    ref: string,
+    repo: string,
+    now: Date,
+    signal: AbortSignal,
+  ): Promise<FactValue[]> {
+    const facts = new Set(
+      v.start.admit
+        .flatMap(pluginIdsOfRule)
+        .flatMap((id) =>
+          factsInOf(
+            (this.d.ph.entry(id as PluginId)?.plugin.manifest as unknown as Record<
+              string,
+              unknown
+            >) ?? null,
+          ),
+        ),
+    )
     const entry = v.stations.find((x) => x.id === v.start.entry)
     const sources = entry?.inputs.map((i) => i.source) ?? []
     const out: FactValue[] = []
     for (const fact of facts) {
       if (fact.startsWith('core.') || fact === ticketType) continue
-      const producer = this.d.ph.producerOf(fact as FactTypeName, sources.map((x) => x.plugin as PluginId))
+      const producer = this.d.ph.producerOf(
+        fact as FactTypeName,
+        sources.map((x) => x.plugin as PluginId),
+      )
       if (!producer) continue
-      const declared = (sources.find((x) => x.plugin === producer)?.params ?? {}) as Record<string, unknown>
-      out.push(await this.d.ph.invokeSource(producer, {
-        meta: { runId: null, entryKey: null, attemptId: null, correlationId: `swp:intake-admit:${ref}`, now: iso(now) as InvocationMeta['now'] },
-        run: { id: '', ticket: { system: 'ticket', key: ref }, repo, planId: null },
-        visit: null,
-        unit: null,
-        ref: { kind: 'change', sha: null },
-        params: { ...declared, mode: 'probe', repo } as SourceRequest['params'],
-        deadline: iso(new Date(now.getTime() + this.opts.roundTimeoutS * 1000)) as SourceRequest['deadline'],
-        signal,
-      }))
+      const declared = (sources.find((x) => x.plugin === producer)?.params ?? {}) as Record<
+        string,
+        unknown
+      >
+      out.push(
+        await this.d.ph.invokeSource(producer, {
+          meta: {
+            runId: null,
+            entryKey: null,
+            attemptId: null,
+            correlationId: `swp:intake-admit:${ref}`,
+            now: iso(now) as InvocationMeta['now'],
+          },
+          run: { id: '', ticket: { system: 'ticket', key: ref }, repo, planId: null },
+          visit: null,
+          unit: null,
+          ref: { kind: 'change', sha: null },
+          params: { ...declared, mode: 'probe', repo } as SourceRequest['params'],
+          deadline: iso(
+            new Date(now.getTime() + this.opts.roundTimeoutS * 1000),
+          ) as SourceRequest['deadline'],
+          signal,
+        }),
+      )
     }
     return out
   }
@@ -680,7 +836,9 @@ export class SweepService {
   // ------------------------------------------------------------------ source health (SWP §7.2)
 
   async sourceFailed(subject: string, f: Extract<FactValue, { state: 'failed' }>): Promise<void> {
-    const cause: AlertCause = CREDENTIAL_REASONS.has(f.reason.name) ? 'credential-rejected' : 'read-failed'
+    const cause: AlertCause = CREDENTIAL_REASONS.has(f.reason.name)
+      ? 'credential-rejected'
+      : 'read-failed'
     const { rows } = await this.d.pool.query<{ n: number }>(
       `insert into sweep_source_health (subject, cause, consecutive_failures, first_failed_at, last_failed_at)
        values ($1, $2, 1, now(), now())
@@ -690,7 +848,11 @@ export class SweepService {
       [subject, cause],
     )
     if (cause === 'credential-rejected' || rows[0].n >= this.opts.sourceFailuresForAlert) {
-      await this.d.hlt?.raise(subject, cause, { reason: f.reason, message: f.detail.message, rounds: rows[0].n })
+      await this.d.hlt?.raise(subject, cause, {
+        reason: f.reason,
+        message: f.detail.message,
+        rounds: rows[0].n,
+      })
     }
   }
 
@@ -714,7 +876,10 @@ export class SweepService {
     const reads = rows[0].reads
     const budget = this.opts.gitlabReadsPerRunPerDay
     const factor = reads >= 2 * budget ? 4 : reads >= budget ? 2 : 1
-    await this.d.pool.query(`update sweep_slot set timer_factor = $2 where run_id = $1`, [runId, factor])
+    await this.d.pool.query(`update sweep_slot set timer_factor = $2 where run_id = $1`, [
+      runId,
+      factor,
+    ])
     if (reads === budget) await this.d.hlt?.raise(`run:${runId}`, 'read-budget', { reads, budget })
   }
 
@@ -772,15 +937,25 @@ class FactReader {
       meta: this.meta,
       run: {
         id: this.run.id,
-        ticket: { system: this.run.ticket_synthetic ? 'synthetic' : 'ticket', key: this.run.ticket_ref },
+        ticket: {
+          system: this.run.ticket_synthetic ? 'synthetic' : 'ticket',
+          key: this.run.ticket_ref,
+        },
         repo: request?.repo ?? this.run.repo,
         planId: this.run.plan_id,
       },
-      visit: { entryKey: this.run.entry_key, station: this.station.id, n: this.run.visit_seq, reentry: false },
+      visit: {
+        entryKey: this.run.entry_key,
+        station: this.station.id,
+        n: this.run.visit_seq,
+        reentry: false,
+      },
       unit: request?.unit ?? null,
       ref: request?.ref ?? { kind: refKind, sha: null },
       params: params as SourceRequest['params'],
-      deadline: new Date(Date.parse(this.meta.now) + 60_000).toISOString() as SourceRequest['deadline'],
+      deadline: new Date(
+        Date.parse(this.meta.now) + 60_000,
+      ).toISOString() as SourceRequest['deadline'],
       signal: this.signal,
     })
     if (f.state === 'failed') {

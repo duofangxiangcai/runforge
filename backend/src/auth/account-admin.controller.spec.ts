@@ -161,9 +161,9 @@ describe('AccountAdminController', () => {
     auth.authenticate.mockImplementation(() => {
       throw new UnauthorizedException()
     })
-    await expect(ctrl.groupRoleClear({ groupPath: '/workbench-demo/g' }, undefined)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    )
+    await expect(
+      ctrl.groupRoleClear({ groupPath: '/workbench-demo/g' }, undefined),
+    ).rejects.toBeInstanceOf(UnauthorizedException)
     expect(gov.denyWrite).toHaveBeenCalledWith({
       actor: 'anonymous',
       action: 'auth.group-role.clear',
@@ -202,7 +202,10 @@ describe('AccountAdminController', () => {
   it('rejects a group path with embedded whitespace', async () => {
     const { ctrl } = controller()
     await expect(
-      ctrl.groupRoleUpsert({ groupPath: '/workbench-demo/ad mins', role: 'Admin' }, 'Bearer demo-admin'),
+      ctrl.groupRoleUpsert(
+        { groupPath: '/workbench-demo/ad mins', role: 'Admin' },
+        'Bearer demo-admin',
+      ),
     ).rejects.toThrow('groupPath must not contain whitespace')
   })
 
@@ -224,7 +227,10 @@ describe('AccountAdminController', () => {
       ctrl.groupRoleUpsert({ groupPath: 5, role: 'Admin' }, 'Bearer demo-admin'),
     ).rejects.toBeInstanceOf(BadRequestException)
     await expect(
-      ctrl.groupRoleUpsert({ groupPath: '/workbench-demo/g', role: ['Admin'] }, 'Bearer demo-admin'),
+      ctrl.groupRoleUpsert(
+        { groupPath: '/workbench-demo/g', role: ['Admin'] },
+        'Bearer demo-admin',
+      ),
     ).rejects.toBeInstanceOf(BadRequestException)
     await expect(ctrl.groupRoleClear(null, 'Bearer demo-admin')).rejects.toBeInstanceOf(
       BadRequestException,
@@ -251,7 +257,10 @@ describe('AccountAdminController', () => {
   it('rejects a role outside the known set', async () => {
     const { ctrl } = controller()
     await expect(
-      ctrl.groupRoleUpsert({ groupPath: '/workbench-demo/g', role: 'Superuser' }, 'Bearer demo-admin'),
+      ctrl.groupRoleUpsert(
+        { groupPath: '/workbench-demo/g', role: 'Superuser' },
+        'Bearer demo-admin',
+      ),
     ).rejects.toThrow('Unknown role')
   })
 
@@ -323,7 +332,10 @@ describe('AccountAdminController: the last Admin is kept', () => {
     expect(groupRoles.upsert).not.toHaveBeenCalled()
     expect(accounts.applyRoleMapping).not.toHaveBeenCalled()
     expect(gov.denyWrite).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'auth.group-role.upsert', target: '/workbench-demo/admins' }),
+      expect.objectContaining({
+        action: 'auth.group-role.upsert',
+        target: '/workbench-demo/admins',
+      }),
     )
   })
 
@@ -341,7 +353,10 @@ describe('AccountAdminController: the last Admin is kept', () => {
   it('judges the mapping as it would be AFTER the change', async () => {
     const { ctrl, accounts, groupRoles } = controller()
     ctrl.onModuleInit()
-    groupRoles.mapping.mockResolvedValue({ '/workbench-demo/admins': 'Admin', '/workbench-demo/devs': 'DE Developer' })
+    groupRoles.mapping.mockResolvedValue({
+      '/workbench-demo/admins': 'Admin',
+      '/workbench-demo/devs': 'DE Developer',
+    })
     await ctrl.groupRoleUpsert({ groupPath: '/workbench-demo/admins', role: 'Viewer' }, 'Bearer x')
     const upsertView = (accounts.adminsUnder.mock.calls[0] as unknown[])[0] as (
       g: string[],
@@ -362,7 +377,10 @@ describe('AccountAdminController: the last Admin is kept', () => {
     const { ctrl, accounts, groupRoles } = controller()
     ctrl.onModuleInit()
     accounts.applyRoleMapping.mockRejectedValue(new Error('database down'))
-    const res = await ctrl.groupRoleUpsert({ groupPath: '/workbench-demo/g', role: 'Admin' }, 'Bearer x')
+    const res = await ctrl.groupRoleUpsert(
+      { groupPath: '/workbench-demo/g', role: 'Admin' },
+      'Bearer x',
+    )
     expect(groupRoles.upsert).toHaveBeenCalled()
     expect(res).toMatchObject({ groupPath: '/workbench-demo/g', rolesReapplied: false })
     groupRoles.mapping.mockResolvedValue({ '/workbench-demo/g': 'Admin' })

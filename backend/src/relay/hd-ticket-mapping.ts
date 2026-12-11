@@ -380,7 +380,10 @@ export function hdTicketToTicket(
     ticketType: s(doc, 'ticket_type'),
     status: hdStatusToRelay(s(doc, 'status', 'Open')),
     // An HD status that is none of ours nor Helpdesk's own is a workflow stage (ticketProjection).
-    ...(HD_NATIVE.has(s(doc, 'status', 'Open')) || (OUR_STATUSES as string[]).includes(s(doc, 'status', 'Open')) ? {} : { flowStatus: s(doc, 'status') }),
+    ...(HD_NATIVE.has(s(doc, 'status', 'Open')) ||
+    (OUR_STATUSES as string[]).includes(s(doc, 'status', 'Open'))
+      ? {}
+      : { flowStatus: s(doc, 'status') }),
     creator: s(doc, 'raised_by') || s(doc, 'owner'),
     requirementRef: plainText(doc, 'custom_requirement_ref'),
     repo: plainText(doc, 'custom_repo'),

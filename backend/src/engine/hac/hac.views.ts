@@ -41,7 +41,12 @@ export class HacViews {
           and ($3::text is null or workflow_name = $3)
         order by coalesce(hold_since, created_at) desc
         limit $4`,
-      [f.state ?? null, f.cause ?? null, f.workflow ?? null, Math.min(Math.max(f.limit ?? 200, 1), 1000)],
+      [
+        f.state ?? null,
+        f.cause ?? null,
+        f.workflow ?? null,
+        Math.min(Math.max(f.limit ?? 200, 1), 1000),
+      ],
     )
     return rows
   }
@@ -55,7 +60,9 @@ export class HacViews {
           order by event, per_key`,
         [id],
       ),
-      this.pool.query(`select * from hlt_open_alerts where subject = $1 order by since`, [`run:${id}`]),
+      this.pool.query(`select * from hlt_open_alerts where subject = $1 order by since`, [
+        `run:${id}`,
+      ]),
       this.pool.query(
         `select id, at, person_user_id, action, kind, text, checks from refusal_record where target->>'run' = $1
           order by at desc limit 20`,
@@ -89,7 +96,8 @@ export class HacViews {
       effects: effects.rows,
       history: history.rows,
     }
-    for (const [key, view] of Object.entries(OPTIONAL_RUN_VIEWS)) out[key] = await this.optionalByRun(view, id)
+    for (const [key, view] of Object.entries(OPTIONAL_RUN_VIEWS))
+      out[key] = await this.optionalByRun(view, id)
     // MGW v_usage_by_attempt (D-13.8): spend per Attempt of this Run; the view is keyed by attempt only.
     out.usage = (
       await this.pool.query(
@@ -103,7 +111,10 @@ export class HacViews {
   }
 
   private async optionalByRun(view: string, runId: string): Promise<unknown[] | null> {
-    const { rows } = await this.pool.query<{ ok: string | null }>(`select to_regclass($1)::text as ok`, [view])
+    const { rows } = await this.pool.query<{ ok: string | null }>(
+      `select to_regclass($1)::text as ok`,
+      [view],
+    )
     if (!rows[0]?.ok) return null
     try {
       return (await this.pool.query(`select * from ${view} where run_id = $1`, [runId])).rows
@@ -128,8 +139,12 @@ export class HacViews {
   async workflows(): Promise<Record<string, unknown>> {
     const [list, quarantines, holds] = await Promise.all([
       this.wfr.list(),
-      this.pool.query(`select source_id, name, errors, alert_id, state from version_quarantine where state = 'open'`),
-      this.pool.query(`select workflow_name, is_on, reason, set_by, set_at, action_record_id from dispatch_hold`),
+      this.pool.query(
+        `select source_id, name, errors, alert_id, state from version_quarantine where state = 'open'`,
+      ),
+      this.pool.query(
+        `select workflow_name, is_on, reason, set_by, set_at, action_record_id from dispatch_hold`,
+      ),
     ])
     return { workflows: list, quarantines: quarantines.rows, dispatchHolds: holds.rows }
   }
@@ -145,7 +160,11 @@ export class HacViews {
   }
 
   async board(): Promise<unknown[]> {
-    return (await this.pool.query(`select * from hac_board_v order by workflow_name, station, state, hold_reason`)).rows
+    return (
+      await this.pool.query(
+        `select * from hac_board_v order by workflow_name, station, state, hold_reason`,
+      )
+    ).rows
   }
 
   async healthAlerts(): Promise<unknown[]> {
@@ -192,7 +211,10 @@ export class HacViews {
     )
     if (!a.rows[0]) return null
     const [audit, panels, lanes] = await Promise.all([
-      this.pool.query(`select id, gate_id, event, detail, at from gate_audit where attempt_id = $1 order by id`, [attemptId]),
+      this.pool.query(
+        `select id, gate_id, event, detail, at from gate_audit where attempt_id = $1 order by id`,
+        [attemptId],
+      ),
       this.pool.query(
         `select chain_id, gate_id, lanes_run, open_findings, rejections, round_no, round_state, deferred_since
            from panel_state where run_id = $1 and entry_key = $2 order by chain_id`,
@@ -211,7 +233,10 @@ export class HacViews {
       run_id: a.rows[0].run_id,
       entry_key: a.rows[0].entry_key,
       audit: audit.rows,
-      panels: panels.rows.map((p: { chain_id: string }) => ({ ...p, lanes: lanes.rows.filter((l: { chain_id: string }) => l.chain_id === p.chain_id) })),
+      panels: panels.rows.map((p: { chain_id: string }) => ({
+        ...p,
+        lanes: lanes.rows.filter((l: { chain_id: string }) => l.chain_id === p.chain_id),
+      })),
     }
   }
 

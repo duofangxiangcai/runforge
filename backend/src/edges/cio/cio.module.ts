@@ -25,7 +25,8 @@ const HAC_EXTERNAL_EVIDENCE = 'HAC_EXTERNAL_EVIDENCE'
     {
       provide: CiObserver,
       inject: [PG_POOL, GIT_HOST_PORT, HltService],
-      useFactory: (pool: Pool, git: GitHostPort, hlt: HltService) => new CiObserver(pool, git, hlt, cioConfigFromEnv(process.env)),
+      useFactory: (pool: Pool, git: GitHostPort, hlt: HltService) =>
+        new CiObserver(pool, git, hlt, cioConfigFromEnv(process.env)),
     },
     {
       provide: CioExternalEvidence,

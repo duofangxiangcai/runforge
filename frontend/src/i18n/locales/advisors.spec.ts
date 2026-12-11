@@ -43,18 +43,22 @@ describe('advisors i18n', () => {
     function t(key: string, vals?: Record<string, unknown>): string {
       let node: unknown = (advisors as never as Record<string, Record<string, unknown>>)[current]
       for (const part of key.split('.'))
-        node = node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined
+        node =
+          node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined
       const text = (node as { text?: unknown } | undefined)?.text
       let msg = typeof node === 'string' ? node : typeof text === 'string' ? text : key
-      msg = msg.replace(/\{(\w+), plural, one \{([^}]*)\} other \{([^}]*)\}\}/g, (_, k, one, other) =>
-        (vals?.[k] === 1 ? one : other).replaceAll('#', String(vals?.[k])),
+      msg = msg.replace(
+        /\{(\w+), plural, one \{([^}]*)\} other \{([^}]*)\}\}/g,
+        (_, k, one, other) => (vals?.[k] === 1 ? one : other).replaceAll('#', String(vals?.[k])),
       )
       for (const [k, v] of Object.entries(vals ?? {})) msg = msg.replaceAll(`{${k}}`, String(v))
       return msg
     }
     const i18n = {
       t,
-      setLocale: (l: string) => { current = l },
+      setLocale: (l: string) => {
+        current = l
+      },
     }
     const said = (n: number) => [
       i18n.t('advisors.review.commit', { n }),

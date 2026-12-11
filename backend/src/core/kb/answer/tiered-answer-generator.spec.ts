@@ -486,7 +486,9 @@ describe('multiClauseQuestion', () => {
   })
 
   it('stays silent when the same conjunction only joins two nouns', () => {
-    expect(multiClauseQuestion('Wie haengen sampleapp-core und sampleapp-pca zusammen?')).toBe(false)
+    expect(multiClauseQuestion('Wie haengen sampleapp-core und sampleapp-pca zusammen?')).toBe(
+      false,
+    )
   })
 
   it('fires on three distinct question words even without a conjunction', () => {

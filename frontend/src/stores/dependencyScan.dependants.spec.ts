@@ -32,7 +32,9 @@ function answer(over: Partial<DependantsAnswer> = {}): DependantsAnswer {
             consumer: 'example/svc-a',
             provider: 'example/lib',
             kind: 'dependency',
-            evidence: [{ path: 'pom.xml', section: 'dependencies', coordinate: 'de.example:lib-api' }],
+            evidence: [
+              { path: 'pom.xml', section: 'dependencies', coordinate: 'de.example:lib-api' },
+            ],
           },
         ],
       },
@@ -69,7 +71,9 @@ describe('useDependencyScanStore, the dependants of a repository', () => {
       reply(
         {
           message: 'index: the index does not hold example/lib; run a scan first',
-          errors: [{ field: 'index', reason: 'the index does not hold example/lib; run a scan first' }],
+          errors: [
+            { field: 'index', reason: 'the index does not hold example/lib; run a scan first' },
+          ],
           scanFirst: 'not-indexed',
         },
         409,

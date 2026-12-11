@@ -188,7 +188,9 @@ describe('buildKbReaders hands ingest state to the rebuilt list', () => {
 
   it('starts a source whose listing changed from nothing', () => {
     const previous = committed(ENV)
-    const after = pick(buildKbReaders(getFrom({ ...ENV, KB_GITLAB_WIKIS: 'workbench-demo/sampleapp' }), previous))
+    const after = pick(
+      buildKbReaders(getFrom({ ...ENV, KB_GITLAB_WIKIS: 'workbench-demo/sampleapp' }), previous),
+    )
     expect(stateOf(after.wiki)).toBeNull()
     expect(stateOf(after.confluence)).not.toBeNull()
   })

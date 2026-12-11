@@ -20,7 +20,14 @@ type Row = [
   extra?: Partial<CoreReasonDecl>,
 ]
 
-const ALL_SUBJECTS = ['database', 'cluster', 'backend', 'gitlab-git', 'registry', 'provider'] as const
+const ALL_SUBJECTS = [
+  'database',
+  'cluster',
+  'backend',
+  'gitlab-git',
+  'registry',
+  'provider',
+] as const
 const OOV = { outOfVisit: true } as const
 
 const rows = (list: Row[]): CoreReasonDecl[] =>
@@ -35,7 +42,13 @@ const rows = (list: Row[]): CoreReasonDecl[] =>
 
 export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
   'core/workspace': rows([
-    ['provision-transient', 'transient', 'infra', 'infra-retry', 'Workspace could not be provisioned (transient)'],
+    [
+      'provision-transient',
+      'transient',
+      'infra',
+      'infra-retry',
+      'Workspace could not be provisioned (transient)',
+    ],
     ['provision-refused', 'permanent', 'config', null, 'Workspace provisioning refused'],
     ['oom-resizable', 'transient', 'infra', 'infra-retry', 'Out of memory; the size can be raised'],
     ['oom-at-ceiling', 'permanent', 'config', null, 'Out of memory at the size ceiling'],
@@ -47,12 +60,30 @@ export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
     ['capacity-impossible', 'permanent', 'config', null, 'Requested size can never be admitted'],
     ['session-host-lost', 'transient', 'infra', 'infra-retry', 'Session host lost'],
     ['oom-mem-unreadable', 'permanent', 'config', null, 'Memory limit unreadable; not resized'],
-    ['rebuild-beyond-grace', 'transient', 'infra', 'infra-retry', 'Workspace rebuild beyond grace window'],
-    ['clone-grant-unavailable', 'transient', 'infra', 'infra-retry', 'Clone credential grant unavailable'],
+    [
+      'rebuild-beyond-grace',
+      'transient',
+      'infra',
+      'infra-retry',
+      'Workspace rebuild beyond grace window',
+    ],
+    [
+      'clone-grant-unavailable',
+      'transient',
+      'infra',
+      'infra-retry',
+      'Clone credential grant unavailable',
+    ],
     ['cluster-credential-rejected', 'permanent', 'config', null, 'Cluster credential rejected'],
     ['networkpolicy-missing', 'permanent', 'config', null, 'NetworkPolicy missing'],
     ['gate-only-unsupported', 'permanent', 'config', null, 'Gate-only Workspace unsupported'],
-    ['image-contract-rejected', 'permanent', 'config', null, 'Image does not meet the runner contract'],
+    [
+      'image-contract-rejected',
+      'permanent',
+      'config',
+      null,
+      'Image does not meet the runner contract',
+    ],
     ['clone-grant-reused', 'permanent', 'config', null, 'Clone grant reused'],
     ['image-missing', 'permanent', 'config', null, 'Image missing'],
     ['image-auth', 'permanent', 'config', null, 'Registry authentication failed'],
@@ -65,7 +96,13 @@ export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
     ['no-traffic', 'transient', 'infra', 'infra-retry', 'Agent produced no model traffic'],
     ['stream-cut', 'transient', 'infra', 'infra-retry', 'Model stream cut'],
     ['admission-refused', 'permanent', 'config', null, 'Agent admission refused'],
-    ['inprocess-transient', 'transient', 'infra', 'infra-retry', 'In-process Agent call failed (transient)'],
+    [
+      'inprocess-transient',
+      'transient',
+      'infra',
+      'infra-retry',
+      'In-process Agent call failed (transient)',
+    ],
     ['no-commit', 'permanent', 'agent', 'agent-failure', 'Agent made no commit'],
     ['no-journal', 'permanent', 'agent', 'agent-failure', 'Agent wrote no Journal'],
     ['unregistered', 'permanent', 'config', null, 'Agent not registered'],
@@ -95,16 +132,29 @@ export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
     ['lockfile-unparsable', 'permanent', 'config', null, 'Lockfile unparsable'],
     ['baseline-install-failed', 'permanent', 'config', null, 'Baseline install failed'],
     ['trailer-mismatch', 'permanent', 'config', null, 'Commit trailer mismatch'],
-    ['uid-switch-failed', 'permanent', 'config', null, 'Runner cannot start the CLI under the Agent uid'],
+    [
+      'uid-switch-failed',
+      'permanent',
+      'config',
+      null,
+      'Runner cannot start the CLI under the Agent uid',
+    ],
   ]),
   'core/gateway': rows([
-    ['purpose-not-admitted', 'permanent', 'infra-resumable', null, 'Purpose not admitted at the gateway', {
-      awaits: {
-        fact: 'core.purpose-admission@1',
-        rule: 'core/rule/purpose-admitted',
-        describe: 'The gateway admits the purpose',
+    [
+      'purpose-not-admitted',
+      'permanent',
+      'infra-resumable',
+      null,
+      'Purpose not admitted at the gateway',
+      {
+        awaits: {
+          fact: 'core.purpose-admission@1',
+          rule: 'core/rule/purpose-admitted',
+          describe: 'The gateway admits the purpose',
+        },
       },
-    }],
+    ],
     ['transient-exhausted', 'transient', 'infra', 'infra-retry', 'Gateway retries exhausted'],
     ['balance-exhausted', 'permanent', 'config', null, 'Provider balance exhausted'],
     ['content-refused', 'permanent', 'config', null, 'Provider refused the content'],
@@ -131,22 +181,60 @@ export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
     ['cut', 'permanent', 'config', null, 'External content over the byte limit'],
     ['not-found', 'permanent', 'config', null, 'External object not found'],
     ['field-rejected', 'permanent', 'config', null, 'External system rejected a field'],
-    ['credential-in-bundle', 'permanent', 'config', null, 'Pushed bundle contains credential-shaped content'],
-    ['profile-unknown', 'permanent', 'config', null, 'Runtime profile unknown in the config repository'],
+    [
+      'credential-in-bundle',
+      'permanent',
+      'config',
+      null,
+      'Pushed bundle contains credential-shaped content',
+    ],
+    [
+      'profile-unknown',
+      'permanent',
+      'config',
+      null,
+      'Runtime profile unknown in the config repository',
+    ],
     ['compensation-unavailable', 'permanent', 'config', null, 'Compensation unavailable'],
   ]),
   'core/panel': rows([
-    ['lane-no-verdict', 'transient', 'infra', 'lane-no-verdict', 'A review lane returned no verdict'],
+    [
+      'lane-no-verdict',
+      'transient',
+      'infra',
+      'lane-no-verdict',
+      'A review lane returned no verdict',
+    ],
   ]),
   'core/check': rows([
-    ['command-missing', 'permanent', 'config', null, 'Check command missing from the runtime profile'],
+    [
+      'command-missing',
+      'permanent',
+      'config',
+      null,
+      'Check command missing from the runtime profile',
+    ],
     ['integration-undecided', 'transient', 'infra', 'infra-retry', 'Integration result undecided'],
     ['threw', 'permanent', 'config', null, 'Check threw'],
     ['unparsable', 'permanent', 'config', null, 'Check output unparsable'],
-    ['undecided', 'permanent', 'config', null, 'Nothing was executed', {
-      outageSubjects: [...ALL_SUBJECTS],
-    }],
-    ['no-verdict', 'permanent', 'config', null, 'No verdict', { outageSubjects: [...ALL_SUBJECTS] }],
+    [
+      'undecided',
+      'permanent',
+      'config',
+      null,
+      'Nothing was executed',
+      {
+        outageSubjects: [...ALL_SUBJECTS],
+      },
+    ],
+    [
+      'no-verdict',
+      'permanent',
+      'config',
+      null,
+      'No verdict',
+      { outageSubjects: [...ALL_SUBJECTS] },
+    ],
     ['not-implemented', 'permanent', 'config', null, 'Harness part not implemented'],
     ['input-absent', 'permanent', 'config', null, 'Gate input absent'],
   ]),
@@ -159,8 +247,20 @@ export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
     ['move-undelivered', 'transient', 'infra', 'effect-retry', 'Move not delivered'],
     ['environment-fault', 'permanent', 'config', null, 'Environment fault'],
     ['persisted-unreadable', 'permanent', 'config', null, 'Persisted Attempt row unreadable'],
-    ['unit-branch-diverged', 'permanent', 'config', null, 'Remote Unit branch moved under force-with-lease'],
-    ['abandon-window', 'permanent', 'config', null, 'Visit lease orphaned beyond the abandon window'],
+    [
+      'unit-branch-diverged',
+      'permanent',
+      'config',
+      null,
+      'Remote Unit branch moved under force-with-lease',
+    ],
+    [
+      'abandon-window',
+      'permanent',
+      'config',
+      null,
+      'Visit lease orphaned beyond the abandon window',
+    ],
     ['no-progress', 'permanent', 'config', null, 'Visit made no progress within its window'],
     ['escalate', 'permanent', 'config', null, 'Visit escalated to a person'],
     // config, not infra-resumable: no Source produces an observable "Unit list stored" fact (an awaits on
@@ -198,7 +298,14 @@ export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
   ]),
   'core/human-action': rows([
     ['signer-unresolvable', 'permanent', 'config', null, 'Signer unresolvable'],
-    ['external-evidence-unreadable', 'transient', 'infra', null, 'External evidence unreadable', OOV],
+    [
+      'external-evidence-unreadable',
+      'transient',
+      'infra',
+      null,
+      'External evidence unreadable',
+      OOV,
+    ],
     ['assist-failed', 'transient', 'infra', null, 'Assist call failed', OOV],
   ]),
   'core/store': rows([
@@ -213,15 +320,33 @@ export const CORE_REASONS: Record<`core/${string}`, CoreReasonDecl[]> = {
 // §2.10: PH adds these to each plugin of the slot (element = the plugin).
 export const STANDARD_REASONS: Partial<Record<SlotName, CoreReasonDecl[]>> = {
   Source: rows([
-    ['port-transient', 'transient', 'infra', 'input-read', 'Port read failed after transport retries'],
+    [
+      'port-transient',
+      'transient',
+      'infra',
+      'input-read',
+      'Port read failed after transport retries',
+    ],
     ['port-auth', 'permanent', 'config', null, 'Port credential rejected or expired'],
     ['cut', 'permanent', 'config', null, 'Content over maxBytes'],
-    ['content-invalid', 'permanent', 'config', null, 'Content malformed or violates the fact schema'],
+    [
+      'content-invalid',
+      'permanent',
+      'config',
+      null,
+      'Content malformed or violates the fact schema',
+    ],
   ]),
   Compiler: rows([['unparsable', 'permanent', 'agent', 'agent-failure', 'Deliverable unparsable']]),
   Effector: rows([
     ['transient', 'transient', 'infra', 'effect-retry', 'Write failed after transport retries'],
-    ['scope-refused', 'permanent', 'config', null, 'Identity, ref pattern, foreign repo or hook refused'],
+    [
+      'scope-refused',
+      'permanent',
+      'config',
+      null,
+      'Identity, ref pattern, foreign repo or hook refused',
+    ],
   ]),
   Deriver: rows([['read-failed', 'transient', 'infra', null, 'An input fact failed', OOV]]),
 }

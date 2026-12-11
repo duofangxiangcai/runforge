@@ -42,7 +42,10 @@ describe('readCommitTags', () => {
     const f = fakeGitLab(
       [{ id: 11 }, { id: 22 }],
       {
-        11: [tagged('a', 'wang@cn.example.com', 'L. Wang'), untagged('b', 'wang@cn.example.com', 'L. Wang')],
+        11: [
+          tagged('a', 'wang@cn.example.com', 'L. Wang'),
+          untagged('b', 'wang@cn.example.com', 'L. Wang'),
+        ],
         22: [tagged('c', 'becker@de.example.com', 'M. Becker')],
       },
       requests,

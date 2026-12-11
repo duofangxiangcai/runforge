@@ -13,7 +13,11 @@ export type VerifyResult =
   | { ok: false; reason: 'missing' | 'mismatch' | 'unknown-source' }
 
 export interface WebhookRejectionSink {
-  raise(subject: string, cause: 'webhook-auth-failing', evidence: Record<string, unknown>): Promise<unknown>
+  raise(
+    subject: string,
+    cause: 'webhook-auth-failing',
+    evidence: Record<string, unknown>,
+  ): Promise<unknown>
 }
 
 const ALERT_REJECTIONS = 10
@@ -65,7 +69,11 @@ export class WebhookVerifier {
         if (!verifyGitlabWebhookToken(secret, token)) return { ok: false, reason: 'mismatch' }
         // A GitLab resend keeps Idempotency-Key but carries a NEW event UUID (observed live), so the
         // key wins; the UUID is the fallback, the body hash the last resort.
-        return { ok: true, dedupeKey: header(h, 'idempotency-key') ?? header(h, 'x-gitlab-event-uuid') ?? sha256Hex(raw) }
+        return {
+          ok: true,
+          dedupeKey:
+            header(h, 'idempotency-key') ?? header(h, 'x-gitlab-event-uuid') ?? sha256Hex(raw),
+        }
       }
       case 'jira': {
         const sig = header(h, 'x-hub-signature')
@@ -74,7 +82,10 @@ export class WebhookVerifier {
         if (!safeEqual(sig, want)) return { ok: false, reason: 'mismatch' }
         const b = parse(raw)
         const issue = b.issue as { id?: unknown } | undefined
-        const at = typeof b.timestamp === 'number' || typeof b.timestamp === 'string' ? String(b.timestamp) : undefined
+        const at =
+          typeof b.timestamp === 'number' || typeof b.timestamp === 'string'
+            ? String(b.timestamp)
+            : undefined
         return {
           ok: true,
           dedupeKey: `${String(b.webhookEvent ?? '')}:${String(issue?.id ?? '')}:${at ?? sha256Hex(raw)}`,
@@ -98,7 +109,11 @@ export class WebhookVerifier {
         const id = typeof b.id === 'string' || typeof b.id === 'number' ? String(b.id) : undefined
         return {
           ok: true,
-          dedupeKey: header(h, 'idempotency-key') ?? header(h, 'x-gitlab-event-uuid') ?? id ?? sha256Hex(raw),
+          dedupeKey:
+            header(h, 'idempotency-key') ??
+            header(h, 'x-gitlab-event-uuid') ??
+            id ??
+            sha256Hex(raw),
         }
       }
       default:
@@ -114,7 +129,10 @@ export class WebhookVerifier {
     list.push(now)
     this.rejections.set(source, list)
     if (list.length >= ALERT_REJECTIONS && this.health) {
-      void this.health.raise(`webhook:${source}`, 'webhook-auth-failing', { rejections: list.length, windowMin: 10 })
+      void this.health.raise(`webhook:${source}`, 'webhook-auth-failing', {
+        rejections: list.length,
+        windowMin: 10,
+      })
     }
   }
 }

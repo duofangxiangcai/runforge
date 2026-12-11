@@ -24,8 +24,14 @@ function fakeFetch(handler: (url: string) => unknown) {
 }
 
 const PROJECTS = [
-  { path_with_namespace: 'workbench-demo/ai-workbench', name_with_namespace: 'Workbench / AI Workbench' },
-  { path_with_namespace: 'workbench-demo/tools/cli', name_with_namespace: 'Workbench / Tools / CLI' },
+  {
+    path_with_namespace: 'workbench-demo/ai-workbench',
+    name_with_namespace: 'Workbench / AI Workbench',
+  },
+  {
+    path_with_namespace: 'workbench-demo/tools/cli',
+    name_with_namespace: 'Workbench / Tools / CLI',
+  },
 ]
 
 describe('readGitLabProjectsConfig', () => {
@@ -76,7 +82,7 @@ describe('GitLabProjectsService', () => {
     const { f, calls } = fakeFetch(() => PROJECTS)
     await new GitLabProjectsService(settingsOf(), f).search('work bench')
 
-    expect(calls[0]).toContain('/groups/workbench-demo/projects')
+    expect(calls[0]).toContain('/groups/example/projects')
     expect(calls[0]).toContain('include_subgroups=true')
     expect(calls[0]).toContain('search=work+bench')
   })
@@ -145,12 +151,15 @@ describe('GitLabProjectsService', () => {
   it('offers the WORKFLOW_REPOS projects that match the query, ahead of the group search', async () => {
     const { f } = fakeFetch(() => PROJECTS)
     const svc = new GitLabProjectsService(
-      settingsOf({ ...ENV, WORKFLOW_REPOS: 'bitbucket/PPA/sampleapp, workbench-demo/ai-workbench, other/x' }),
+      settingsOf({
+        ...ENV,
+        WORKFLOW_REPOS: 'bitbucket/PPA/webapp, workbench-demo/ai-workbench, other/x',
+      }),
       f,
     )
 
     expect((await svc.search('WEB')).projects.map((p) => p.path)).toEqual([
-      'bitbucket/PPA/sampleapp',
+      'bitbucket/PPA/webapp',
       'workbench-demo/ai-workbench',
       'workbench-demo/tools/cli',
     ])

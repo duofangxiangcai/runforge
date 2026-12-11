@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { CORE_REASONS, EFFECT_RETRY_ROWS, STANDARD_REASONS, type CoreReasonDecl } from './core-reasons'
+import {
+  CORE_REASONS,
+  EFFECT_RETRY_ROWS,
+  STANDARD_REASONS,
+  type CoreReasonDecl,
+} from './core-reasons'
 import { pluginFingerprint } from './fingerprint'
 import {
   COUNTER_EVENTS,
@@ -73,7 +78,10 @@ export const CORE_RULE_FACTS: readonly FactTypeName[] = [
   'core.action@1',
   'core.config@1',
 ]
-export const ALWAYS_PRODUCED: ReadonlySet<FactTypeName> = new Set([...CORE_RULE_FACTS, 'core.clock@1'])
+export const ALWAYS_PRODUCED: ReadonlySet<FactTypeName> = new Set([
+  ...CORE_RULE_FACTS,
+  'core.clock@1',
+])
 
 const registered = new Map<string, { plugin: AnyPlugin; deps: readonly string[] }>()
 
@@ -88,10 +96,21 @@ export function registeredPlugins(): Array<{ plugin: AnyPlugin; deps: readonly s
   return [...registered.values()]
 }
 
-const ID = /^([a-z][a-z0-9-]*)\/(source|compiler|check|rule|composer|locator|effector|deriver)\/[a-z0-9][a-z0-9-]*$/
+const ID =
+  /^([a-z][a-z0-9-]*)\/(source|compiler|check|rule|composer|locator|effector|deriver)\/[a-z0-9][a-z0-9-]*$/
 
-const AUTHOR_EVENTS = new Set<CounterEvent>(['agent-failure', 'escalation', 'clarification', 'budget-kill'])
-const INFRA_EVENTS = new Set<CounterEvent>(['infra-retry', 'pressure-requeue', 'takeover', 'input-read'])
+const AUTHOR_EVENTS = new Set<CounterEvent>([
+  'agent-failure',
+  'escalation',
+  'clarification',
+  'budget-kill',
+])
+const INFRA_EVENTS = new Set<CounterEvent>([
+  'infra-retry',
+  'pressure-requeue',
+  'takeover',
+  'input-read',
+])
 
 const SCHEMA_CACHE = new WeakMap<object, z.ZodType>()
 export function compileSchema(schema: JsonSchema): z.ZodType {
@@ -132,7 +151,10 @@ export function reasonInconsistency(
       const c = r.counter
       if (c === null) return ctx.outOfVisit ? null : 'infra counter may be null only out of Visit'
       if (INFRA_EVENTS.has(c)) return null
-      if (c === 'effect-retry' && (ctx.slot === 'Effector' || EFFECT_RETRY_ROWS.has(`${ctx.element}:${r.name}`))) {
+      if (
+        c === 'effect-retry' &&
+        (ctx.slot === 'Effector' || EFFECT_RETRY_ROWS.has(`${ctx.element}:${r.name}`))
+      ) {
         return null
       }
       if (c === 'lane-no-verdict' && ctx.element === 'core/panel') return null
@@ -168,7 +190,8 @@ export class Catalogue {
     for (const [element, list] of Object.entries(core)) {
       const names = new Set<string>()
       for (const r of list) {
-        if (names.has(r.name)) refuse('reason-inconsistent', `${element}:${r.name}`, 'duplicate reason name')
+        if (names.has(r.name))
+          refuse('reason-inconsistent', `${element}:${r.name}`, 'duplicate reason name')
         names.add(r.name)
         const why = reasonInconsistency(r, { element, slot: null, outOfVisit: !!r.outOfVisit })
         if (why) refuse('reason-inconsistent', `${element}:${r.name}`, why)
@@ -213,7 +236,11 @@ export class Catalogue {
       for (const r of [...m.failureReasons, ...standard]) {
         const isStandard = standard.includes(r as CoreReasonDecl)
         if (names.has(r.name)) {
-          refuse('reason-inconsistent', `${at}:${r.name}`, 'reason name declared twice (or shadows a standard reason)')
+          refuse(
+            'reason-inconsistent',
+            `${at}:${r.name}`,
+            'reason name declared twice (or shadows a standard reason)',
+          )
           bad = true
         }
         names.add(r.name)
@@ -249,14 +276,21 @@ export class Catalogue {
         try {
           compileSchema(f.schema)
         } catch (err) {
-          refuse('params-invalid', `${at}:${f.name}`, `fact schema does not compile: ${(err as Error).message}`)
+          refuse(
+            'params-invalid',
+            `${at}:${f.name}`,
+            `fact schema does not compile: ${(err as Error).message}`,
+          )
         }
         cat.facts.set(f.name, { decl: f, producer: m.id })
       }
     }
 
     // §9.6 (4): every awaited fact has a producing Source and its Rule exists.
-    const allReasons = [...cat.coreReasons.values(), ...[...cat.entries.values()].flatMap((e) => e.reasons)]
+    const allReasons = [
+      ...cat.coreReasons.values(),
+      ...[...cat.entries.values()].flatMap((e) => e.reasons),
+    ]
     for (const r of allReasons) {
       if (!r.awaits) continue
       const at = `${r.element}:${r.name}`
@@ -302,7 +336,8 @@ export class Catalogue {
   producerOf(fact: FactTypeName, stationSources: readonly PluginId[] = []): PluginId | null {
     for (const id of stationSources) {
       const e = this.entries.get(id)
-      if (e?.plugin.manifest.slot === 'Source' && e.plugin.manifest.produces.name === fact) return id
+      if (e?.plugin.manifest.slot === 'Source' && e.plugin.manifest.produces.name === fact)
+        return id
     }
     const p = this.facts.get(fact)?.producer
     return p && this.entries.get(p)?.slot === 'Source' ? p : null
@@ -320,20 +355,31 @@ export class Catalogue {
 
 function toCatalog(r: FailureReasonDecl, element: ElementId, standard: boolean): CatalogReason {
   const { outOfVisit, ...decl } = r as CoreReasonDecl
-  return { ...decl, element, visibleToNext: r.failureClass === 'agent', standard, outOfVisit: !!outOfVisit }
+  return {
+    ...decl,
+    element,
+    visibleToNext: r.failureClass === 'agent',
+    standard,
+    outOfVisit: !!outOfVisit,
+  }
 }
 
 function slotManifestIssue(p: AnyPlugin): { code: PhIssue['code']; message: string } | null {
   const m = p.manifest
   switch (m.slot) {
     case 'Source':
-      if (m.modes.length === 0) return { code: 'mode-ambiguous', message: 'Source declares no mode' }
-      if (!(m.maxBytes > 0)) return { code: 'params-invalid', message: 'Source maxBytes must be > 0' }
+      if (m.modes.length === 0)
+        return { code: 'mode-ambiguous', message: 'Source declares no mode' }
+      if (!(m.maxBytes > 0))
+        return { code: 'params-invalid', message: 'Source maxBytes must be > 0' }
       return null
     case 'Check': {
       const ws = m.runsIn.includes('workspace')
       if (ws !== !!m.command) {
-        return { code: 'params-invalid', message: 'Check command is required iff runsIn includes workspace' }
+        return {
+          code: 'params-invalid',
+          message: 'Check command is required iff runsIn includes workspace',
+        }
       }
       return null
     }
@@ -344,7 +390,10 @@ function slotManifestIssue(p: AnyPlugin): { code: PhIssue['code']; message: stri
       return null
     case 'Effector':
       if (m.confirm && typeof (p as { confirm?: unknown }).confirm !== 'function') {
-        return { code: 'slot-mismatch', message: 'manifest.confirm is true but confirm() is missing' }
+        return {
+          code: 'slot-mismatch',
+          message: 'manifest.confirm is true but confirm() is missing',
+        }
       }
       return null
     default:

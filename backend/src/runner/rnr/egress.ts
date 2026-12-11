@@ -26,9 +26,17 @@ export function reachable(entry: string, timeoutMs = 3000): Promise<boolean> {
   })
 }
 
-export async function probeEgress(p: { allow: string[]; canary: string }, probe = reachable): Promise<{ ok: true } | { ok: false; detail: string }> {
-  const [canaryOpen, ...allowed] = await Promise.all([probe(p.canary), ...p.allow.map((a) => probe(a))])
+export async function probeEgress(
+  p: { allow: string[]; canary: string },
+  probe = reachable,
+): Promise<{ ok: true } | { ok: false; detail: string }> {
+  const [canaryOpen, ...allowed] = await Promise.all([
+    probe(p.canary),
+    ...p.allow.map((a) => probe(a)),
+  ])
   if (canaryOpen) return { ok: false, detail: `canary ${p.canary} reachable` }
   const blocked = p.allow.filter((_, i) => !allowed[i])
-  return blocked.length ? { ok: false, detail: `allowed host(s) unreachable: ${blocked.join(', ')}` } : { ok: true }
+  return blocked.length
+    ? { ok: false, detail: `allowed host(s) unreachable: ${blocked.join(', ')}` }
+    : { ok: true }
 }

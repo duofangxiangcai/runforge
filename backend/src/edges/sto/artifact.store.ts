@@ -18,7 +18,14 @@ import type { Queryable } from '../../engine/shell'
 // rows in Postgres (`artifact`, `artifact_ref`) are the truth, files live under
 // <root>/a/<attemptId>/<phase>/<name>, every write lands in <root>/tmp/<uuid> first and is renamed.
 
-export type ArtifactClass = 'deliverable' | 'bundle' | 'checkpoint' | 'transcript' | 'result' | 'log-tail' | 'recording'
+export type ArtifactClass =
+  | 'deliverable'
+  | 'bundle'
+  | 'checkpoint'
+  | 'transcript'
+  | 'result'
+  | 'log-tail'
+  | 'recording'
 export const ARTIFACT_CLASSES: readonly ArtifactClass[] = [
   'deliverable',
   'bundle',
@@ -46,7 +53,14 @@ export type PutResult =
   | { kind: 'refused'; reason: 'credential-shaped'; name: string }
   | { kind: 'failed'; reason: StoFailureReason; error: string }
 export interface RefHolder {
-  kind: 'hold-evidence' | 'ledger-entry' | 'recording' | 'deliverable' | 'verdict' | 'plan' | 'action-record'
+  kind:
+    | 'hold-evidence'
+    | 'ledger-entry'
+    | 'recording'
+    | 'deliverable'
+    | 'verdict'
+    | 'plan'
+    | 'action-record'
   id: string
 }
 export type Absent = { kind: 'absent'; why: 'reclaimed' | 'erased' | 'lost' }
@@ -68,14 +82,20 @@ export interface PutRequest {
 }
 
 export interface ArtifactRead {
-  accepted(sel: { station: string; type: string }): Promise<
+  accepted(sel: {
+    station: string
+    type: string
+  }): Promise<
     | { kind: 'content'; ref: ArtifactRef; inheritedFrom?: { runId: string }; group?: string }
     | { kind: 'absent'; why: 'not-produced' | 'reclaimed' | 'erased' | 'lost' }
     | { kind: 'failed'; reason: StoFailureReason; error: string }
   >
   // The body of an Artifact `accepted` returned (this Run's or its plan lead's), JSON-parsed when it
   // is JSON, else the text. Hash-checked against the ref; over MAX_BODY_BYTES = failed.
-  readBody(ref: { id: string; hash: string }): Promise<
+  readBody(ref: {
+    id: string
+    hash: string
+  }): Promise<
     | { kind: 'content'; value: unknown }
     | { kind: 'absent'; why: 'not-produced' | 'reclaimed' | 'erased' | 'lost' }
     | { kind: 'failed'; reason: StoFailureReason; evidence: { error: string } }
@@ -129,12 +149,22 @@ export class ArtifactStore {
   }
 
   private async putInner(req: PutRequest): Promise<PutResult> {
-    if (isCredentialShaped(req.name)) return { kind: 'refused', reason: 'credential-shaped', name: req.name }
+    if (isCredentialShaped(req.name))
+      return { kind: 'refused', reason: 'credential-shaped', name: req.name }
     for (const seg of [req.attemptId, req.phase, req.name]) {
-      if (!SEGMENT.test(seg)) return { kind: 'failed', reason: 'core/store:io', error: `unsafe path segment ${JSON.stringify(seg)}` }
+      if (!SEGMENT.test(seg))
+        return {
+          kind: 'failed',
+          reason: 'core/store:io',
+          error: `unsafe path segment ${JSON.stringify(seg)}`,
+        }
     }
     if (req.class !== 'result' && (await this.pressureLevel()) === 'alert') {
-      return { kind: 'failed', reason: 'core/store:disk-pressure', error: 'disk pressure at alert level' }
+      return {
+        kind: 'failed',
+        reason: 'core/store:disk-pressure',
+        error: 'disk pressure at alert level',
+      }
     }
     const rel = join('a', req.attemptId, req.phase, req.name)
     let tmp: string | null = null
@@ -142,7 +172,11 @@ export class ArtifactStore {
       const { hash, size, path } = await this.land(req.body, req.contentLength ?? 0)
       tmp = path
       if (req.expectedHash && req.expectedHash.toLowerCase() !== hash) {
-        return { kind: 'failed', reason: 'core/store:hash-mismatch', error: `expected ${req.expectedHash}, got ${hash}` }
+        return {
+          kind: 'failed',
+          reason: 'core/store:hash-mismatch',
+          error: `expected ${req.expectedHash}, got ${hash}`,
+        }
       }
       // by (attempt, phase, name), not by path: an overwritten Artifact lives at a versioned path (below)
       const existing = await this.pool.query<ArtifactRow>(
@@ -154,7 +188,11 @@ export class ArtifactStore {
       if (prev && prev.sha256 === hash) return { kind: 'stored', ref: toRef(prev) } // a retried upload
       // The result is the completion signal: first result wins (old store's rule).
       if (prev && req.class === 'result') {
-        return { kind: 'failed', reason: 'core/store:hash-mismatch', error: 'a different result is already stored' }
+        return {
+          kind: 'failed',
+          reason: 'core/store:hash-mismatch',
+          error: 'a different result is already stored',
+        }
       }
       // An overwrite never replaces the file a stored row points at: the new body lands at a versioned path and the row
       // moves to it in one UPDATE, then the old file goes. A crash at any point leaves the row and its file in step
@@ -197,7 +235,8 @@ export class ArtifactStore {
       if (prev && prev.path !== target) await rm(join(this.root, prev.path), { force: true })
       return { kind: 'stored', ref: toRef(rows[0]) }
     } catch (err) {
-      if (err instanceof StorageFullError) return { kind: 'failed', reason: 'core/store:quota-full', error: err.message }
+      if (err instanceof StorageFullError)
+        return { kind: 'failed', reason: 'core/store:quota-full', error: err.message }
       return { kind: 'failed', reason: 'core/store:io', error: errorMessage(err) }
     } finally {
       if (tmp) await rm(tmp, { force: true })
@@ -217,7 +256,9 @@ export class ArtifactStore {
         : body instanceof Readable
           ? body
           : Readable.fromWeb(body as import('node:stream/web').ReadableStream<Uint8Array>)
-    await assertFreeSpace(dir, { headers: { 'content-length': String(announced) } } as unknown as Readable)
+    await assertFreeSpace(dir, {
+      headers: { 'content-length': String(announced) },
+    } as unknown as Readable)
     const path = join(dir, randomUUID())
     const hasher = createHash('sha256')
     let size = 0
@@ -266,7 +307,10 @@ export class ArtifactStore {
         await stat(file)
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
-        await this.pool.query(`update artifact set state = 'lost' where id = $1 and state = 'stored'`, [id])
+        await this.pool.query(
+          `update artifact set state = 'lost' where id = $1 and state = 'stored'`,
+          [id],
+        )
         return { kind: 'absent', why: 'lost' }
       }
       return { kind: 'content', stream: createReadStream(file), ref: toRef(r) }
@@ -276,8 +320,18 @@ export class ArtifactStore {
   }
 
   /** Export bundle (tar.zst). Never exports bundle/checkpoint (git content, Q-028) nor credential-shaped names. */
-  async export(sel: { attemptId: string; classes: ArtifactClass[] }): Promise<{ bundleId: string; excluded: string[] }> {
-    const { rows } = await this.pool.query<{ id: string; name: string; class: ArtifactClass; path: string; run_id: string; ticket_ref: string | null }>(
+  async export(sel: {
+    attemptId: string
+    classes: ArtifactClass[]
+  }): Promise<{ bundleId: string; excluded: string[] }> {
+    const { rows } = await this.pool.query<{
+      id: string
+      name: string
+      class: ArtifactClass
+      path: string
+      run_id: string
+      ticket_ref: string | null
+    }>(
       `select id, name, class, path, run_id, ticket_ref from artifact
         where attempt_id = $1 and state = 'stored' and class = any($2) order by created_at`,
       [sel.attemptId, sel.classes],
@@ -285,19 +339,28 @@ export class ArtifactStore {
     const excluded: Array<{ name: string; reason: string }> = []
     const included: string[] = []
     for (const r of rows) {
-      if (r.class === 'bundle' || r.class === 'checkpoint') excluded.push({ name: r.name, reason: 'git-content' })
-      else if (isCredentialShaped(r.name)) excluded.push({ name: r.name, reason: 'credential-shaped' })
+      if (r.class === 'bundle' || r.class === 'checkpoint')
+        excluded.push({ name: r.name, reason: 'git-content' })
+      else if (isCredentialShaped(r.name))
+        excluded.push({ name: r.name, reason: 'credential-shaped' })
       else included.push(r.path)
     }
     const scratch = await mkdtemp(join(this.root, 'tmp', 'export-'))
     try {
-      await writeFile(join(scratch, 'export-manifest.json'), JSON.stringify({ attemptId: sel.attemptId, included, excluded }, null, 2))
+      await writeFile(
+        join(scratch, 'export-manifest.json'),
+        JSON.stringify({ attemptId: sel.attemptId, included, excluded }, null, 2),
+      )
       const bundleName = `${randomUUID()}.tar.zst`
       await mkdir(join(this.root, 'exports'), { recursive: true })
       const out = join(scratch, bundleName)
-      await run('tar', ['--zstd', '-cf', out, '-C', scratch, 'export-manifest.json', '-C', this.root, ...included], {
-        timeout: 300_000,
-      })
+      await run(
+        'tar',
+        ['--zstd', '-cf', out, '-C', scratch, 'export-manifest.json', '-C', this.root, ...included],
+        {
+          timeout: 300_000,
+        },
+      )
       const first = rows[0]
       const put = await this.put({
         attemptId: sel.attemptId,
@@ -316,7 +379,10 @@ export class ArtifactStore {
   }
 
   private async runOfAttempt(attemptId: string): Promise<string> {
-    const { rows } = await this.pool.query<{ run_id: string }>(`select run_id from artifact where attempt_id = $1 limit 1`, [attemptId])
+    const { rows } = await this.pool.query<{ run_id: string }>(
+      `select run_id from artifact where attempt_id = $1 limit 1`,
+      [attemptId],
+    )
     if (!rows[0]) throw new Error(`no artifacts for attempt ${attemptId}`)
     return rows[0].run_id
   }
@@ -325,7 +391,12 @@ export class ArtifactStore {
   async latestCheckpoint(
     runId: string,
     unit: string,
-  ): Promise<{ ref: ArtifactRef; bundleRef: string | null; head: string | null; commits: number } | null> {
+  ): Promise<{
+    ref: ArtifactRef
+    bundleRef: string | null
+    head: string | null
+    commits: number
+  } | null> {
     const { rows } = await this.pool.query<ArtifactRow>(
       `select id, sha256, size, path, class, state, meta from artifact
         where run_id = $1 and unit = $2 and class = 'checkpoint' and state = 'stored'
@@ -352,20 +423,26 @@ export class ArtifactStore {
     | { kind: 'absent' | 'failed'; reason?: StoFailureReason }
   > {
     const got = await this.get(bundleRef)
-    if (got.kind === 'absent') return { kind: 'absent', reason: got.why === 'lost' ? 'core/store:artifact-lost' : undefined }
+    if (got.kind === 'absent')
+      return { kind: 'absent', reason: got.why === 'lost' ? 'core/store:artifact-lost' : undefined }
     if (got.kind === 'failed') return { kind: 'failed', reason: got.reason }
     got.stream.destroy()
     const bundle = join(this.root, got.ref.path)
     const scratch = await mkdtemp(join(this.root, 'tmp', 'read-'))
     try {
       const git = (args: string[], cwd: string) => runGitProcess(noRepoPrograms(args), { cwd })
-      const heads = (await git(['bundle', 'list-heads', bundle], scratch)).trim().split('\n').filter(Boolean)
+      const heads = (await git(['bundle', 'list-heads', bundle], scratch))
+        .trim()
+        .split('\n')
+        .filter(Boolean)
       const head = heads.find((l) => l.endsWith(' HEAD')) ?? heads[0]
       if (!head) return { kind: 'content', files: [], cut: false }
       const sha = head.split(' ')[0]
       await git(['clone', '--quiet', '--bare', bundle, 'repo'], scratch)
       const repo = join(scratch, 'repo')
-      const paths = (await git(['ls-tree', '-r', '-z', '--name-only', sha], repo)).split('\0').filter(Boolean)
+      const paths = (await git(['ls-tree', '-r', '-z', '--name-only', sha], repo))
+        .split('\0')
+        .filter(Boolean)
       const res = globs.map((g) => globToRegExp(g))
       const files: { path: string; content: string }[] = []
       let used = 0
@@ -392,8 +469,14 @@ export class ArtifactStore {
   /** Idempotent by (artifact, holder). FOR SHARE waits out a reclaim batch that holds the row (K-095). */
   async addRef(artifactId: string, holder: RefHolder, tx?: Queryable): Promise<void> {
     const db = tx ?? this.pool
-    const { rows } = await db.query<{ state: string }>(`select state from artifact where id = $1 for share`, [artifactId])
-    if (rows[0]?.state !== 'stored') throw new Error(`artifact ${artifactId} is ${rows[0]?.state ?? 'unknown'}, cannot be referenced`)
+    const { rows } = await db.query<{ state: string }>(
+      `select state from artifact where id = $1 for share`,
+      [artifactId],
+    )
+    if (rows[0]?.state !== 'stored')
+      throw new Error(
+        `artifact ${artifactId} is ${rows[0]?.state ?? 'unknown'}, cannot be referenced`,
+      )
     await db.query(
       `insert into artifact_ref (artifact_id, holder_kind, holder_id) values ($1, $2, $3) on conflict do nothing`,
       [artifactId, holder.kind, holder.id],
@@ -423,7 +506,9 @@ export class ArtifactStore {
           const own = await this.acceptedOf(runId, station, type)
           if (own) return own
           // Plan member without its own accepted Visit: resolve on the lead (ENG §8.4 plan/plan_member).
-          const { rows: hasPlan } = await this.pool.query<{ v: string | null }>(`select to_regclass('plan_member')::text as v`)
+          const { rows: hasPlan } = await this.pool.query<{ v: string | null }>(
+            `select to_regclass('plan_member')::text as v`,
+          )
           if (hasPlan[0].v) {
             const { rows } = await this.pool.query<{ lead_run_id: string; group_id: string }>(
               `select p.lead_run_id, m.group_id from plan_member m join plan p on p.id = m.plan_id
@@ -458,14 +543,25 @@ export class ArtifactStore {
           if (!rows[0]) return { kind: 'absent', why: 'not-produced' }
           const got = await this.get(ref.id)
           if (got.kind === 'absent') return got
-          if (got.kind === 'failed') return { kind: 'failed', reason: got.reason, evidence: { error: got.error } }
+          if (got.kind === 'failed')
+            return { kind: 'failed', reason: got.reason, evidence: { error: got.error } }
           if (got.ref.hash !== ref.hash) {
             got.stream.destroy()
-            return { kind: 'failed', reason: 'core/store:io', evidence: { error: `artifact ${ref.id} hash differs from the ref` } }
+            return {
+              kind: 'failed',
+              reason: 'core/store:io',
+              evidence: { error: `artifact ${ref.id} hash differs from the ref` },
+            }
           }
           if (got.ref.size > MAX_BODY_BYTES) {
             got.stream.destroy()
-            return { kind: 'failed', reason: 'core/store:io', evidence: { error: `artifact ${ref.id} is ${got.ref.size} bytes, over ${MAX_BODY_BYTES}` } }
+            return {
+              kind: 'failed',
+              reason: 'core/store:io',
+              evidence: {
+                error: `artifact ${ref.id} is ${got.ref.size} bytes, over ${MAX_BODY_BYTES}`,
+              },
+            }
           }
           const chunks: Buffer[] = []
           for await (const c of got.stream) chunks.push(c as Buffer)
@@ -506,7 +602,13 @@ export class ArtifactStore {
   /** HumanEdits (fix-3, HAC interrupt.reviseUpstream): a person's new version of an upstream Artifact. */
   async putRevision(
     tx: Queryable,
-    r: { runId: string; station: string; type: string; content: Uint8Array; actionRecordId: string },
+    r: {
+      runId: string
+      station: string
+      type: string
+      content: Uint8Array
+      actionRecordId: string
+    },
   ): Promise<ArtifactRef> {
     // ponytail: the file lands before the caller's tx commits; a rolled-back tx leaves an orphan file
     // under a/human/, never a row. Sweep a/human/ against artifact.path if that ever matters.

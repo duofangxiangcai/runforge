@@ -1,8 +1,5 @@
 import type { SearchResult } from '../kb/kb-shape'
-import {
-  boundToRun,
-  type TextGenerator,
-} from '../../runtime/agt/admitted-text-generation'
+import { boundToRun, type TextGenerator } from '../../runtime/agt/admitted-text-generation'
 import type { Citation, CitationKind } from './citation'
 import { CITATION_KINDS } from './citation'
 import { endOfObject } from './escalation-protocol'

@@ -329,18 +329,18 @@
           :show-filter-select="false"
           :show-pagination="false"
         >
-        <template #accountRole="{ row }">
-          <el-tag>{{ roleLabel(row.role) }}</el-tag>
-        </template>
-        <template #accountGroups="{ row }">
-          <span v-if="!row.groups.length">{{ t('users.noGroups') }}</span>
-          <el-tag
-            v-for="g in row.groups"
-            :key="g"
-          >
-            {{ g }}
-          </el-tag>
-        </template>
+          <template #accountRole="{ row }">
+            <el-tag>{{ roleLabel(row.role) }}</el-tag>
+          </template>
+          <template #accountGroups="{ row }">
+            <span v-if="!row.groups.length">{{ t('users.noGroups') }}</span>
+            <el-tag
+              v-for="g in row.groups"
+              :key="g"
+            >
+              {{ g }}
+            </el-tag>
+          </template>
           <template #accountLastLogin="{ row }">
             {{ row.lastLoginAt ? dateTime(row.lastLoginAt) : t('users.never') }}
           </template>

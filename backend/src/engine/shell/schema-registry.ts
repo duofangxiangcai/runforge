@@ -40,7 +40,9 @@ export function schemaOrder(only?: readonly string[]): SchemaUnit[] {
     const unit = units.get(name)
     if (!unit) {
       throw new Error(
-        from ? `schema unit "${from}" depends on unregistered "${name}"` : `unknown schema unit "${name}"`,
+        from
+          ? `schema unit "${from}" depends on unregistered "${name}"`
+          : `unknown schema unit "${name}"`,
       )
     }
     if (wanted.has(name)) return
@@ -53,7 +55,8 @@ export function schemaOrder(only?: readonly string[]): SchemaUnit[] {
   const done = new Set<string>()
   while (done.size < wanted.size) {
     const next = [...units.values()].find(
-      (u) => wanted.has(u.name) && !done.has(u.name) && (u.dependsOn ?? []).every((d) => done.has(d)),
+      (u) =>
+        wanted.has(u.name) && !done.has(u.name) && (u.dependsOn ?? []).every((d) => done.has(d)),
     )
     if (!next) {
       const stuck = [...wanted].filter((n) => !done.has(n))

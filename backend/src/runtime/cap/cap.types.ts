@@ -47,7 +47,13 @@ export interface WorkspaceRequest {
   sessionHost?: boolean
 }
 
-export type QueueCause = 'capacity' | 'per-run-max' | 'backfill-lock' | 'image-unprobed' | 'shed' | 'cluster-outage'
+export type QueueCause =
+  | 'capacity'
+  | 'per-run-max'
+  | 'backfill-lock'
+  | 'image-unprobed'
+  | 'shed'
+  | 'cluster-outage'
 
 export type AdmitResult =
   | { status: 'admitted'; workspaceId: string; name: string }
@@ -120,7 +126,15 @@ export interface OomProposal {
   note: string
 }
 
-export type ReleaseReason = 'collected' | 'hold' | 'sendback' | 'stop' | 'kill' | 'budget' | 'orphan' | 'requeue'
+export type ReleaseReason =
+  | 'collected'
+  | 'hold'
+  | 'sendback'
+  | 'stop'
+  | 'kill'
+  | 'budget'
+  | 'orphan'
+  | 'requeue'
 
 export interface CapacityPort {
   request(req: WorkspaceRequest): Promise<AdmitResult>
@@ -159,7 +173,11 @@ export interface TerminalStream {
   closed: Promise<'released' | 'actor' | 'error'>
 }
 export interface DebugTerminalPort {
-  open(workspaceId: string, target: TerminalTarget, actor: { accountId: string }): Promise<TerminalStream>
+  open(
+    workspaceId: string,
+    target: TerminalTarget,
+    actor: { accountId: string },
+  ): Promise<TerminalStream>
   closeAllFor(workspaceId: string): Promise<void>
 }
 

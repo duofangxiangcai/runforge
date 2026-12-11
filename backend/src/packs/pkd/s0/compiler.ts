@@ -15,7 +15,10 @@ export interface SpecBundle extends ArtifactSet {
 }
 
 /** The deliverable's text files under `prefix`, path relative to it; null when one is not UTF-8. */
-export function workspaceFiles(files: ReadonlyMap<string, Uint8Array>, prefix: string): WorkspaceFile[] | null {
+export function workspaceFiles(
+  files: ReadonlyMap<string, Uint8Array>,
+  prefix: string,
+): WorkspaceFile[] | null {
   const decoder = new TextDecoder('utf-8', { fatal: true })
   const out: WorkspaceFile[] = []
   for (const [path, bytes] of files) {
@@ -34,19 +37,48 @@ export const SPEC_BUNDLE_COMPILER: CompilerPlugin = {
   compile({ deliverable }) {
     const files = workspaceFiles(deliverable.files, PREFIX)
     // A bundle that cannot be read at all is config (K-104, X-011); an Agent's malformed spec is not.
-    if (files === null) return { kind: 'failed', reason: 'bundle-unreadable', detail: { message: 'a spec/ file is not UTF-8 text' } }
-    if (files.length === 0) return { kind: 'failed', reason: 'bundle-unreadable', detail: { message: 'the deliverable carries no spec/ files' } }
+    if (files === null)
+      return {
+        kind: 'failed',
+        reason: 'bundle-unreadable',
+        detail: { message: 'a spec/ file is not UTF-8 text' },
+      }
+    if (files.length === 0)
+      return {
+        kind: 'failed',
+        reason: 'bundle-unreadable',
+        detail: { message: 'the deliverable carries no spec/ files' },
+      }
     const res = compile(files.filter((f) => f.path !== 'repositories.json'))
-    if (!res.ok) return { kind: 'failed', reason: 'unparsable', detail: { message: `spec bundle does not compile: ${res.cause}`, data: { cause: res.cause } } }
+    if (!res.ok)
+      return {
+        kind: 'failed',
+        reason: 'unparsable',
+        detail: {
+          message: `spec bundle does not compile: ${res.cause}`,
+          data: { cause: res.cause },
+        },
+      }
     const reposFile = files.find((f) => f.path === 'repositories.json')
-    const home = isObj(deliverable.resultJson) && typeof deliverable.resultJson.repo === 'string' ? deliverable.resultJson.repo : null
+    const home =
+      isObj(deliverable.resultJson) && typeof deliverable.resultJson.repo === 'string'
+        ? deliverable.resultJson.repo
+        : null
     const body: SpecBundle = {
       ...res.set,
-      repositories: reposFile ? { home, proposed: proposedRepositoriesOf(reposFile.content) } : null,
+      repositories: reposFile
+        ? { home, proposed: proposedRepositoriesOf(reposFile.content) }
+        : null,
     }
     return {
       kind: 'compiled',
-      artifacts: [{ type: SPEC_BUNDLE, body: body as unknown as JsonValue, files: files.map((f) => PREFIX + f.path) }],
+      artifacts: [
+        {
+          type: SPEC_BUNDLE,
+          body: body as unknown as JsonValue,
+          files: files.map((f) => PREFIX + f.path),
+        },
+      ],
       refusals: [],
     }
   },

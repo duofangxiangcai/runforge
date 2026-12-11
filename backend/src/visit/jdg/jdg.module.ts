@@ -1,4 +1,11 @@
-import { Global, Inject, Logger, Module, Optional, type OnApplicationBootstrap } from '@nestjs/common'
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  Optional,
+  type OnApplicationBootstrap,
+} from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import type { Pool } from 'pg'
 import { PG_POOL } from '../../core/db/database.module'
@@ -74,7 +81,8 @@ export class JdgModule implements OnApplicationBootstrap {
   // Restart: in-flight Lane calls of decided rounds are lost (late verdicts, JDG §9.4), never charged.
   async onApplicationBootstrap(): Promise<void> {
     const log = new Logger(JdgModule.name)
-    if (!this.gateway) log.warn('MODEL_GATEWAY_V2 not bound: Panel gates fail until MGW is registered')
+    if (!this.gateway)
+      log.warn('MODEL_GATEWAY_V2 not bound: Panel gates fail until MGW is registered')
     try {
       const n = await this.store.abortOrphanedLanes()
       if (n > 0) log.log(`closed ${n} orphaned Lane rows as aborted`)

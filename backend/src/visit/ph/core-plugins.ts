@@ -37,7 +37,12 @@ function fromPort(r: PortRead, maxBytes: number): SourceResult {
               ? 'content-invalid'
               : 'port-transient'
     return name === 'cut'
-      ? { kind: 'failed', reason: 'cut', detail: { message }, cut: { what: 'port read', keptBytes: 0, totalBytes: null } }
+      ? {
+          kind: 'failed',
+          reason: 'cut',
+          detail: { message },
+          cut: { what: 'port read', keptBytes: 0, totalBytes: null },
+        }
       : { kind: 'failed', reason: name, detail: { message, raw: r.reason } }
   }
   const bytes = Buffer.byteLength(JSON.stringify(r.value) ?? '')
@@ -70,7 +75,11 @@ export const LEDGER_SOURCE: SourcePlugin = registerPlugin({
     owner: OWNER,
     describe: 'Any declared Ledger, by name, through ledger.read',
     failureReasons: [],
-    paramsSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', minLength: 1 } } },
+    paramsSchema: {
+      type: 'object',
+      required: ['name'],
+      properties: { name: { type: 'string', minLength: 1 } },
+    },
     produces: {
       name: 'core.ledger@1',
       origin: 'harness',
@@ -86,10 +95,26 @@ export const LEDGER_SOURCE: SourcePlugin = registerPlugin({
   },
   async read(req, ports) {
     const name = param(req.params, 'name')
-    if (!name) return { kind: 'failed', reason: 'content-invalid', detail: { message: 'params.name missing' } }
-    const port = ports['ledger.read'] as { read(name: string): Promise<{ kind: 'content'; entries: unknown[] } | { kind: 'failed'; reason: string; error: string }> }
+    if (!name)
+      return {
+        kind: 'failed',
+        reason: 'content-invalid',
+        detail: { message: 'params.name missing' },
+      }
+    const port = ports['ledger.read'] as {
+      read(
+        name: string,
+      ): Promise<
+        { kind: 'content'; entries: unknown[] } | { kind: 'failed'; reason: string; error: string }
+      >
+    }
     const r = await port.read(name)
-    if (r.kind === 'failed') return { kind: 'failed', reason: 'port-transient', detail: { message: r.error, raw: r.reason } }
+    if (r.kind === 'failed')
+      return {
+        kind: 'failed',
+        reason: 'port-transient',
+        detail: { message: r.error, raw: r.reason },
+      }
     return fromPort({ kind: 'content', value: { name, entries: r.entries } as JsonValue }, MIB)
   },
 })
@@ -104,7 +129,11 @@ export const PURPOSE_ADMISSION_SOURCE: SourcePlugin = registerPlugin({
     owner: OWNER,
     describe: 'Whether the gateway admits a purpose (awaited by core/gateway:purpose-not-admitted)',
     failureReasons: [],
-    paramsSchema: { type: 'object', required: ['purpose'], properties: { purpose: { type: 'string', minLength: 1 } } },
+    paramsSchema: {
+      type: 'object',
+      required: ['purpose'],
+      properties: { purpose: { type: 'string', minLength: 1 } },
+    },
     produces: {
       name: 'core.purpose-admission@1',
       origin: 'harness',
@@ -120,7 +149,12 @@ export const PURPOSE_ADMISSION_SOURCE: SourcePlugin = registerPlugin({
   },
   async read(req, ports) {
     const purpose = param(req.params, 'purpose')
-    if (!purpose) return { kind: 'failed', reason: 'content-invalid', detail: { message: 'params.purpose missing' } }
+    if (!purpose)
+      return {
+        kind: 'failed',
+        reason: 'content-invalid',
+        detail: { message: 'params.purpose missing' },
+      }
     const port = ports['usage.read'] as { purposeAdmission(purpose: string): Promise<PortRead> }
     return fromPort(await port.purposeAdmission(purpose), 64 * 1024)
   },
@@ -128,7 +162,15 @@ export const PURPOSE_ADMISSION_SOURCE: SourcePlugin = registerPlugin({
 
 const contentRule = (id: `core/rule/${string}`, fact: FactTypeName, describe: string): RulePlugin =>
   registerPlugin({
-    manifest: { id, slot: 'Rule', contractMajor: 1, owner: OWNER, describe, failureReasons: [], factsIn: [fact] },
+    manifest: {
+      id,
+      slot: 'Rule',
+      contractMajor: 1,
+      owner: OWNER,
+      describe,
+      failureReasons: [],
+      factsIn: [fact],
+    },
     test: (facts) => facts.get(fact).state === 'content',
   })
 
@@ -177,12 +219,20 @@ export const ALL_GATING_COMPOSER: ComposerPlugin = registerPlugin({
       for (const f of v.findings) {
         if (f.kind === 'question') questions.push(f)
         else if (v.force === 'advisory') advisory.push(f)
-        else if (v.outcome === 'red') reds.push({ gateId: v.gateId, finding: f, unit: f.locus?.unit ?? null })
+        else if (v.outcome === 'red')
+          reds.push({ gateId: v.gateId, finding: f, unit: f.locus?.unit ?? null })
       }
     }
     return {
       kind: 'concluded',
-      conclusion: { passed: reds.length === 0, reds, advisory, questions, demotions: [], flippedAttempts: [] },
+      conclusion: {
+        passed: reds.length === 0,
+        reds,
+        advisory,
+        questions,
+        demotions: [],
+        flippedAttempts: [],
+      },
     }
   },
 })
@@ -218,7 +268,11 @@ export const BY_FAULT_LOCATOR: LocatorPlugin = registerPlugin({
       else unknown.push(finding.ref)
     }
     return unknown.length > 0
-      ? { kind: 'undeterminable', why: 'fault not declared by the workflow version', findingRefs: unknown }
+      ? {
+          kind: 'undeterminable',
+          why: 'fault not declared by the workflow version',
+          findingRefs: unknown,
+        }
       : { kind: 'located', origins }
   },
 })

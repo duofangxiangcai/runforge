@@ -1,4 +1,3 @@
-
 export interface ProgressEvidence {
   failingNow: readonly string[]
   // Absent on the first attempt of this module. `undefined` rather than `[]`: "there was no

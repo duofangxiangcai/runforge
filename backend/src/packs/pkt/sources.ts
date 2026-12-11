@@ -29,34 +29,53 @@ export const REPO_EVIDENCE: SourcePlugin = {
     const ref = str(req.params, 'ref') ?? req.ref.sha ?? 'HEAD'
     const r = await scanEvidence(
       {
-        ...(port.listTree ? { listTree: (repo, at, maxDepth) => port.listTree!(repo, at, { maxDepth }, ctx) } : {}),
+        ...(port.listTree
+          ? { listTree: (repo, at, maxDepth) => port.listTree!(repo, at, { maxDepth }, ctx) }
+          : {}),
         readFile: (repo, at, path) => port.readFile(repo, at, path, FILE_MAX, ctx),
       },
       req.run.repo,
       ref,
     )
     if (r.kind === 'failed') return portFailed(r)
-    if (r.kind === 'absent') return { kind: 'failed', reason: 'content-invalid', detail: { message: `repository ${req.run.repo} at ${ref}: ${r.why}` } }
+    if (r.kind === 'absent')
+      return {
+        kind: 'failed',
+        reason: 'content-invalid',
+        detail: { message: `repository ${req.run.repo} at ${ref}: ${r.why}` },
+      }
     return sized(r.value as never, this.manifest.maxBytes)
   },
 }
 
 /** The active binding of `repo`, null when it has none, or a Source result to return as is. */
-export async function readBinding(port: ConfigRepoReadView, repo: string, ctx: Ctx): Promise<RuntimeBindingFact | null | { result: SourceResult }> {
-  if (!port.readRuntimeBinding || !port.readRuntimeProfile) return { result: unconfigured('configRepo.read.readRuntimeBinding/readRuntimeProfile') }
+export async function readBinding(
+  port: ConfigRepoReadView,
+  repo: string,
+  ctx: Ctx,
+): Promise<RuntimeBindingFact | null | { result: SourceResult }> {
+  if (!port.readRuntimeBinding || !port.readRuntimeProfile)
+    return { result: unconfigured('configRepo.read.readRuntimeBinding/readRuntimeProfile') }
   const b = await port.readRuntimeBinding(repo, ctx)
   if (b.kind === 'failed') return { result: portFailed(b) }
   if (b.kind === 'absent' || !b.value.active || !b.value.profileKey) return null
   const p = await port.readRuntimeProfile({ repo, name: b.value.profileKey }, ctx)
   // The binding names a profile not merged yet (unknown) or not active for this repository: not active.
-  if (p.kind === 'absent' || (p.kind === 'failed' && p.reason === 'core/external:profile-unknown')) return null
+  if (p.kind === 'absent' || (p.kind === 'failed' && p.reason === 'core/external:profile-unknown'))
+    return null
   if (p.kind === 'failed') return { result: portFailed(p) }
   const commands: Record<string, string> = {}
   for (const [k, v] of Object.entries(p.value.commands)) {
     const t = commandText(v)
     if (t !== undefined) commands[k] = t
   }
-  return { repo, profileKey: p.value.profileKey, image: p.value.image, commands, configRev: p.value.configRev }
+  return {
+    repo,
+    profileKey: p.value.profileKey,
+    image: p.value.image,
+    commands,
+    configRev: p.value.configRev,
+  }
 }
 
 // K-387, F-241, W5. Await mode (default; the config station's `bind` phase): no active binding is
@@ -67,12 +86,19 @@ export const RUNTIME_BINDING: SourcePlugin = {
   async read(req, ports) {
     const probe = isObj(req.params) && req.params.mode === 'probe'
     const repo = str(req.params, 'repo') ?? req.run.repo
-    const r = await readBinding(ports['configRepo.read'] as ConfigRepoReadView, repo, { ...callContext(req), fresh: true })
+    const r = await readBinding(ports['configRepo.read'] as ConfigRepoReadView, repo, {
+      ...callContext(req),
+      fresh: true,
+    })
     if (r && 'result' in r) return r.result
     if (!r) {
       return probe
         ? { kind: 'absent', why: NO_BINDING }
-        : { kind: 'failed', reason: 'binding-not-active', detail: { message: `repository ${repo} has no active runtime binding` } }
+        : {
+            kind: 'failed',
+            reason: 'binding-not-active',
+            detail: { message: `repository ${repo} has no active runtime binding` },
+          }
     }
     return sized(r as never, this.manifest.maxBytes)
   },

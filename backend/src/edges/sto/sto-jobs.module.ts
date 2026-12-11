@@ -1,6 +1,16 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, HttpCode, Inject, Logger, Module,
-  type OnApplicationBootstrap, type OnModuleDestroy, Post, Req,
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  HttpCode,
+  Inject,
+  Logger,
+  Module,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+  Post,
+  Req,
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import type { Pool } from 'pg'
@@ -56,7 +66,10 @@ export class StoEraseController {
         new BackupService(pool, {
           dir: config.get<string>('STO_BACKUP_DIR') ?? '/backup/workbench-pg',
           // NaN / 0 / negative would make prune() delete every dump: a bad value keeps the default 14.
-          keep: parseEnvNumber(config.get<string>('STO_BACKUP_KEEP'), 14, { integer: true, min: 1 }),
+          keep: parseEnvNumber(config.get<string>('STO_BACKUP_KEEP'), 14, {
+            integer: true,
+            min: 1,
+          }),
         }),
     },
     {
@@ -82,11 +95,13 @@ export class StoJobsModule implements OnApplicationBootstrap, OnModuleDestroy {
     this.hlt.registerMetrics('sto', () => this.metrics.text())
     this.loop('sto.backup', 3600, false, async () => {
       const r = await this.backup.scan()
-      if (r.dumps + r.failed + r.drills + r.pruned > 0) this.logger.log(`backup scan ${JSON.stringify(r)}`)
+      if (r.dumps + r.failed + r.drills + r.pruned > 0)
+        this.logger.log(`backup scan ${JSON.stringify(r)}`)
     })
     this.loop('sto.verify', 3600, false, async () => {
       const r = await markLostArtifacts(this.pool, this.store.root, this.hlt)
-      if (r.lost > 0) this.logger.warn(`artifact scan: ${r.lost} of ${r.checked} stored artifacts lost`)
+      if (r.lost > 0)
+        this.logger.warn(`artifact scan: ${r.lost} of ${r.checked} stored artifacts lost`)
     })
     this.loop('sto.metrics', 60, false, () => this.metrics.safeRefresh(this.pool))
   }
@@ -95,7 +110,12 @@ export class StoJobsModule implements OnApplicationBootstrap, OnModuleDestroy {
     for (const t of this.timers) clearInterval(t)
   }
 
-  private loop(name: string, intervalS: number, liveness: boolean, fn: () => Promise<unknown>): void {
+  private loop(
+    name: string,
+    intervalS: number,
+    liveness: boolean,
+    fn: () => Promise<unknown>,
+  ): void {
     this.hlt.registerLoop(name, intervalS, liveness)
     let running = false
     const run = (): void => {

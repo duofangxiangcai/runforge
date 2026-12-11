@@ -56,7 +56,12 @@ export async function read<V>(
   const r = await wrapper.call(s, ctx)
   if (!r.ok) return { kind: 'failed', reason: r.reason, evidence: r.evidence }
   if (r.value === ABSENT) return { kind: 'absent', why }
-  return { kind: 'content', value: r.value as Exclude<V, typeof ABSENT>, observedAt: r.observedAt ?? nowIso(), fromCache: r.fromCache }
+  return {
+    kind: 'content',
+    value: r.value as Exclude<V, typeof ABSENT>,
+    observedAt: r.observedAt ?? nowIso(),
+    fromCache: r.fromCache,
+  }
 }
 
 // Marker value an exec returns for "the thing is not there" (404 the port contract declares).
@@ -72,22 +77,54 @@ export function writeOutcome<V>(
   return { kind: 'failed', reason: r.reason, evidence: r.evidence }
 }
 
-export function failedRead<T>(subject: Subject, op: string, reason: ExtFailureReason, error: string, extra: Partial<FailureEvidence> = {}): PortRead<T> {
-  return { kind: 'failed', reason, evidence: { subject, op, error: mask(error), tries: 0, at: nowIso(), ...extra } }
+export function failedRead<T>(
+  subject: Subject,
+  op: string,
+  reason: ExtFailureReason,
+  error: string,
+  extra: Partial<FailureEvidence> = {},
+): PortRead<T> {
+  return {
+    kind: 'failed',
+    reason,
+    evidence: { subject, op, error: mask(error), tries: 0, at: nowIso(), ...extra },
+  }
 }
 
-export function failedWrite<T>(subject: Subject, op: string, reason: ExtFailureReason, error: string, extra: Partial<FailureEvidence> = {}): WriteOutcome<T> {
-  return { kind: 'failed', reason, evidence: { subject, op, error: mask(error), tries: 0, at: nowIso(), ...extra } }
+export function failedWrite<T>(
+  subject: Subject,
+  op: string,
+  reason: ExtFailureReason,
+  error: string,
+  extra: Partial<FailureEvidence> = {},
+): WriteOutcome<T> {
+  return {
+    kind: 'failed',
+    reason,
+    evidence: { subject, op, error: mask(error), tries: 0, at: nowIso(), ...extra },
+  }
 }
 
 // E5: checked locally before any network call. `ref` undefined = the op writes no ref.
-export function scopeRefusal<T>(subject: Subject, op: string, w: WriteContext, repo: string, ref?: string): WriteOutcome<T> | null {
+export function scopeRefusal<T>(
+  subject: Subject,
+  op: string,
+  w: WriteContext,
+  repo: string,
+  ref?: string,
+): WriteOutcome<T> | null {
   const repoOk = w.scope.repositories.includes(repo)
   const refOk = ref === undefined || w.scope.refPatterns.some((p) => globMatch(p, ref))
   if (repoOk && refOk) return null
-  return failedWrite(subject, op, 'core/external:scope-rejected',
-    !repoOk ? `repository ${repo} is not in the Run/Plan repository set` : `ref ${ref} matches no allowed ref pattern`,
-    { repo, ...(ref !== undefined ? { ref } : {}) })
+  return failedWrite(
+    subject,
+    op,
+    'core/external:scope-rejected',
+    !repoOk
+      ? `repository ${repo} is not in the Run/Plan repository set`
+      : `ref ${ref} matches no allowed ref pattern`,
+    { repo, ...(ref !== undefined ? { ref } : {}) },
+  )
 }
 
 export function marker(idempotencyKey: string): string {

@@ -19,8 +19,14 @@ export interface Level {
 const ENV_RANK: Record<string, number> = { staging: 0, production: 1 }
 
 /** A ladder read from configuration: non-empty, ordered by index, production never below staging. */
-export function parseLadder(raw: unknown): { ok: true; levels: Level[] } | { ok: false; why: string } {
-  const list = Array.isArray(raw) ? raw : isObj(raw as JsonValue) && Array.isArray((raw as { levels?: unknown }).levels) ? (raw as { levels: unknown[] }).levels : null
+export function parseLadder(
+  raw: unknown,
+): { ok: true; levels: Level[] } | { ok: false; why: string } {
+  const list = Array.isArray(raw)
+    ? raw
+    : isObj(raw as JsonValue) && Array.isArray((raw as { levels?: unknown }).levels)
+      ? (raw as { levels: unknown[] }).levels
+      : null
   if (!list) return { ok: false, why: 'the ladder declaration is not a list of levels' }
   // A ladder has at least one level: "every level released" can never be true of an empty one (F-222).
   if (list.length === 0) return { ok: false, why: 'the ladder declares no level' }
@@ -28,24 +34,30 @@ export function parseLadder(raw: unknown): { ok: true; levels: Level[] } | { ok:
   for (const [i, l] of list.entries()) {
     if (!isObj(l as JsonValue)) return { ok: false, why: `level ${i} is not an object` }
     const o = l as Record<string, unknown>
-    if (typeof o.env !== 'string' || o.env.trim() === '') return { ok: false, why: `level ${i} names no env` }
+    if (typeof o.env !== 'string' || o.env.trim() === '')
+      return { ok: false, why: `level ${i} names no env` }
     // Anything but an explicit boolean is refused, never defaulted (old `isAutomation`).
-    if (o.needsGo !== undefined && typeof o.needsGo !== 'boolean') return { ok: false, why: `level ${i}: needsGo is not a boolean` }
+    if (o.needsGo !== undefined && typeof o.needsGo !== 'boolean')
+      return { ok: false, why: `level ${i}: needsGo is not a boolean` }
     levels.push({
       index: typeof o.index === 'number' ? o.index : i,
       env: o.env,
       ...(typeof o.app === 'string' && o.app ? { app: o.app } : {}),
       needsGo: o.needsGo === true,
-      probes: Array.isArray(o.probes) ? o.probes.filter((p): p is string => typeof p === 'string') : [],
+      probes: Array.isArray(o.probes)
+        ? o.probes.filter((p): p is string => typeof p === 'string')
+        : [],
     })
   }
   levels.sort((a, b) => a.index - b.index)
-  if (new Set(levels.map((l) => l.index)).size !== levels.length) return { ok: false, why: 'two levels share one index' }
+  if (new Set(levels.map((l) => l.index)).size !== levels.length)
+    return { ok: false, why: 'two levels share one index' }
   let maxRank = -1
   for (const l of levels) {
     const r = ENV_RANK[l.env]
     if (r === undefined) continue
-    if (r < maxRank) return { ok: false, why: `level ${l.index} (${l.env}) sits above a higher environment` }
+    if (r < maxRank)
+      return { ok: false, why: `level ${l.index} (${l.env}) sits above a higher environment` }
     maxRank = r
   }
   return { ok: true, levels }
@@ -103,23 +115,38 @@ export function entriesOf(raw: readonly unknown[]): ReleaseEntry[] {
   return out.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
 }
 
-const latest = (entries: readonly ReleaseEntry[], level: number, mergeSha?: string): ReleaseEntry | undefined =>
-  [...entries].reverse().find((e) => e.level === level && (mergeSha === undefined || e.mergeSha === mergeSha))
+const latest = (
+  entries: readonly ReleaseEntry[],
+  level: number,
+  mergeSha?: string,
+): ReleaseEntry | undefined =>
+  [...entries]
+    .reverse()
+    .find((e) => e.level === level && (mergeSha === undefined || e.mergeSha === mergeSha))
 
 /** A level counts as released only when its latest entry is released and not rolled back. */
-export function isReleased(entries: readonly ReleaseEntry[], level: number, mergeSha?: string): boolean {
+export function isReleased(
+  entries: readonly ReleaseEntry[],
+  level: number,
+  mergeSha?: string,
+): boolean {
   const e = latest(entries, level, mergeSha)
   return !!e?.released && !e.rolledBack
 }
 
 /** The merge the progress belongs to: the newest one the Ledger names (one Run, one merge). */
-export const lastMergeSha = (entries: readonly ReleaseEntry[]): string | undefined => entries.at(-1)?.mergeSha
+export const lastMergeSha = (entries: readonly ReleaseEntry[]): string | undefined =>
+  entries.at(-1)?.mergeSha
 
 /**
  * Where the merge stands on its ladder (old `positionOf`): the lowest level it has not released.
  * `null` once the top level is released.
  */
-export function currentLevel(ladder: readonly Level[], entries: readonly ReleaseEntry[], mergeSha = lastMergeSha(entries)): Level | null {
+export function currentLevel(
+  ladder: readonly Level[],
+  entries: readonly ReleaseEntry[],
+  mergeSha = lastMergeSha(entries),
+): Level | null {
   return ladder.find((l) => !isReleased(entries, l.index, mergeSha)) ?? null
 }
 
@@ -127,7 +154,11 @@ export function currentLevel(ladder: readonly Level[], entries: readonly Release
  * K-367 (old `gateInputFor`): a go binds to the level below being released. The bottom level has no
  * level below (its human decision is the S4 merge); a level below that is rolled back is not released.
  */
-export function previousLevelReleased(ladder: readonly Level[], entries: readonly ReleaseEntry[], level: Level): boolean {
+export function previousLevelReleased(
+  ladder: readonly Level[],
+  entries: readonly ReleaseEntry[],
+  level: Level,
+): boolean {
   const i = ladder.findIndex((l) => l.index === level.index)
   if (i < 0) return false
   if (i === 0) return true
@@ -135,8 +166,15 @@ export function previousLevelReleased(ladder: readonly Level[], entries: readonl
 }
 
 /** The go entry of a level (a person's, or the automatic one of a level that needs none). */
-export const goOf = (entries: readonly ReleaseEntry[], level: number, mergeSha?: string): ReleaseEntry['go'] =>
-  [...entries].reverse().find((e) => e.level === level && (mergeSha === undefined || e.mergeSha === mergeSha) && !!e.go)?.go ?? null
+export const goOf = (
+  entries: readonly ReleaseEntry[],
+  level: number,
+  mergeSha?: string,
+): ReleaseEntry['go'] =>
+  [...entries]
+    .reverse()
+    .find((e) => e.level === level && (mergeSha === undefined || e.mergeSha === mergeSha) && !!e.go)
+    ?.go ?? null
 
 // ---------------- deploys and probes (K-369, K-371, F-219, F-220)
 export interface ObservedDeploy {
@@ -154,10 +192,16 @@ export type DeployJudgement =
  * Old `judgeDeploy`: Argo CD reports `Synced` against whatever revision it last applied, so the
  * revision comparison IS the verdict. The newest settled deployment decides.
  */
-export function judgeDeploy(expected: string, deployments: readonly ObservedDeploy[]): DeployJudgement {
-  const newest = [...deployments].sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id)).at(-1)
+export function judgeDeploy(
+  expected: string,
+  deployments: readonly ObservedDeploy[],
+): DeployJudgement {
+  const newest = [...deployments]
+    .sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id))
+    .at(-1)
   if (!newest) return { kind: 'not-observed', because: 'no-settled-result' }
-  if (newest.commit !== expected) return { kind: 'not-observed', because: 'revision-mismatch', actual: newest.commit }
+  if (newest.commit !== expected)
+    return { kind: 'not-observed', because: 'revision-mismatch', actual: newest.commit }
   return newest.result === 'failed'
     ? { kind: 'failed', revision: newest.commit, build: newest.id }
     : { kind: 'deployed', revision: newest.commit, build: newest.id }
@@ -189,14 +233,29 @@ export type LevelOutcome =
  * F-219 / F-220: one outcome per level, by priority deploy failed > probe red > passed. A probe with
  * no result is red (K-371), never a pass (old `judgeRelease`: only a pass releases).
  */
-export function levelOutcome(deploy: DeployRecord, probes: readonly ProbeResult[] | null, declared: readonly string[]): LevelOutcome {
-  if (deploy.status === 'failed') return { kind: 'deploy-failed', detail: `deploy ${deploy.build} of ${deploy.mergeSha} to ${deploy.env} failed` }
-  if (probes === null) return { kind: 'probe-absent', detail: `no verification result for ${deploy.env}` }
+export function levelOutcome(
+  deploy: DeployRecord,
+  probes: readonly ProbeResult[] | null,
+  declared: readonly string[],
+): LevelOutcome {
+  if (deploy.status === 'failed')
+    return {
+      kind: 'deploy-failed',
+      detail: `deploy ${deploy.build} of ${deploy.mergeSha} to ${deploy.env} failed`,
+    }
+  if (probes === null)
+    return { kind: 'probe-absent', detail: `no verification result for ${deploy.env}` }
   const red = probes.filter((p) => !p.passed)
-  if (red.length > 0) return { kind: 'probe-red', detail: red.map((p) => `${p.probe}: ${p.detail ?? 'red'}`).join('; ') }
+  if (red.length > 0)
+    return {
+      kind: 'probe-red',
+      detail: red.map((p) => `${p.probe}: ${p.detail ?? 'red'}`).join('; '),
+    }
   const missing = declared.filter((d) => !probes.some((p) => p.probe === d))
-  if (missing.length > 0) return { kind: 'probe-absent', detail: `no result for declared probe(s) ${missing.join(', ')}` }
-  if (probes.length === 0) return { kind: 'probe-absent', detail: `no verification ran for ${deploy.env}` }
+  if (missing.length > 0)
+    return { kind: 'probe-absent', detail: `no result for declared probe(s) ${missing.join(', ')}` }
+  if (probes.length === 0)
+    return { kind: 'probe-absent', detail: `no verification ran for ${deploy.env}` }
   return { kind: 'passed' }
 }
 
@@ -215,12 +274,20 @@ export function handoverOf(entries: readonly ReleaseEntry[]): Handover {
   const mine = entries.filter((e) => e.mergeSha === sha)
   const latestPerLevel = new Map<number, ReleaseEntry>()
   for (const e of mine) latestPerLevel.set(e.level, e)
-  for (const e of latestPerLevel.values()) if (e.rolledBack) return { kind: 'not-shipped', because: 'rolled-back-not-re-released' }
+  for (const e of latestPerLevel.values())
+    if (e.rolledBack) return { kind: 'not-shipped', because: 'rolled-back-not-re-released' }
   const released = mine.filter((e) => !!e.released)
   if (released.length > 0) {
     const last = released.at(-1)!
-    return { kind: 'shipped', level: last.level, at: last.released!.at, rollback: mine.some((e) => e.rolledBack) }
+    return {
+      kind: 'shipped',
+      level: last.level,
+      at: last.released!.at,
+      rollback: mine.some((e) => e.rolledBack),
+    }
   }
   const confirmed = [...mine].reverse().find((e) => e.go?.withoutBinding)
-  return confirmed?.go ? { kind: 'person-confirmed', by: confirmed.go.by, at: confirmed.go.at } : { kind: 'not-shipped', because: 'never-released' }
+  return confirmed?.go
+    ? { kind: 'person-confirmed', by: confirmed.go.by, at: confirmed.go.at }
+    : { kind: 'not-shipped', because: 'never-released' }
 }

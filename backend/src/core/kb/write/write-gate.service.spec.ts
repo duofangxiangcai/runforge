@@ -1419,7 +1419,8 @@ describe('WriteGateService.draft, the doc review that runs on the draft', () => 
     // (`core/audit/audit-detail.ts`), the same one every thrown message in `GovernanceService`
     // passes, rather than through a fresh guess at what is safe here.
     const hostile =
-      'POST /review failed for malte@de.example.com with glpat-0123456789abcdefghij: ' + 'x'.repeat(4000)
+      'POST /review failed for malte@de.example.com with glpat-0123456789abcdefghij: ' +
+      'x'.repeat(4000)
     const { service, review } = harness()
     review.answers.push(new Error(hostile), new Error(hostile))
     const { chain } = await service.openChain({ wiki: WIKI, actor: AGENT })

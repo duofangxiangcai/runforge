@@ -4,7 +4,13 @@ import { PG_POOL } from '../../../core/db/database.module'
 import { errorMessage } from '../../../core/util/error-message'
 import { DrainLoops, withTransaction } from '../../../engine/shell/drain-loop'
 import { notify } from '../../../engine/shell/wake'
-import type { AgtFailureReason, FileChange, InProcessRequest, InProcessResult, UndoLog } from '../agt.types'
+import type {
+  AgtFailureReason,
+  FileChange,
+  InProcessRequest,
+  InProcessResult,
+  UndoLog,
+} from '../agt.types'
 import {
   AGT_SHED_PORT,
   DOCS_RUN_PORT,
@@ -26,7 +32,12 @@ export interface InProcessConfig {
   timeoutSec: number
   transportRetry: number
 }
-export const DEFAULT_INPROCESS: InProcessConfig = { workers: 2, queueBound: 50, timeoutSec: 90, transportRetry: 1 }
+export const DEFAULT_INPROCESS: InProcessConfig = {
+  workers: 2,
+  queueBound: 50,
+  timeoutSec: 90,
+  transportRetry: 1,
+}
 export const INPROCESS_CHANNEL = 'inprocess_run'
 
 interface Snapshot {
@@ -53,7 +64,8 @@ interface RunRow {
 
 const asPrompt = (input: unknown): { system: string; user: string } => {
   const i = input as { system?: unknown; user?: unknown } | null
-  if (i && typeof i.system === 'string' && typeof i.user === 'string') return { system: i.system, user: i.user }
+  if (i && typeof i.system === 'string' && typeof i.user === 'string')
+    return { system: i.system, user: i.user }
   return { system: '', user: typeof input === 'string' ? input : JSON.stringify(input) }
 }
 
@@ -93,12 +105,15 @@ export class InProcessAgentsService implements OnModuleInit {
 
   /** `running` rows at start have no persisted output: they go back to the queue. */
   async recover(): Promise<number> {
-    const r = await this.pool.query(`update inprocess_run set state='queued', started_at=null where state='running'`)
+    const r = await this.pool.query(
+      `update inprocess_run set state='queued', started_at=null where state='running'`,
+    )
     return r.rowCount ?? 0
   }
 
   async run(req: InProcessRequest): Promise<InProcessResult> {
-    if (req.usage === 'advisor' && this.shed && (await this.shed.level()) >= 1) return { status: 'busy' }
+    if (req.usage === 'advisor' && this.shed && (await this.shed.level()) >= 1)
+      return { status: 'busy' }
     const admitted = await this.registry.admit({
       agentId: req.agentId,
       usage: req.usage,
@@ -142,7 +157,11 @@ export class InProcessAgentsService implements OnModuleInit {
     return this.await(id)
   }
 
-  private async insertFinished(req: InProcessRequest, snapshot: Snapshot, reason: AgtFailureReason): Promise<string> {
+  private async insertFinished(
+    req: InProcessRequest,
+    snapshot: Snapshot,
+    reason: AgtFailureReason,
+  ): Promise<string> {
     const r = await this.pool.query<{ id: string }>(
       `insert into inprocess_run (agent_id, version, usage, snapshot, state, ended_at, failure_reason, run_id, ticket_id, action_id)
        values ($1,$2,$3,$4::jsonb,'failed',now(),$5,$6,$7,$8) returning id`,
@@ -167,7 +186,8 @@ export class InProcessAgentsService implements OnModuleInit {
       const r = await this.pool.query<RunRow>(`select * from inprocess_run where id=$1`, [id])
       const row = r.rows[0]
       if (row && !['queued', 'running'].includes(row.state)) return this.resultOf(row)
-      if (Date.now() > deadline) return { status: 'failed', runRecordId: id, reason: 'core/agent:inprocess-transient' }
+      if (Date.now() > deadline)
+        return { status: 'failed', runRecordId: id, reason: 'core/agent:inprocess-transient' }
       await new Promise<void>((resolve) => {
         const t = setTimeout(resolve, 1000)
         this.waiters.set(id, () => {
@@ -186,12 +206,18 @@ export class InProcessAgentsService implements OnModuleInit {
           status: 'ok',
           runRecordId: row.id,
           output: row.output,
-          ...(row.undo_log ? { changes: { applied: row.output as FileChange[], undo: row.undo_log } } : {}),
+          ...(row.undo_log
+            ? { changes: { applied: row.output as FileChange[], undo: row.undo_log } }
+            : {}),
         }
       case 'refused':
         return { status: 'refused', runRecordId: row.id, reasons: row.refusal_reasons }
       default:
-        return { status: 'failed', runRecordId: row.id, reason: row.failure_reason ?? 'core/agent:inprocess-transient' }
+        return {
+          status: 'failed',
+          runRecordId: row.id,
+          reason: row.failure_reason ?? 'core/agent:inprocess-transient',
+        }
     }
   }
 
@@ -202,7 +228,9 @@ export class InProcessAgentsService implements OnModuleInit {
         `select * from inprocess_run where state='queued' order by queued_at for update skip locked limit 1`,
       )
       if (r.rows.length === 0) return null
-      await tx.query(`update inprocess_run set state='running', started_at=now() where id=$1`, [r.rows[0].id])
+      await tx.query(`update inprocess_run set state='running', started_at=now() where id=$1`, [
+        r.rows[0].id,
+      ])
       return r.rows[0]
     })
     if (!claimed) return 0
@@ -220,10 +248,13 @@ export class InProcessAgentsService implements OnModuleInit {
     const snap = row.snapshot
     const { system, user } = asPrompt(snap.input)
     const purpose = snap.purposes[0] ?? ''
-    const ctx = { attribution: { ...snap.attribution, agentId: row.agent_id, agentVersion: snap.version } }
+    const ctx = {
+      attribution: { ...snap.attribution, agentId: row.agent_id, agentVersion: snap.version },
+    }
     if (snap.withFileTools) return this.executeWithFiles(row, snap, { system, user, purpose })
     const text = await this.callWithRetry(ctx, { purpose, model: snap.model, system, user })
-    if (text === null) return this.finish(row.id, 'failed', { failure: 'core/agent:inprocess-transient' })
+    if (text === null)
+      return this.finish(row.id, 'failed', { failure: 'core/agent:inprocess-transient' })
     await this.finish(row.id, 'done', { output: text })
   }
 
@@ -248,7 +279,8 @@ export class InProcessAgentsService implements OnModuleInit {
     snap: Snapshot,
     p: { system: string; user: string; purpose: string },
   ): Promise<void> {
-    const transient = (): Promise<void> => this.finish(row.id, 'failed', { failure: 'core/agent:inprocess-transient' })
+    const transient = (): Promise<void> =>
+      this.finish(row.id, 'failed', { failure: 'core/agent:inprocess-transient' })
     const port = this.docsRun
     if (!port) return transient()
     const ws = await port.request()
@@ -271,7 +303,9 @@ export class InProcessAgentsService implements OnModuleInit {
       this.log.warn(`file-tool run ${row.id} failed: ${errorMessage(err)}`)
       await transient()
     } finally {
-      await port.release(ws.workspaceId).catch((e) => this.log.warn(`release failed: ${errorMessage(e)}`))
+      await port
+        .release(ws.workspaceId)
+        .catch((e) => this.log.warn(`release failed: ${errorMessage(e)}`))
     }
   }
 

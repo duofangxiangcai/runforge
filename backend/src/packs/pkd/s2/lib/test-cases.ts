@@ -1,8 +1,12 @@
 // Test-case extraction, copied from the old station-2 collect-test-hygiene.ts (the pure scan): the
 // cases of one test file and the functions it declares whose own body asserts. The file text now
 // arrives in the pkd.diff@1 fact instead of a git read.
-import { hasAssertion, type HygieneEvidence, type SkipMarker, type TestSource } from './test-hygiene'
-
+import {
+  hasAssertion,
+  type HygieneEvidence,
+  type SkipMarker,
+  type TestSource,
+} from './test-hygiene'
 
 // One test case: the framework call, its name, and the body up to the next case or end of file.
 // `test-hygiene.ts` runs a PREDICATE over the body, so the body has to be the real source — a
@@ -203,7 +207,9 @@ export function assertingFunctions(source: string): Set<string> {
 }
 
 /** Hygiene evidence of the changed test files (`files`: path → text after the change). */
-export function hygieneEvidence(files: ReadonlyArray<{ path: string; content: string }>): HygieneEvidence {
+export function hygieneEvidence(
+  files: ReadonlyArray<{ path: string; content: string }>,
+): HygieneEvidence {
   const tests: TestSource[] = []
   const newMarkers: SkipMarker[] = []
   for (const { path: file, content: source } of files) {
@@ -212,7 +218,12 @@ export function hygieneEvidence(files: ReadonlyArray<{ path: string; content: st
     cases.forEach((testCase, index) => {
       const end = cases[index + 1]?.index ?? source.length
       const body = source.slice(testCase.index, end)
-      tests.push({ file, name: testCase.name, body, ...(helpers.length > 0 ? { assertionHelpers: helpers } : {}) })
+      tests.push({
+        file,
+        name: testCase.name,
+        body,
+        ...(helpers.length > 0 ? { assertionHelpers: helpers } : {}),
+      })
       const kind = testCase.marker === undefined ? undefined : MARKER_KIND[testCase.marker]
       if (kind !== undefined) {
         const firstLine = body.split('\n')[0] ?? ''

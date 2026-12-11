@@ -777,7 +777,10 @@ describe('gitlab wiki writer', () => {
     // machine's git config: a server without a global identity would otherwise fail every commit,
     // and one with a developer's identity would attribute the gate's write to a person.
     it.each([
-      ['the configured service identity', { name: 'Example Workbench', email: 'wb@example.invalid' }],
+      [
+        'the configured service identity',
+        { name: 'Example Workbench', email: 'wb@example.invalid' },
+      ],
       ['the default service identity', undefined],
     ])('commits as %s', async (_name, committer) => {
       const draft = threeKindDraft()

@@ -3,7 +3,8 @@
 // the accepted scenarios and declared red-run tests on that tree; its report.json is read here.
 // Copied from the old harness/gate/discipline/red-without-fix.ts (the pure verdict and the report
 // reader); the runner half lives with the RuntimeProfile command `test-new`.
-const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string')
+const isStringArray = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((s) => typeof s === 'string')
 
 export interface SpecProof {
   id: string

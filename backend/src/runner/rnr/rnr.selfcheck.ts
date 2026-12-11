@@ -16,7 +16,13 @@ import type { AgentCliPort, LaunchSpec, UnifiedEvent } from '../../runtime/agt/a
 import { ADAPTER_FACTORIES } from '../../runtime/agt/cli/adapters'
 import { MODEL_TOKEN_REF, PROMPT_FILE, backendRef } from '../../runtime/agt/cli/launch-refs'
 import { FakeBackend, type BackendPort, type Reply } from './backend-client'
-import { ATTEMPT_SPEC_VERSION, RESULT_VERSION, parseResultJson, resultJsonSchema, type AttemptSpec } from './contract'
+import {
+  ATTEMPT_SPEC_VERSION,
+  RESULT_VERSION,
+  parseResultJson,
+  resultJsonSchema,
+  type AttemptSpec,
+} from './contract'
 import { journalCheck, sandbox } from './main'
 import { LaunchRefError, expandLaunch } from './refs'
 import './server/rnr.schema'
@@ -26,7 +32,10 @@ import { Runner } from './runner'
 import { UsageCounter } from './usage'
 
 const tmp = mkdtempSync(join(tmpdir(), 'rnr-selfcheck-'))
-const sh = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe' }).toString().trim()
+const sh = (cwd: string, ...args: string[]) =>
+  execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe' })
+    .toString()
+    .trim()
 
 // ---------------------------------------------------------------- refs (D-13.1)
 function checkRefs(): void {
@@ -36,7 +45,10 @@ function checkRefs(): void {
   writeFileSync(join(h, 'token'), 'RUNNER\n')
   const launch: LaunchSpec = {
     argv: ['cli', '-p'],
-    env: { ANTHROPIC_API_KEY: MODEL_TOKEN_REF, ANTHROPIC_BASE_URL: backendRef('/v1/mgw/anthropic') },
+    env: {
+      ANTHROPIC_API_KEY: MODEL_TOKEN_REF,
+      ANTHROPIC_BASE_URL: backendRef('/v1/mgw/anthropic'),
+    },
     files: [{ path: PROMPT_FILE, content: 'do it' }],
     sessionIdShape: '.*',
     modelAlias: 'wb-author',
@@ -46,8 +58,22 @@ function checkRefs(): void {
   assert.equal(x.env.ANTHROPIC_BASE_URL, 'http://backend:3002/api/v1/mgw/anthropic')
   assert.equal(x.stdin, 'do it')
   assert.ok(!JSON.stringify(x).includes('RUNNER'), 'the runner token never reaches the CLI')
-  assert.throws(() => expandLaunch({ ...launch, env: { K: '@file:/harness/token' } }, { baseUrl: '', harnessDir: h }), LaunchRefError)
-  assert.throws(() => expandLaunch({ ...launch, env: { K: '@file:/harness/../harness/token' } }, { baseUrl: '', harnessDir: h }), LaunchRefError)
+  assert.throws(
+    () =>
+      expandLaunch(
+        { ...launch, env: { K: '@file:/harness/token' } },
+        { baseUrl: '', harnessDir: h },
+      ),
+    LaunchRefError,
+  )
+  assert.throws(
+    () =>
+      expandLaunch(
+        { ...launch, env: { K: '@file:/harness/../harness/token' } },
+        { baseUrl: '', harnessDir: h },
+      ),
+    LaunchRefError,
+  )
   assert.throws(
     () => expandLaunch({ ...launch, env: { HARNESS_X: '1' } }, { baseUrl: '', harnessDir: h }),
     (e: unknown) => e instanceof LaunchRefError && e.reason === 'core/runner:harness-var-override',
@@ -58,11 +84,19 @@ function checkRefs(): void {
 // ---------------------------------------------------------------- usage (K-113, A9)
 function checkUsage(): void {
   const c = new UsageCounter()
-  const u = (input: number, output: number): UnifiedEvent => ({ type: 'usage-delta', messageId: 'm1', usage: { input, output, cacheRead: 0, cacheWrite: 0 } })
+  const u = (input: number, output: number): UnifiedEvent => ({
+    type: 'usage-delta',
+    messageId: 'm1',
+    usage: { input, output, cacheRead: 0, cacheWrite: 0 },
+  })
   c.count(u(100, 10))
   c.count(u(100, 10)) // the same message repeated on another content-block line
   c.count(u(100, 30)) // its running total grew
-  c.count({ type: 'usage-delta', messageId: 'm2', usage: { input: 5, output: 5, cacheRead: 0, cacheWrite: 0 } })
+  c.count({
+    type: 'usage-delta',
+    messageId: 'm2',
+    usage: { input: 5, output: 5, cacheRead: 0, cacheWrite: 0 },
+  })
   assert.equal(c.tokens, 140)
   console.log('ok usage')
 }
@@ -93,8 +127,16 @@ async function checkSpool(): Promise<void> {
   assert.equal((await spool.drain()).kind, 'drained')
   spool.enqueue('result', 'result.json', '{}')
   assert.equal((await spool.drain()).kind, 'drained')
-  assert.deepEqual(order, ['bundle/unit.bundle', 'transcript/transcript.jsonl', 'result/result.json'])
-  assert.deepEqual(spool.refused, [{ cls: 'deliverable', name: 'bad.cred', status: 422 }], '4xx never retried')
+  assert.deepEqual(order, [
+    'bundle/unit.bundle',
+    'transcript/transcript.jsonl',
+    'result/result.json',
+  ])
+  assert.deepEqual(
+    spool.refused,
+    [{ cls: 'deliverable', name: 'bad.cred', status: 422 }],
+    '4xx never retried',
+  )
   downUntil = 0
   console.log('ok spool')
 }
@@ -111,7 +153,10 @@ function sampleResult(version: number): Record<string, unknown> {
     deliverables: [],
     journal: [{ kind: 'progress' }],
     checkRuns: [],
-    usage: { sessionReported: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, metered: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
+    usage: {
+      sessionReported: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      metered: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    },
     innerLoop: { revisions: 0, handedToGates: false },
     timings: { cloneMs: 0, installMs: 0, agentMs: 0, checksMs: 0, uploadMs: 0 },
     oob: [],
@@ -122,7 +167,10 @@ function checkResultVersions(): void {
   const v2 = parseResultJson(sampleResult(2))
   assert.ok(v2.ok && v2.result.schemaVersion === RESULT_VERSION)
   assert.ok(!parseResultJson(sampleResult(1)).ok)
-  assert.ok(!resultJsonSchema.safeParse({ ...sampleResult(3), verdict: 'green' }).success, 'no verdict in result.json (D-13.4)')
+  assert.ok(
+    !resultJsonSchema.safeParse({ ...sampleResult(3), verdict: 'green' }).success,
+    'no verdict in result.json (D-13.4)',
+  )
   assert.deepEqual(journalCheck([{ kind: 'progress' }]), [])
   assert.equal(journalCheck([{ kind: 'escalate' }]).length, 1)
   console.log('ok result.json versions')
@@ -152,8 +200,22 @@ function spec(origin: string, over: Partial<AttemptSpec>): AttemptSpec {
     unit: 'u1',
     n: 1,
     repo: { cloneUrl: origin, ref: 'agent/run-1/u1', targetRef: 'main', peerRepos: [] },
-    launch: { argv: ['true'], env: {}, files: [{ path: PROMPT_FILE, content: 'p' }], sessionIdShape: '^s-.+$', modelAlias: 'wb-author' },
-    context: { prompt: 'p', tools: [], mcp: [], budget: { tokens: 0, durationSec: 600 }, modelAlias: 'wb-author', innerLoop: 'none', subagents: false },
+    launch: {
+      argv: ['true'],
+      env: {},
+      files: [{ path: PROMPT_FILE, content: 'p' }],
+      sessionIdShape: '^s-.+$',
+      modelAlias: 'wb-author',
+    },
+    context: {
+      prompt: 'p',
+      tools: [],
+      mcp: [],
+      budget: { tokens: 0, durationSec: 600 },
+      modelAlias: 'wb-author',
+      innerLoop: 'none',
+      subagents: false,
+    },
     adapter: { cliFamily: 'mock-cli', module: 'runtime/agt/cli/adapters' },
     mounts: [{ path: 'guide.md', content: '# guide' }],
     worktreeDeliverables: [],
@@ -190,10 +252,39 @@ async function checkSandbox(): Promise<void> {
   const happy = await runSandbox(
     'happy',
     spec(origin, {
-      launch: { argv: ['sh', '-c', AGENT_SCRIPT], env: {}, files: [{ path: PROMPT_FILE, content: 'p' }], sessionIdShape: '^s-.+$', modelAlias: 'wb-author' },
+      launch: {
+        argv: ['sh', '-c', AGENT_SCRIPT],
+        env: {},
+        files: [{ path: PROMPT_FILE, content: 'p' }],
+        sessionIdShape: '^s-.+$',
+        modelAlias: 'wb-author',
+      },
       workspaceChecks: [
-        { gateId: 'cfg-is-target', profileKey: 'lint', command: ['sh', '-c', `grep -q target-config cfg.txt && printf '{"ok":true}' > report.json`], configPaths: ['cfg.txt'], timeoutSec: 30, treeScope: 'whole', baseline: false, rerunRedsOnce: false, outputs: ['report.json'] },
-        { gateId: 'red', profileKey: 'test', command: ['sh', '-c', 'test -f nope'], configPaths: [], timeoutSec: 30, treeScope: 'code', baseline: true, rerunRedsOnce: true },
+        {
+          gateId: 'cfg-is-target',
+          profileKey: 'lint',
+          command: [
+            'sh',
+            '-c',
+            `grep -q target-config cfg.txt && printf '{"ok":true}' > report.json`,
+          ],
+          configPaths: ['cfg.txt'],
+          timeoutSec: 30,
+          treeScope: 'whole',
+          baseline: false,
+          rerunRedsOnce: false,
+          outputs: ['report.json'],
+        },
+        {
+          gateId: 'red',
+          profileKey: 'test',
+          command: ['sh', '-c', 'test -f nope'],
+          configPaths: [],
+          timeoutSec: 30,
+          treeScope: 'code',
+          baseline: true,
+          rerunRedsOnce: true,
+        },
       ],
     }),
     backend,
@@ -206,23 +297,53 @@ async function checkSandbox(): Promise<void> {
   assert.ok(r.unitBranch.bundleRef)
   const kinds = backend.calls.map((c) => c.kind)
   assert.equal(kinds.filter((k) => k !== 'heartbeat').at(-1), 'result', 'the result call is last')
-  const puts = backend.calls.filter((c) => c.kind === 'put').map((c) => (c.detail as { cls: string }).cls).filter((c) => c !== 'checkpoint')
+  const puts = backend.calls
+    .filter((c) => c.kind === 'put')
+    .map((c) => (c.detail as { cls: string }).cls)
+    .filter((c) => c !== 'checkpoint')
   assert.equal(puts.at(-1), 'result', 'result.json is the last upload (K-092)')
   assert.ok(puts.indexOf('bundle') < puts.indexOf('result'))
   // the bundle carries no .harness file
   const verify = join(tmp, 'verify')
   execFileSync('git', ['clone', '-q', '--branch', 'main', origin, verify])
-  sh(verify, 'fetch', '-q', join(tmp, 'out-happy', 'artifacts', 'bundle--unit.bundle'), 'refs/heads/agent/run-1/u1:refs/heads/check')
-  assert.equal(sh(verify, 'ls-tree', '-r', '--name-only', 'check').split('\n').filter((p) => p.startsWith('.harness')).length, 0)
+  sh(
+    verify,
+    'fetch',
+    '-q',
+    join(tmp, 'out-happy', 'artifacts', 'bundle--unit.bundle'),
+    'refs/heads/agent/run-1/u1:refs/heads/check',
+  )
+  assert.equal(
+    sh(verify, 'ls-tree', '-r', '--name-only', 'check')
+      .split('\n')
+      .filter((p) => p.startsWith('.harness')).length,
+    0,
+  )
   const cfg = r.checkRuns.find((c) => c.gateId === 'cfg-is-target')
-  assert.equal(cfg?.exitCode, 0, 'the Check read the target ref config, not the Agent edit (D-13.4)')
+  assert.equal(
+    cfg?.exitCode,
+    0,
+    'the Check read the target ref config, not the Agent edit (D-13.4)',
+  )
   const report = cfg?.outputs.find((o) => o.path === 'report.json')
-  assert.ok(report && report.artifactRef && report.artifactRef !== 'report.json', 'a declared report.json is an output with its STO ref')
-  assert.equal(readFileSync(join(tmp, 'out-happy', 'artifacts', `log-tail--check-cfg-is-target-change--report.json`), 'utf8'), '{"ok":true}')
+  assert.ok(
+    report && report.artifactRef && report.artifactRef !== 'report.json',
+    'a declared report.json is an output with its STO ref',
+  )
+  assert.equal(
+    readFileSync(
+      join(tmp, 'out-happy', 'artifacts', `log-tail--check-cfg-is-target-change--report.json`),
+      'utf8',
+    ),
+    '{"ok":true}',
+  )
   const red = r.checkRuns.filter((c) => c.gateId === 'red')
   assert.equal(red[0].rerun?.firstExitCode, 1, 'rerunRedsOnce records only the second run')
   assert.equal(red[1]?.side, 'baseline', 'a red change side runs the baseline side')
-  assert.deepEqual(r.deliverables.map((d) => d.path), ['report.md'])
+  assert.deepEqual(
+    r.deliverables.map((d) => d.path),
+    ['report.md'],
+  )
   assert.equal(r.journal[0].kind, 'progress')
   console.log('ok sandbox happy path')
 
@@ -235,16 +356,34 @@ async function checkSandbox(): Promise<void> {
   sh(seed, 'push', '-q', 'origin', 'feature')
   const headSha = sh(seed, 'rev-parse', 'HEAD')
   const qaScript = `echo writing && echo t > feature.test && printf '[{"kind":"progress"}]' > .harness/journal.json && git add feature.test && git -c user.name=a -c user.email=a@x commit -qm "test: f" -m "AI-Contribution: ai-auto"`
-  const qa = await runSandbox('qa', spec(origin, {
-    attemptId: 'att-qa', repo: { cloneUrl: origin, ref: 'agent/run-1/qa', targetRef: 'main', peerRepos: [] },
-    change: { project: 'workbench-demo/sample-repo', sourceBranch: 'feature', headSha },
-    launch: { argv: ['sh', '-c', qaScript], env: {}, files: [], sessionIdShape: '.*', modelAlias: 'a' },
-  }))
+  const qa = await runSandbox(
+    'qa',
+    spec(origin, {
+      attemptId: 'att-qa',
+      repo: { cloneUrl: origin, ref: 'agent/run-1/qa', targetRef: 'main', peerRepos: [] },
+      change: { project: 'workbench-demo/sample-repo', sourceBranch: 'feature', headSha },
+      launch: {
+        argv: ['sh', '-c', qaScript],
+        env: {},
+        files: [],
+        sessionIdShape: '.*',
+        modelAlias: 'a',
+      },
+    }),
+  )
   assert.ok(qa.end.kind === 'done', JSON.stringify(qa.end))
   if (qa.end.kind === 'done') {
     assert.equal(qa.end.result.outcome, 'completed', JSON.stringify(qa.end.result.evidence))
-    assert.deepEqual(qa.end.result.change, { project: 'workbench-demo/sample-repo', sourceBranch: 'feature', headSha })
-    assert.equal(qa.end.result.unitBranch.commits, 1, 'only the test commit on top of the change head')
+    assert.deepEqual(qa.end.result.change, {
+      project: 'workbench-demo/sample-repo',
+      sourceBranch: 'feature',
+      headSha,
+    })
+    assert.equal(
+      qa.end.result.unitBranch.commits,
+      1,
+      'only the test commit on top of the change head',
+    )
   }
   console.log('ok sandbox qa change start')
 
@@ -252,24 +391,92 @@ async function checkSandbox(): Promise<void> {
   const manualBackend = new FakeBackend(join(tmp, 'out-manual'))
   manualBackend.manualState = 'humanAtWork'
   setTimeout(() => (manualBackend.manualState = 'done'), 2500)
-  const manual = await runSandbox('manual', spec(origin, {
-    attemptId: 'att-manual', mode: 'manual', repo: { cloneUrl: origin, ref: 'agent/run-1/manual', targetRef: 'main', peerRepos: [] },
-    workspaceChecks: [{ gateId: 'ok', profileKey: 'test', command: ['true'], configPaths: [], timeoutSec: 30, treeScope: 'whole', baseline: false, rerunRedsOnce: false }],
-  }), manualBackend)
-  assert.ok(manual.end.kind === 'done' && manual.end.result.outcome === 'completed', JSON.stringify(manual.end))
+  const manual = await runSandbox(
+    'manual',
+    spec(origin, {
+      attemptId: 'att-manual',
+      mode: 'manual',
+      repo: { cloneUrl: origin, ref: 'agent/run-1/manual', targetRef: 'main', peerRepos: [] },
+      workspaceChecks: [
+        {
+          gateId: 'ok',
+          profileKey: 'test',
+          command: ['true'],
+          configPaths: [],
+          timeoutSec: 30,
+          treeScope: 'whole',
+          baseline: false,
+          rerunRedsOnce: false,
+        },
+      ],
+    }),
+    manualBackend,
+  )
+  assert.ok(
+    manual.end.kind === 'done' && manual.end.result.outcome === 'completed',
+    JSON.stringify(manual.end),
+  )
   assert.ok(manualBackend.calls.filter((c) => c.kind === 'ping').length >= 2, 'idled across pings')
-  assert.ok(manual.end.kind === 'done' && manual.end.result.checkRuns[0]?.exitCode === 0, 'Checks ran after manual.done')
+  assert.ok(
+    manual.end.kind === 'done' && manual.end.result.checkRuns[0]?.exitCode === 0,
+    'Checks ran after manual.done',
+  )
   console.log('ok sandbox manual mode')
 
   // no commit -> core/agent:no-commit; spec with a harness var -> harness-var-override
-  const noCommit = await runSandbox('nocommit', spec(origin, { attemptId: 'att-2', launch: { argv: ['sh', '-c', 'echo hi'], env: {}, files: [], sessionIdShape: '.*', modelAlias: 'a' } }))
-  assert.ok(noCommit.end.kind === 'done' && noCommit.end.result.failureReason === 'core/agent:no-commit')
-  const override = await runSandbox('override', spec(origin, { attemptId: 'att-3', launch: { argv: ['true'], env: { HARNESS_X: '1' }, files: [], sessionIdShape: '.*', modelAlias: 'a' } }))
-  assert.ok(override.end.kind === 'done' && override.end.result.failureReason === 'core/runner:harness-var-override')
-  const egress = await runSandbox('egress', spec(origin, { attemptId: 'att-4', egressProbe: { allow: ['canary.invalid'], canary: 'canary.invalid' } }))
-  assert.ok(egress.end.kind === 'done' && egress.end.result.failureReason === 'core/runner:egress-policy')
-  const missing = await runSandbox('missing', spec(origin, { attemptId: 'att-5', repo: { cloneUrl: origin, ref: 'agent/x', targetRef: 'nope', peerRepos: [] } }))
-  assert.ok(missing.end.kind === 'done' && missing.end.result.failureReason === 'core/runner:ref-missing')
+  const noCommit = await runSandbox(
+    'nocommit',
+    spec(origin, {
+      attemptId: 'att-2',
+      launch: {
+        argv: ['sh', '-c', 'echo hi'],
+        env: {},
+        files: [],
+        sessionIdShape: '.*',
+        modelAlias: 'a',
+      },
+    }),
+  )
+  assert.ok(
+    noCommit.end.kind === 'done' && noCommit.end.result.failureReason === 'core/agent:no-commit',
+  )
+  const override = await runSandbox(
+    'override',
+    spec(origin, {
+      attemptId: 'att-3',
+      launch: {
+        argv: ['true'],
+        env: { HARNESS_X: '1' },
+        files: [],
+        sessionIdShape: '.*',
+        modelAlias: 'a',
+      },
+    }),
+  )
+  assert.ok(
+    override.end.kind === 'done' &&
+      override.end.result.failureReason === 'core/runner:harness-var-override',
+  )
+  const egress = await runSandbox(
+    'egress',
+    spec(origin, {
+      attemptId: 'att-4',
+      egressProbe: { allow: ['canary.invalid'], canary: 'canary.invalid' },
+    }),
+  )
+  assert.ok(
+    egress.end.kind === 'done' && egress.end.result.failureReason === 'core/runner:egress-policy',
+  )
+  const missing = await runSandbox(
+    'missing',
+    spec(origin, {
+      attemptId: 'att-5',
+      repo: { cloneUrl: origin, ref: 'agent/x', targetRef: 'nope', peerRepos: [] },
+    }),
+  )
+  assert.ok(
+    missing.end.kind === 'done' && missing.end.result.failureReason === 'core/runner:ref-missing',
+  )
   console.log('ok sandbox failure reasons')
 
   // cut-turn resume (K-106): a test adapter cuts every turn; the runner resumes 3 times then reports stream-cut
@@ -278,27 +485,71 @@ async function checkSandbox(): Promise<void> {
     cliFamily: 'mock-cli',
     credentialEnv: [],
     buildLaunch: () => ({ refused: 'core/agent:blind-run' }),
-    resumeSpec: (sid) => ({ argv: ['sh', '-c', cutAlways ? `echo '{"session_id":"${sid}"}'; echo CUT` : 'echo END'], env: {}, files: [], sessionIdShape: '^s-.+$', modelAlias: 'a' }),
+    resumeSpec: (sid) => ({
+      argv: ['sh', '-c', cutAlways ? `echo '{"session_id":"${sid}"}'; echo CUT` : 'echo END'],
+      env: {},
+      files: [],
+      sessionIdShape: '^s-.+$',
+      modelAlias: 'a',
+    }),
     stopInnerLoop: () => ({ signal: 'SIGINT' }),
     stopSequence: () => [{ signal: 'SIGKILL', afterMs: 0 }],
     parseEvent: (line) => {
       if (line.includes('session_id')) launches++
-      return line === 'CUT' ? [{ type: 'stream-cut' }] : line === 'END' ? [{ type: 'turn-end' }] : [{ type: 'cli-event', name: 'l', data: line }]
+      return line === 'CUT'
+        ? [{ type: 'stream-cut' }]
+        : line === 'END'
+          ? [{ type: 'turn-end' }]
+          : [{ type: 'cli-event', name: 'l', data: line }]
     },
   })
-  const cutLaunch = { argv: ['sh', '-c', `echo '{"session_id":"s-1"}'; echo CUT`], env: {}, files: [], sessionIdShape: '^s-.+$', modelAlias: 'a' }
+  const cutLaunch = {
+    argv: ['sh', '-c', `echo '{"session_id":"s-1"}'; echo CUT`],
+    env: {},
+    files: [],
+    sessionIdShape: '^s-.+$',
+    modelAlias: 'a',
+  }
   ADAPTER_FACTORIES['selfcheck-cut'] = () => cutAdapter(true)
-  const cut = await runSandbox('cut', spec(origin, { attemptId: 'att-6', adapter: { cliFamily: 'selfcheck-cut', module: '' }, launch: cutLaunch }))
-  assert.ok(cut.end.kind === 'done' && cut.end.result.failureReason === 'core/agent:stream-cut', JSON.stringify(cut.end))
+  const cut = await runSandbox(
+    'cut',
+    spec(origin, {
+      attemptId: 'att-6',
+      adapter: { cliFamily: 'selfcheck-cut', module: '' },
+      launch: cutLaunch,
+    }),
+  )
+  assert.ok(
+    cut.end.kind === 'done' && cut.end.result.failureReason === 'core/agent:stream-cut',
+    JSON.stringify(cut.end),
+  )
   assert.equal(launches, 4, 'first launch + 3 resumes')
   assert.ok(cut.end.kind === 'done' && cut.end.result.oob.includes('stream-cut'))
   ADAPTER_FACTORIES['selfcheck-cut'] = () => cutAdapter(false)
-  const healed = await runSandbox('healed', spec(origin, { attemptId: 'att-7', adapter: { cliFamily: 'selfcheck-cut', module: '' }, launch: cutLaunch }))
-  assert.ok(healed.end.kind === 'done' && healed.end.result.failureReason === 'core/agent:no-commit', 'resumed turn ended: not a stream-cut')
+  const healed = await runSandbox(
+    'healed',
+    spec(origin, {
+      attemptId: 'att-7',
+      adapter: { cliFamily: 'selfcheck-cut', module: '' },
+      launch: cutLaunch,
+    }),
+  )
+  assert.ok(
+    healed.end.kind === 'done' && healed.end.result.failureReason === 'core/agent:no-commit',
+    'resumed turn ended: not a stream-cut',
+  )
   // too little time left: no resume
   launches = 0
   ADAPTER_FACTORIES['selfcheck-cut'] = () => cutAdapter(true)
-  const late = await runSandbox('late', spec(origin, { attemptId: 'att-8', adapter: { cliFamily: 'selfcheck-cut', module: '' }, launch: cutLaunch, budgets: { durationSec: 59, tokens: 0 } }))
+  const late = await runSandbox(
+    'late',
+    spec(origin, {
+      attemptId: 'att-8',
+      adapter: { cliFamily: 'selfcheck-cut', module: '' },
+      launch: cutLaunch,
+      budgets: { durationSec: 59, tokens: 0 },
+    }),
+  )
   assert.ok(late.end.kind === 'done' && late.end.result.failureReason === 'core/agent:stream-cut')
   assert.equal(launches, 1, 'never resumes with < 60 s left')
   delete ADAPTER_FACTORIES['selfcheck-cut']
@@ -321,15 +572,56 @@ async function checkAgentUid(origin: string): Promise<void> {
     'git add b.txt && git -c user.name=a -c user.email=a@x commit -qm "feat: b" -m "AI-Contribution: ai-auto"',
   ].join(' && ')
   const file = join(tmp, 'uid.json')
-  writeFileSync(file, JSON.stringify(spec(origin, {
-    attemptId: 'att-uid', repo: { cloneUrl: origin, ref: 'agent/run-1/uid', targetRef: 'main', peerRepos: [] },
-    launch: { argv: ['sh', '-c', script], env: {}, files: [{ path: PROMPT_FILE, content: 'p' }], sessionIdShape: '.*', modelAlias: 'a' },
-    workspaceChecks: [
-      { gateId: 'whoami', profileKey: 'test', command: ['sh', '-c', 'id -u > report.json; cat ../../harness/token'], configPaths: [], timeoutSec: 30, treeScope: 'whole', baseline: false, rerunRedsOnce: false, outputs: ['report.json'] },
-      { gateId: 'model', profileKey: 'lint', command: ['sh', '-c', 'cat ../../harness/model-token'], configPaths: [], timeoutSec: 30, treeScope: 'whole', baseline: false, rerunRedsOnce: false },
-      { gateId: 'out-link', profileKey: 'lint', command: ['sh', '-c', 'ln -sf ../../harness/token report.json'], configPaths: [], timeoutSec: 30, treeScope: 'whole', baseline: false, rerunRedsOnce: false, outputs: ['report.json'] },
-    ],
-  })))
+  writeFileSync(
+    file,
+    JSON.stringify(
+      spec(origin, {
+        attemptId: 'att-uid',
+        repo: { cloneUrl: origin, ref: 'agent/run-1/uid', targetRef: 'main', peerRepos: [] },
+        launch: {
+          argv: ['sh', '-c', script],
+          env: {},
+          files: [{ path: PROMPT_FILE, content: 'p' }],
+          sessionIdShape: '.*',
+          modelAlias: 'a',
+        },
+        workspaceChecks: [
+          {
+            gateId: 'whoami',
+            profileKey: 'test',
+            command: ['sh', '-c', 'id -u > report.json; cat ../../harness/token'],
+            configPaths: [],
+            timeoutSec: 30,
+            treeScope: 'whole',
+            baseline: false,
+            rerunRedsOnce: false,
+            outputs: ['report.json'],
+          },
+          {
+            gateId: 'model',
+            profileKey: 'lint',
+            command: ['sh', '-c', 'cat ../../harness/model-token'],
+            configPaths: [],
+            timeoutSec: 30,
+            treeScope: 'whole',
+            baseline: false,
+            rerunRedsOnce: false,
+          },
+          {
+            gateId: 'out-link',
+            profileKey: 'lint',
+            command: ['sh', '-c', 'ln -sf ../../harness/token report.json'],
+            configPaths: [],
+            timeoutSec: 30,
+            treeScope: 'whole',
+            baseline: false,
+            rerunRedsOnce: false,
+            outputs: ['report.json'],
+          },
+        ],
+      }),
+    ),
+  )
   const out = join(tmp, 'out-uid')
   const r = await sandbox(file, out, undefined, agent)
   assert.ok(r.end.kind === 'done', JSON.stringify(r.end))
@@ -338,15 +630,44 @@ async function checkAgentUid(origin: string): Promise<void> {
   assert.equal(res.outcome, 'completed', JSON.stringify(res.evidence))
   const who = res.checkRuns.find((c) => c.gateId === 'whoami')
   assert.notEqual(who?.exitCode, 0, 'a Check cannot read /harness/token')
-  assert.equal(readFileSync(join(out, 'artifacts', 'log-tail--check-whoami-change--report.json'), 'utf8').trim(), '1000', 'Checks run as the Agent uid')
-  assert.notEqual(res.checkRuns.find((c) => c.gateId === 'model')?.exitCode, 0, 'a Check cannot read /harness/model-token')
-  assert.equal(res.checkRuns.find((c) => c.gateId === 'out-link')?.outputs.some((o) => o.path === 'report.json'), false, 'a symlinked output is not read')
-  assert.deepEqual(res.deliverables.map((d) => d.path), ['ok.md'], 'a symlinked deliverable is not read')
+  assert.equal(
+    readFileSync(
+      join(out, 'artifacts', 'log-tail--check-whoami-change--report.json'),
+      'utf8',
+    ).trim(),
+    '1000',
+    'Checks run as the Agent uid',
+  )
+  assert.notEqual(
+    res.checkRuns.find((c) => c.gateId === 'model')?.exitCode,
+    0,
+    'a Check cannot read /harness/model-token',
+  )
+  assert.equal(
+    res.checkRuns
+      .find((c) => c.gateId === 'out-link')
+      ?.outputs.some((o) => o.path === 'report.json'),
+    false,
+    'a symlinked output is not read',
+  )
+  assert.deepEqual(
+    res.deliverables.map((d) => d.path),
+    ['ok.md'],
+    'a symlinked deliverable is not read',
+  )
   assert.equal(res.rejections, undefined, 'a symlinked rejections.json is not read')
   assert.equal(res.unitBranch.commits, 1)
-  const leaked = execFileSync('sh', ['-c', 'grep -rl sandbox-runner-token "$1" || true', 'sh', out], { stdio: 'pipe' }).toString().trim()
+  const leaked = execFileSync(
+    'sh',
+    ['-c', 'grep -rl sandbox-runner-token "$1" || true', 'sh', out],
+    { stdio: 'pipe' },
+  )
+    .toString()
+    .trim()
   assert.equal(leaked, '', 'the runner token is in no upload')
-  console.log('ok agent uid: Checks and CLI cannot read the tokens; symlinks are read with Agent rights')
+  console.log(
+    'ok agent uid: Checks and CLI cannot read the tokens; symlinks are read with Agent rights',
+  )
 }
 
 // ---------------------------------------------------------------- FF-22 (dev Postgres)
@@ -361,15 +682,28 @@ async function part2(): Promise<void> {
     // FIX-CORE 9: a re-grant for the same Attempt revokes its earlier pair
     const a0 = await tokens.grant({ attemptId: `${run}-R`, runId: run, durationBudgetSec: 600 })
     await tokens.grant({ attemptId: `${run}-R`, runId: run, durationBudgetSec: 600 })
-    assert.equal((await tokens.verify(a0.runnerToken, 'heartbeat')).ok, false, 're-grant: old runner token dead')
-    assert.equal((await tokens.verify(a0.modelToken, 'model')).ok, false, 're-grant: old model token dead')
+    assert.equal(
+      (await tokens.verify(a0.runnerToken, 'heartbeat')).ok,
+      false,
+      're-grant: old runner token dead',
+    )
+    assert.equal(
+      (await tokens.verify(a0.modelToken, 'model')).ok,
+      false,
+      're-grant: old model token dead',
+    )
     const bearer = (t: string) => `Bearer ${t}`
 
     const own = await authorizeRunnerCall(tokens, bearer(a.runnerToken), 'heartbeat', `${run}-A`)
     assert.ok(own.ok && own.attemptId === `${run}-A`)
     const cross = await authorizeRunnerCall(tokens, bearer(a.runnerToken), 'result', `${run}-B`)
     assert.ok(!cross.ok && cross.status === 403, "A's runner token for B is 403 (FF-22)")
-    const crossUpload = await authorizeRunnerCall(tokens, bearer(a.runnerToken), 'upload', `${run}-B`)
+    const crossUpload = await authorizeRunnerCall(
+      tokens,
+      bearer(a.runnerToken),
+      'upload',
+      `${run}-B`,
+    )
     assert.ok(!crossUpload.ok && crossUpload.status === 403)
     for (const scope of ['heartbeat', 'upload', 'result'] as const) {
       const m = await authorizeRunnerCall(tokens, bearer(a.modelToken), scope, `${run}-A`)
@@ -377,14 +711,23 @@ async function part2(): Promise<void> {
     }
     const model = await tokens.verify(a.modelToken, 'model')
     assert.ok(model.ok && model.attemptId === `${run}-A`)
-    assert.ok(!(await authorizeRunnerCall(tokens, bearer('wbr_' + 'x'.repeat(43)), 'heartbeat', `${run}-A`)).ok)
+    assert.ok(
+      !(await authorizeRunnerCall(tokens, bearer('wbr_' + 'x'.repeat(43)), 'heartbeat', `${run}-A`))
+        .ok,
+    )
     assert.ok(!(await authorizeRunnerCall(tokens, undefined, 'heartbeat', `${run}-A`)).ok)
     assert.equal(await tokens.revokeAttempt(`${run}-A`, 'attempt-end'), 2)
     const revoked = await tokens.verify(a.runnerToken, 'heartbeat')
     assert.ok(!revoked.ok && revoked.refusal === 'revoked')
-    assert.ok((await authorizeRunnerCall(tokens, bearer(b.runnerToken), 'heartbeat', `${run}-B`)).ok, 'B unaffected')
+    assert.ok(
+      (await authorizeRunnerCall(tokens, bearer(b.runnerToken), 'heartbeat', `${run}-B`)).ok,
+      'B unaffected',
+    )
     assert.equal(await tokens.revokeRun(run, 'kill'), 2)
-    const stored = await pool.query(`select count(*)::int as n from rnr_attempt_token where token_hash in ($1, $2)`, [a.runnerToken, b.runnerToken])
+    const stored = await pool.query(
+      `select count(*)::int as n from rnr_attempt_token where token_hash in ($1, $2)`,
+      [a.runnerToken, b.runnerToken],
+    )
     assert.equal(stored.rows[0].n, 0, 'only hashes are stored')
     console.log('ok FF-22 token binding')
   })
@@ -393,17 +736,39 @@ async function part2(): Promise<void> {
 // FIX-CORE 8g: one checkpoint at a time (tick and terminate share it); after 410/401 terminate starts none.
 async function checkCheckpointSerial(): Promise<void> {
   const origin = join(tmp, 'cp-origin.git') // never cloned: only the checkpoint path runs
-  const mk = (): Runner => new Runner(spec(origin, {}), {
-    harnessDir: join(tmp, 'cp-h'), workDir: join(tmp, 'cp-w'), spoolDir: join(tmp, 'cp-s'), agentHome: join(tmp, 'cp-a'),
-    podName: 'p', backend: new FakeBackend(join(tmp, 'out-cp')), timing: realTiming, log: () => undefined,
-  })
-  for (const d of ['cp-h', 'cp-w', 'cp-s', 'cp-a', 'out-cp']) mkdirSync(join(tmp, d), { recursive: true })
-  let active = 0, max = 0, writes = 0
-  const slow = async (): Promise<void> => { writes++; active++; max = Math.max(max, active); await new Promise((r) => setTimeout(r, 50)); active-- }
-  const r = mk() as unknown as { writeCheckpoint: () => Promise<void>; checkpoint: () => Promise<void>; terminate: () => Promise<void>; stopStatus: number }
+  const mk = (): Runner =>
+    new Runner(spec(origin, {}), {
+      harnessDir: join(tmp, 'cp-h'),
+      workDir: join(tmp, 'cp-w'),
+      spoolDir: join(tmp, 'cp-s'),
+      agentHome: join(tmp, 'cp-a'),
+      podName: 'p',
+      backend: new FakeBackend(join(tmp, 'out-cp')),
+      timing: realTiming,
+      log: () => undefined,
+    })
+  for (const d of ['cp-h', 'cp-w', 'cp-s', 'cp-a', 'out-cp'])
+    mkdirSync(join(tmp, d), { recursive: true })
+  let active = 0,
+    max = 0,
+    writes = 0
+  const slow = async (): Promise<void> => {
+    writes++
+    active++
+    max = Math.max(max, active)
+    await new Promise((r) => setTimeout(r, 50))
+    active--
+  }
+  const r = mk() as unknown as {
+    writeCheckpoint: () => Promise<void>
+    checkpoint: () => Promise<void>
+    terminate: () => Promise<void>
+    stopStatus: number
+  }
   r.writeCheckpoint = slow
   await Promise.all([r.checkpoint(), r.checkpoint(), r.terminate()])
-  assert.equal(max, 1, 'never two checkpoint writers'); assert.equal(writes, 1, 'tick and terminate shared the in-flight checkpoint')
+  assert.equal(max, 1, 'never two checkpoint writers')
+  assert.equal(writes, 1, 'tick and terminate shared the in-flight checkpoint')
   const g = mk() as unknown as typeof r
   writes = 0
   g.writeCheckpoint = slow

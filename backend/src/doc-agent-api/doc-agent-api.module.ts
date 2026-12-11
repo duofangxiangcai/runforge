@@ -44,10 +44,7 @@ import { KbModule } from '../core/kb/kb.module'
 import { KbWriteModule } from '../core/kb/write/kb-write.module'
 import { TextGenModule } from '../core/textgen/textgen.module'
 import { AgentRegisterModule } from '../runtime/agt/agent-register.module'
-import {
-  admittedTextGeneration,
-  type TextGenerator,
-} from '../runtime/agt/admitted-text-generation'
+import { admittedTextGeneration, type TextGenerator } from '../runtime/agt/admitted-text-generation'
 import { IN_PROCESS_AGENTS } from '../runtime/agt/in-process-agents'
 import { WriteGateService } from '../core/kb/write/write-gate.service'
 import { NotificationModule } from '../notification/notification.module'

@@ -9,9 +9,8 @@ vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-  ElMessage: { error: vi.fn(), success: vi.fn() },
-  ElMessageBox: { confirm: vi.fn() },
-
+    ElMessage: { error: vi.fn(), success: vi.fn() },
+    ElMessageBox: { confirm: vi.fn() },
   }
 })
 vi.mock('@/i18n/composable', () => ({

@@ -18,11 +18,18 @@ const manifest = (id: string, describe: string): RulePlugin['manifest'] => ({
   describe,
   failureReasons: [],
   factsIn: ['core.run@1'],
-  paramsSchema: { type: 'object', required: ['repeat'], properties: { repeat: { type: 'string', minLength: 1 } } },
+  paramsSchema: {
+    type: 'object',
+    required: ['repeat'],
+    properties: { repeat: { type: 'string', minLength: 1 } },
+  },
 })
 
 export const REPEAT_HAS_NEXT: RulePlugin = registerPlugin({
-  manifest: manifest(REPEAT_HAS_NEXT_RULE, 'True iff the Repeat has another instance after the current one'),
+  manifest: manifest(
+    REPEAT_HAS_NEXT_RULE,
+    'True iff the Repeat has another instance after the current one',
+  ),
   test: (facts, params) => remaining(facts, params) > 0,
 })
 export const REPEAT_DONE: RulePlugin = registerPlugin({

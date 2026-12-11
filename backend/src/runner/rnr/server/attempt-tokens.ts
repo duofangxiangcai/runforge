@@ -26,7 +26,13 @@ const mint = (prefix: string): string => `${prefix}_${randomBytes(32).toString('
 export class AttemptTokens {
   constructor(private readonly pool: Pool) {}
 
-  async grant(a: { attemptId: string; runId: string; ticketRef?: string; durationBudgetSec: number; graceSec?: number }): Promise<{
+  async grant(a: {
+    attemptId: string
+    runId: string
+    ticketRef?: string
+    durationBudgetSec: number
+    graceSec?: number
+  }): Promise<{
     runnerToken: string
     modelToken: string
     exp: string
@@ -48,7 +54,16 @@ export class AttemptTokens {
          values ($1, 'runner', $2, $5, $6, $7, now() + make_interval(secs => $8)),
                 ($3, 'model',  $4, $5, $6, $7, now() + make_interval(secs => $8))
          returning exp`,
-        [hashToken(runnerToken), SCOPES.runner, hashToken(modelToken), SCOPES.model, a.attemptId, a.runId, a.ticketRef ?? null, ttl],
+        [
+          hashToken(runnerToken),
+          SCOPES.runner,
+          hashToken(modelToken),
+          SCOPES.model,
+          a.attemptId,
+          a.runId,
+          a.ticketRef ?? null,
+          ttl,
+        ],
       )
       await client.query('commit')
       return { runnerToken, modelToken, exp: rows[0].exp.toISOString() }
@@ -79,7 +94,13 @@ export class AttemptTokens {
     if (!r) return { ok: false, refusal: 'token-invalid' }
     if (r.revoked || r.expired) return { ok: false, refusal: 'revoked' }
     if (!r.scopes.includes(scope)) return { ok: false, refusal: 'token-scope' }
-    return { ok: true, attemptId: r.attempt_id, runId: r.run_id, kind: r.kind, ...(r.ticket_ref ? { ticketRef: r.ticket_ref } : {}) }
+    return {
+      ok: true,
+      attemptId: r.attempt_id,
+      runId: r.run_id,
+      kind: r.kind,
+      ...(r.ticket_ref ? { ticketRef: r.ticket_ref } : {}),
+    }
   }
 
   async revokeAttempt(attemptId: string, why: string): Promise<number> {
@@ -100,10 +121,18 @@ export class AttemptTokens {
 }
 
 export interface TokenVerifier {
-  verify(bearer: string, scope: TokenScope): Promise<{ ok: true; attemptId: string; runId: string; ticketRef?: string } | { ok: false; refusal: TokenRefusal }>
+  verify(
+    bearer: string,
+    scope: TokenScope,
+  ): Promise<
+    | { ok: true; attemptId: string; runId: string; ticketRef?: string }
+    | { ok: false; refusal: TokenRefusal }
+  >
 }
 
-export type GuardResult = { ok: true; attemptId: string; runId: string; ticketRef?: string } | { ok: false; status: 401 | 403; message: string; tokenAttemptId?: string }
+export type GuardResult =
+  | { ok: true; attemptId: string; runId: string; ticketRef?: string }
+  | { ok: false; status: 401 | 403; message: string; tokenAttemptId?: string }
 
 /** VEX §9.13: invalid / revoked / wrong-scope token 401; a token for another Attempt 403 (FF-22). */
 export async function authorizeRunnerCall(
@@ -116,6 +145,17 @@ export async function authorizeRunnerCall(
   if (!bearer) return { ok: false, status: 401, message: 'runner token required' }
   const c = await tokens.verify(bearer, scope)
   if (!c.ok) return { ok: false, status: 401, message: c.refusal }
-  if (c.attemptId !== pathAttemptId) return { ok: false, status: 403, message: 'token is for another attempt', tokenAttemptId: c.attemptId }
-  return { ok: true, attemptId: c.attemptId, runId: c.runId, ...(c.ticketRef ? { ticketRef: c.ticketRef } : {}) }
+  if (c.attemptId !== pathAttemptId)
+    return {
+      ok: false,
+      status: 403,
+      message: 'token is for another attempt',
+      tokenAttemptId: c.attemptId,
+    }
+  return {
+    ok: true,
+    attemptId: c.attemptId,
+    runId: c.runId,
+    ...(c.ticketRef ? { ticketRef: c.ticketRef } : {}),
+  }
 }

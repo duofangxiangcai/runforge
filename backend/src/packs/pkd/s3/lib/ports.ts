@@ -4,9 +4,22 @@
 import type { PortRead } from '../../../lib/plugin'
 import type { WriteCtx, WriteOutcomeView } from '../../shared/ports'
 
-type Ctx = { correlation: Record<string, string | undefined>; deadline?: string; signal?: AbortSignal; fresh?: boolean }
+type Ctx = {
+  correlation: Record<string, string | undefined>
+  deadline?: string
+  signal?: AbortSignal
+  fresh?: boolean
+}
 
-export const CI_CAUSES = ['green', 'retry', 'transient', 'infra', 'target-red', 'code', 'unclear'] as const
+export const CI_CAUSES = [
+  'green',
+  'retry',
+  'transient',
+  'infra',
+  'target-red',
+  'code',
+  'unclear',
+] as const
 export type CiCauseName = (typeof CI_CAUSES)[number]
 
 /** CIO's record for one pipeline (A-13), as `pkd.ci-cause@1` carries it. */
@@ -26,7 +39,12 @@ export interface CiCauseReadPort {
   current?(sel: CiSelection, ctx: Ctx): Promise<PortRead<CiCauseRecord>>
 }
 // `sourceBranch` names an MR by its branch (PKT's toolchain / binding MR) instead of a commit.
-export type CiSelection = { project: string; of: 'mrHead' | 'mergeCommit'; sha: string | null; sourceBranch?: string }
+export type CiSelection = {
+  project: string
+  of: 'mrHead' | 'mergeCommit'
+  sha: string | null
+  sourceBranch?: string
+}
 
 export interface MrRef {
   project: string
@@ -61,11 +79,22 @@ export interface ApprovalView {
 
 export interface MrReadPort {
   readMr(ref: MrRef, ctx: Ctx): Promise<PortRead<MrFactsView>>
-  listMrs(project: string, filter: { state?: string; sourceBranch?: string }, ctx: Ctx): Promise<PortRead<MrFactsView[]>>
-  readPipelines(project: string, sel: { sha?: string; mrIid?: number }, ctx: Ctx): Promise<PortRead<PipelineView[]>>
+  listMrs(
+    project: string,
+    filter: { state?: string; sourceBranch?: string },
+    ctx: Ctx,
+  ): Promise<PortRead<MrFactsView[]>>
+  readPipelines(
+    project: string,
+    sel: { sha?: string; mrIid?: number },
+    ctx: Ctx,
+  ): Promise<PortRead<PipelineView[]>>
   readApprovals(ref: MrRef, ctx: Ctx): Promise<PortRead<ApprovalView>>
   // Last push time (system note "added N commits") and changed-file count; not on the EXT port yet.
-  readMrActivity?(ref: MrRef, ctx: Ctx): Promise<PortRead<{ lastPushAt: string | null; changedFiles: number }>>
+  readMrActivity?(
+    ref: MrRef,
+    ctx: Ctx,
+  ): Promise<PortRead<{ lastPushAt: string | null; changedFiles: number }>>
 }
 
 export type GitHostOp =
@@ -76,7 +105,10 @@ export type GitHostOp =
 
 export interface MrWritePort {
   undraft(ref: MrRef, w: WriteCtx): Promise<WriteOutcomeView<void>>
-  merge(ref: MrRef, w: WriteCtx & { expect: string; message?: string }): Promise<WriteOutcomeView<{ mergeSha: string }>>
+  merge(
+    ref: MrRef,
+    w: WriteCtx & { expect: string; message?: string },
+  ): Promise<WriteOutcomeView<{ mergeSha: string }>>
   comment(ref: MrRef, body: string, w: WriteCtx): Promise<WriteOutcomeView<{ noteId: number }>>
   confirm(op: GitHostOp, w: WriteCtx): Promise<PortRead<{ applied: boolean; value?: unknown }>>
 }
@@ -89,8 +121,19 @@ export interface GitPushPort {
   confirm(op: GitHostOp, w: WriteCtx): Promise<PortRead<{ applied: boolean; value?: unknown }>>
 }
 
-export const ctxOf = (req: { meta: { runId: string | null; entryKey: string | null; attemptId: string | null }; deadline: string; signal: AbortSignal }, fresh = false): Ctx => ({
-  correlation: { runId: req.meta.runId ?? undefined, entryKey: req.meta.entryKey ?? undefined, attemptId: req.meta.attemptId ?? undefined },
+export const ctxOf = (
+  req: {
+    meta: { runId: string | null; entryKey: string | null; attemptId: string | null }
+    deadline: string
+    signal: AbortSignal
+  },
+  fresh = false,
+): Ctx => ({
+  correlation: {
+    runId: req.meta.runId ?? undefined,
+    entryKey: req.meta.entryKey ?? undefined,
+    attemptId: req.meta.attemptId ?? undefined,
+  },
   deadline: req.deadline,
   signal: req.signal,
   ...(fresh ? { fresh: true } : {}),

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Runforge web UI (Vue 3, Vite, Element Plus)",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "https://github.com/duofangxiangcai/runforge.git"

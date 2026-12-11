@@ -3,7 +3,13 @@
 import type { FactBag, JsonValue, RuleManifest, RulePlugin } from '../../../visit/ph/sdk'
 import { contentOf, isObj, manifestOf, str } from '../../lib/plugin'
 import { diffFiles, touches } from '../s3/lib/facts'
-import { currentLevel, ladderOf, previousLevelReleased, releaseEntries, type Level } from './lib/release'
+import {
+  currentLevel,
+  ladderOf,
+  previousLevelReleased,
+  releaseEntries,
+  type Level,
+} from './lib/release'
 
 const m = (id: string) => manifestOf<RuleManifest>(id)
 
@@ -11,7 +17,8 @@ const m = (id: string) => manifestOf<RuleManifest>(id)
 function runLevel(facts: FactBag, ladder: readonly Level[]): Level | null {
   const run = contentOf<Record<string, JsonValue>>(facts, 'core.run@1')
   if (!run) return null
-  const pick = (v: JsonValue | undefined): number | null => (isObj(v) && typeof v.index === 'number' ? v.index : null)
+  const pick = (v: JsonValue | undefined): number | null =>
+    isObj(v) && typeof v.index === 'number' ? v.index : null
   const index = pick(run.repeat) ?? pick(run.level)
   return index === null ? null : (ladder.find((l) => l.index === index) ?? null)
 }

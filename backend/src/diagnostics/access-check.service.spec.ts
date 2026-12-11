@@ -76,7 +76,10 @@ describe('AccessCheckService', () => {
       expect(c.hint).not.toContain('Keycloak')
     })
     it('warns when none of the groups is mapped, naming where mappings are set', async () => {
-      const c = await byId(build({ acct: account({ groups: ['/workbench-demo/side-cn'] }) }), 'me.account')
+      const c = await byId(
+        build({ acct: account({ groups: ['/workbench-demo/side-cn'] }) }),
+        'me.account',
+      )
       expect(c.status).toBe('warn')
       expect(c.reason).toContain('none of your groups is mapped to a role: /workbench-demo/side-cn')
       expect(c.hint).toContain('Group role mapping')

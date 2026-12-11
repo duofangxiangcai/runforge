@@ -420,12 +420,7 @@ function parseFeedbackCap(raw: string | undefined): number {
   // `WikiEventService` and `FreshnessScanService` are what `KbApiModule`'s
   // event receiver and freshness driver are built over. They are services over the
   // one gate and the one configuration, not collaborators a second gate could be bound from.
-  exports: [
-    WriteGateService,
-    WRITE_CORPUS,
-    WikiEventService,
-    FreshnessScanService,
-  ],
+  exports: [WriteGateService, WRITE_CORPUS, WikiEventService, FreshnessScanService],
 })
 export class KbWriteModule implements OnApplicationBootstrap {
   constructor(@Inject(DRAFT_STORE) private readonly drafts: DraftStorePort) {}

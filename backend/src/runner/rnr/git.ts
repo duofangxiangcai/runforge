@@ -10,7 +10,12 @@ import { sha256Hex } from '../../core/util/sha256'
 // Git as the runner uses it: clone / fetch only (G-EXT-1: the Unit branch leaves as a git bundle via
 // STO, EXT pushes), tree hashes for the verdictKey, and the post-agent review of commits.
 
-export const RUNNER_IDENTITY = ['-c', 'user.name=workbench-runner', '-c', 'user.email=runner@workbench.invalid']
+export const RUNNER_IDENTITY = [
+  '-c',
+  'user.name=workbench-runner',
+  '-c',
+  'user.email=runner@workbench.invalid',
+]
 export const CI_PATHS = ['.gitlab-ci.yml', 'ci/'] // JDG default ciPaths (I-3)
 const RUNNER_TRAILER_VALUE = 'ai-auto'
 
@@ -37,7 +42,10 @@ let agentIds: AgentIds | undefined
 export function gitRunsAs(ids: AgentIds | undefined): void {
   agentIds = ids
 }
-const asAgent = () => (agentIds ? { uid: agentIds.uid, gid: agentIds.gid, env: { ...GIT_ENV(), HOME: agentIds.home } } : { env: GIT_ENV() })
+const asAgent = () =>
+  agentIds
+    ? { uid: agentIds.uid, gid: agentIds.gid, env: { ...GIT_ENV(), HOME: agentIds.home } }
+    : { env: GIT_ENV() }
 
 export function git(dir: string | null, args: string[], timeoutMs = 120_000): Promise<RunOut> {
   return run('git', dir ? ['-C', dir, ...args] : args, { ...asAgent(), timeoutMs })
@@ -54,10 +62,15 @@ export function withoutUserinfo(url: string): string {
   return url.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i, '$1')
 }
 
-export type GitFailure = 'core/runner:ref-missing' | 'core/runner:clone-auth-rejected' | 'core/runner:clone-transient'
+export type GitFailure =
+  | 'core/runner:ref-missing'
+  | 'core/runner:clone-auth-rejected'
+  | 'core/runner:clone-transient'
 
-const AUTH = /authentication failed|could not read username|http basic: access denied|returned error: 40[13]|403 forbidden|permission denied/i
-const MISSING = /not found|does not appear to be a git repository|couldn't find remote ref|remote branch .* not found|returned error: 404|invalid refspec/i
+const AUTH =
+  /authentication failed|could not read username|http basic: access denied|returned error: 40[13]|403 forbidden|permission denied/i
+const MISSING =
+  /not found|does not appear to be a git repository|couldn't find remote ref|remote branch .* not found|returned error: 404|invalid refspec/i
 
 /** Classifies a failed git network call (W1/W3): auth and missing are config, anything else transient. */
 export function classifyGitError(stderr: string): GitFailure {
@@ -94,30 +107,65 @@ export async function cloneUnit(
   repo: { cloneUrl: string; ref: string; targetRef: string },
   timing: Timing,
   opts: { unitMustExist: boolean; start?: { branch: string; sha: string } },
-): Promise<{ ok: true; baseHead: string; targetHead: string } | { ok: false; reason: GitFailure; detail: string }> {
-  if (repo.ref === repo.targetRef) return { ok: false, reason: 'core/runner:ref-missing', detail: 'unit ref equals target ref' }
-  const cloned = await withGitRetry(() => git(null, ['clone', '--quiet', '--branch', repo.targetRef, repo.cloneUrl, dir], 600_000), timing)
+): Promise<
+  | { ok: true; baseHead: string; targetHead: string }
+  | { ok: false; reason: GitFailure; detail: string }
+> {
+  if (repo.ref === repo.targetRef)
+    return { ok: false, reason: 'core/runner:ref-missing', detail: 'unit ref equals target ref' }
+  const cloned = await withGitRetry(
+    () => git(null, ['clone', '--quiet', '--branch', repo.targetRef, repo.cloneUrl, dir], 600_000),
+    timing,
+  )
   if (!cloned.ok) return cloned
   const unit = await withGitRetry(
-    () => git(dir, ['fetch', '--quiet', 'origin', `+refs/heads/${repo.ref}:refs/remotes/origin/${repo.ref}`], 300_000),
+    () =>
+      git(
+        dir,
+        ['fetch', '--quiet', 'origin', `+refs/heads/${repo.ref}:refs/remotes/origin/${repo.ref}`],
+        300_000,
+      ),
     timing,
   )
   const unitExists = unit.ok
   if (!unit.ok && unit.reason !== 'core/runner:ref-missing') return unit
-  if (!unitExists && opts.unitMustExist) return { ok: false, reason: 'core/runner:ref-missing', detail: `unit branch ${repo.ref} missing` }
+  if (!unitExists && opts.unitMustExist)
+    return {
+      ok: false,
+      reason: 'core/runner:ref-missing',
+      detail: `unit branch ${repo.ref} missing`,
+    }
   // A new Unit branch starts at the change under test when there is one (S3: tests on top of the change head).
   let startAt = `origin/${repo.targetRef}`
   if (!unitExists && opts.start) {
     const s = opts.start
-    const f = await withGitRetry(() => git(dir, ['fetch', '--quiet', 'origin', `+refs/heads/${s.branch}:refs/remotes/origin/${s.branch}`], 300_000), timing)
+    const f = await withGitRetry(
+      () =>
+        git(
+          dir,
+          ['fetch', '--quiet', 'origin', `+refs/heads/${s.branch}:refs/remotes/origin/${s.branch}`],
+          300_000,
+        ),
+      timing,
+    )
     if (!f.ok) return f
     if ((await git(dir, ['cat-file', '-e', `${s.sha}^{commit}`])).code !== 0) {
-      return { ok: false, reason: 'core/runner:ref-missing', detail: `change head ${s.sha} not on ${s.branch}` }
+      return {
+        ok: false,
+        reason: 'core/runner:ref-missing',
+        detail: `change head ${s.sha} not on ${s.branch}`,
+      }
     }
     startAt = s.sha
   }
   await gitOk(dir, ['remote', 'set-url', 'origin', withoutUserinfo(repo.cloneUrl)])
-  await gitOk(dir, ['checkout', '--quiet', '-B', repo.ref, unitExists ? `origin/${repo.ref}` : startAt])
+  await gitOk(dir, [
+    'checkout',
+    '--quiet',
+    '-B',
+    repo.ref,
+    unitExists ? `origin/${repo.ref}` : startAt,
+  ])
   const targetHead = await gitOk(dir, ['rev-parse', `origin/${repo.targetRef}`])
   return { ok: true, baseHead: await gitOk(dir, ['rev-parse', 'HEAD']), targetHead }
 }
@@ -139,13 +187,39 @@ export async function commitCount(dir: string, baseHead: string): Promise<number
  * reported as evidence (EXT normalises authors and trailers on push, K-130; identity is never read from
  * a trailer).
  */
-export async function reviewCommits(dir: string, baseHead: string): Promise<{ strippedHarness: boolean; missingTrailer: string[] }> {
-  const leaked = await gitOk(dir, ['diff', '--name-only', baseHead, 'HEAD', '--', '.harness', 'node_modules'])
+export async function reviewCommits(
+  dir: string,
+  baseHead: string,
+): Promise<{ strippedHarness: boolean; missingTrailer: string[] }> {
+  const leaked = await gitOk(dir, [
+    'diff',
+    '--name-only',
+    baseHead,
+    'HEAD',
+    '--',
+    '.harness',
+    'node_modules',
+  ])
   let strippedHarness = false
   if (leaked) {
-    await gitOk(dir, ['rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '--', '.harness', 'node_modules'])
-    await gitOk(dir, [...RUNNER_IDENTITY, 'commit', '--quiet', '--no-verify', '-m',
-      `chore(harness): drop harness files from the unit branch\n\nAI-Contribution: ${RUNNER_TRAILER_VALUE}\n`])
+    await gitOk(dir, [
+      'rm',
+      '-r',
+      '--cached',
+      '--quiet',
+      '--ignore-unmatch',
+      '--',
+      '.harness',
+      'node_modules',
+    ])
+    await gitOk(dir, [
+      ...RUNNER_IDENTITY,
+      'commit',
+      '--quiet',
+      '--no-verify',
+      '-m',
+      `chore(harness): drop harness files from the unit branch\n\nAI-Contribution: ${RUNNER_TRAILER_VALUE}\n`,
+    ])
     strippedHarness = true
   }
   const log = await gitOk(dir, ['log', '--no-merges', '--format=%H%x00%B%x1e', `${baseHead}..HEAD`])
@@ -163,7 +237,12 @@ export async function reviewCommits(dir: string, baseHead: string): Promise<{ st
  * Writes the Unit branch as a git bundle (commits since base; the head commit alone when there are none).
  * After hand-off `file` must be in a directory the Agent uid can write; it is read back with its rights.
  */
-export async function writeBundle(dir: string, ref: string, baseHead: string, file: string): Promise<{ head: string; commits: number; digest: string; bytes: Buffer }> {
+export async function writeBundle(
+  dir: string,
+  ref: string,
+  baseHead: string,
+  file: string,
+): Promise<{ head: string; commits: number; digest: string; bytes: Buffer }> {
   const head = await gitOk(dir, ['rev-parse', 'HEAD'])
   const commits = await commitCount(dir, baseHead)
   const range = commits > 0 ? [`refs/heads/${ref}`, `^${baseHead}`] : [`refs/heads/${ref}`, '-1']
@@ -173,7 +252,10 @@ export async function writeBundle(dir: string, ref: string, baseHead: string, fi
 }
 
 /** Tree hashes for the verdictKey (JDG): the whole tree and the code tree without ciPaths. */
-export async function treeHashes(dir: string, rev: string): Promise<{ whole: string; codeNoCi: string }> {
+export async function treeHashes(
+  dir: string,
+  rev: string,
+): Promise<{ whole: string; codeNoCi: string }> {
   const whole = await gitOk(dir, ['rev-parse', `${rev}^{tree}`])
   const listing = await gitOk(dir, ['ls-tree', '-r', '--full-tree', rev])
   const code = listing
@@ -188,6 +270,9 @@ export async function treeHashes(dir: string, rev: string): Promise<{ whole: str
 
 /** Reads one file at a ref; null when absent. */
 export async function showFile(dir: string, rev: string, path: string): Promise<Buffer | null> {
-  const r = await run('git', ['-C', dir, 'cat-file', 'blob', `${rev}:${path}`], { ...asAgent(), maxBytes: 64 * 1024 * 1024 })
+  const r = await run('git', ['-C', dir, 'cat-file', 'blob', `${rev}:${path}`], {
+    ...asAgent(),
+    maxBytes: 64 * 1024 * 1024,
+  })
   return r.code === 0 ? Buffer.from(r.stdout, 'utf8') : null
 }

@@ -2,7 +2,16 @@
 // Check reads the compiled spec bundle (the Check's artifacts, or a pkd.artifact@1 fact) and facts;
 // none touches a store.
 import type { CheckManifest, CheckPlugin, CheckResult } from '../../../visit/ph/sdk'
-import { artifactBody, checkParams, contentOf, fact, manifestOf, numParam, verdict, type RedSpec } from '../../lib/plugin'
+import {
+  artifactBody,
+  checkParams,
+  contentOf,
+  fact,
+  manifestOf,
+  numParam,
+  verdict,
+  type RedSpec,
+} from '../../lib/plugin'
 import type { Projection } from '../shared/spec/projection'
 import { SPEC_BUNDLE, type SpecBundle } from './compiler'
 import { prePanelCheck } from './lib/checks'
@@ -25,7 +34,9 @@ export function acceptedProjection(ledger: LedgerFact | null): Projection | null
   const specs: AcceptedSpec[] = []
   for (const e of ledger?.entries ?? []) {
     const p = e.payload as { specs?: AcceptedSpec[] } | null
-    for (const s of p?.specs ?? []) if (typeof s?.id === 'string') specs.push({ id: s.id, version: s.version, bodyHash: s.bodyHash })
+    for (const s of p?.specs ?? [])
+      if (typeof s?.id === 'string')
+        specs.push({ id: s.id, version: s.version, bodyHash: s.bodyHash })
   }
   return specs.length === 0 ? null : { workOrder: '', round: 0, specs, useCases: [], edgeCases: [] }
 }
@@ -36,7 +47,10 @@ export const SPEC_VERSION_INVARIANT: CheckPlugin = {
   evaluate(input) {
     const set = artifactBody<SpecBundle>(input, SPEC_BUNDLE)
     if (!set) return noBundle()
-    const v = checkVersions(set, acceptedProjection(contentOf<LedgerFact>(input.facts, 'core.ledger@1')))
+    const v = checkVersions(
+      set,
+      acceptedProjection(contentOf<LedgerFact>(input.facts, 'core.ledger@1')),
+    )
     const reds: RedSpec[] = v.red
       ? v.causes.map((c) => ({
           category: `version:${c.kind}`,
@@ -48,7 +62,12 @@ export const SPEC_VERSION_INVARIANT: CheckPlugin = {
               : c.kind === 'text-changed-version-same'
                 ? `${c.specId} changed its text without raising its version`
                 : `${c.specId} raised its version without changing its text`,
-          reproduction: { kind: 'citation', artifact: SPEC_BUNDLE, path: c.specId, quote: `Version: ${set.specs.find((s) => s.id === c.specId)?.version ?? '?'}` },
+          reproduction: {
+            kind: 'citation',
+            artifact: SPEC_BUNDLE,
+            path: c.specId,
+            quote: `Version: ${set.specs.find((s) => s.id === c.specId)?.version ?? '?'}`,
+          },
         }))
       : []
     return verdict(this.manifest.id, FAULT, reds)
@@ -61,7 +80,10 @@ export const SPEC_STRUCTURE: CheckPlugin = {
   evaluate(input) {
     const set = artifactBody<SpecBundle>(input, SPEC_BUNDLE)
     if (!set) return noBundle()
-    const repos = set.repositories && set.repositories.home ? { proposed: set.repositories.proposed, home: set.repositories.home } : undefined
+    const repos =
+      set.repositories && set.repositories.home
+        ? { proposed: set.repositories.proposed, home: set.repositories.home }
+        : undefined
     const r = prePanelCheck(set, repos)
     const reds: RedSpec[] = r.red.flatMap((cause) => {
       const where = r.specIds[cause]
@@ -78,7 +100,12 @@ export const SPEC_STRUCTURE: CheckPlugin = {
       path: f.specId,
       title: `${f.kind} (${f.specId})`,
       detail: f.sentence,
-      reproduction: { kind: 'citation', artifact: SPEC_BUNDLE, path: f.specId, quote: f.sentence.slice(0, 200) || f.kind },
+      reproduction: {
+        kind: 'citation',
+        artifact: SPEC_BUNDLE,
+        path: f.specId,
+        quote: f.sentence.slice(0, 200) || f.kind,
+      },
     }))
     return verdict(this.manifest.id, FAULT, reds, [], { advisory })
   },
@@ -97,21 +124,37 @@ export const USE_CASE_BUDGET: CheckPlugin = {
     return verdict(
       this.manifest.id,
       FAULT,
-      [{ category: 'use-case-budget', title: why, reproduction: { kind: 'steps', steps: ['count the use-case list entries', why] } }],
+      [
+        {
+          category: 'use-case-budget',
+          title: why,
+          reproduction: { kind: 'steps', steps: ['count the use-case list entries', why] },
+        },
+      ],
       [],
       { escalate: { why } },
     )
   },
 }
 
-type JournalFact = { entries?: Array<{ seq?: number; kind?: string; body?: Record<string, unknown> }> }
+type JournalFact = {
+  entries?: Array<{ seq?: number; kind?: string; body?: Record<string, unknown> }>
+}
 const fingerprintOf = (b: Record<string, unknown> | undefined): string =>
-  typeof b?.fingerprint === 'string' ? b.fingerprint : String(b?.question ?? b?.text ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
+  typeof b?.fingerprint === 'string'
+    ? b.fingerprint
+    : String(b?.question ?? b?.text ?? '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim()
 const isSearch = (e: { kind?: string; body?: Record<string, unknown> }): boolean =>
-  (e.kind === 'progress' || e.kind === 'note') && (e.body?.kind === 'search' || typeof e.body?.search === 'string')
+  (e.kind === 'progress' || e.kind === 'note') &&
+  (e.body?.kind === 'search' || typeof e.body?.search === 'string')
 
 /** Questions asked again, and whether a fresh search came between (K-316). */
-export function repeatQuestions(journal: JournalFact | null): Array<{ fingerprint: string; count: number; withoutSearch: number }> {
+export function repeatQuestions(
+  journal: JournalFact | null,
+): Array<{ fingerprint: string; count: number; withoutSearch: number }> {
   const seen = new Map<string, { count: number; withoutSearch: number; searchedSince: boolean }>()
   for (const e of journal?.entries ?? []) {
     if (isSearch(e)) {
@@ -129,7 +172,9 @@ export function repeatQuestions(journal: JournalFact | null): Array<{ fingerprin
       s.searchedSince = false
     }
   }
-  return [...seen].filter(([, s]) => s.count > 1).map(([fingerprint, s]) => ({ fingerprint, count: s.count, withoutSearch: s.withoutSearch }))
+  return [...seen]
+    .filter(([, s]) => s.count > 1)
+    .map(([fingerprint, s]) => ({ fingerprint, count: s.count, withoutSearch: s.withoutSearch }))
 }
 
 // K-316, F-155: an observable event and the repeat count as a fact; never red.
@@ -150,7 +195,13 @@ export const SPEC_COLLATERAL: CheckPlugin = {
     const set = artifactBody<SpecBundle>(input, SPEC_BUNDLE)
     if (!set) return noBundle()
     const re = input.facts.get('pkd.reentry@1')
-    if (re.state !== 'content') return verdict(this.manifest.id, FAULT, [], [{ state: 'notApplicable', type: 'pkd.collateral@1' }])
+    if (re.state !== 'content')
+      return verdict(
+        this.manifest.id,
+        FAULT,
+        [],
+        [{ state: 'notApplicable', type: 'pkd.collateral@1' }],
+      )
     const accepted = acceptedProjection({ entries: (re.value as ReentryFact).acceptedSpecs ?? [] })
     const before = new Map((accepted?.specs ?? []).map((s) => [s.id, s]))
     const changed = set.specs
@@ -158,8 +209,19 @@ export const SPEC_COLLATERAL: CheckPlugin = {
       .map((s) => ({ id: s.id, from: before.get(s.id)!.version, to: s.version }))
     const added = set.specs.filter((s) => !before.has(s.id)).map((s) => s.id)
     const removed = [...before.keys()].filter((id) => !set.specs.some((s) => s.id === id))
-    return verdict(this.manifest.id, FAULT, [], [fact('pkd.collateral@1', { changed, added, removed })])
+    return verdict(
+      this.manifest.id,
+      FAULT,
+      [],
+      [fact('pkd.collateral@1', { changed, added, removed })],
+    )
   },
 }
 
-export const S0_CHECKS: CheckPlugin[] = [SPEC_VERSION_INVARIANT, SPEC_STRUCTURE, USE_CASE_BUDGET, RE_ASK_SEARCH, SPEC_COLLATERAL]
+export const S0_CHECKS: CheckPlugin[] = [
+  SPEC_VERSION_INVARIANT,
+  SPEC_STRUCTURE,
+  USE_CASE_BUDGET,
+  RE_ASK_SEARCH,
+  SPEC_COLLATERAL,
+]

@@ -50,9 +50,9 @@ function mountPicker(target = NONE, draft = false, source: 'erpnext' | 'jira' = 
   })
 }
 const byTest = (w: ReturnType<typeof mountPicker>, name: string, test: string) =>
-  w.findAllComponents({ name }).find(
-    (c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists(),
-  )
+  w
+    .findAllComponents({ name })
+    .find((c) => c.attributes('data-test') === test || c.find(`[data-test="${test}"]`).exists())
 
 beforeEach(() => {
   vi.clearAllMocks()

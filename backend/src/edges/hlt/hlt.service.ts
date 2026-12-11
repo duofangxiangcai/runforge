@@ -126,7 +126,9 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
           [cause, row.audience, row.threshold, `docs/runbooks/${row.runbook}`],
         )
       }
-      await this.pool.query(`delete from alert_cause where not (cause = any($1))`, [Object.keys(ALERT_CAUSES)])
+      await this.pool.query(`delete from alert_cause where not (cause = any($1))`, [
+        Object.keys(ALERT_CAUSES),
+      ])
       const { rows } = await this.pool.query<{ subject: string; opened_at: Date }>(
         `select subject, opened_at from outage_window where closed_at is null`,
       )
@@ -136,14 +138,21 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
       this.logger.error(`HLT boot read failed: ${errorMessage(err)}`)
     }
     if (this.sender) await this.recover('health', 'direct-sender-unconfigured')
-    else await this.raise('health', 'direct-sender-unconfigured', { config: 'hlt.directSender.adapter' })
+    else
+      await this.raise('health', 'direct-sender-unconfigured', {
+        config: 'hlt.directSender.adapter',
+      })
     if (!timers) return
     this.every(this.opts.dbProbeEveryS, () => this.probeDb())
     this.every(this.opts.watchdogEveryS, () => this.watchdogTick())
     this.every(this.opts.metricsEveryS, () => this.metricsJob())
     this.every(this.opts.backupProbeEveryMin * 60, () => this.backupProbe())
-    this.backupProbe().catch((err) => this.logger.error(`HLT backup probe failed: ${errorMessage(err)}`))
-    this.metricsJob().catch((err) => this.logger.error(`HLT metrics job failed: ${errorMessage(err)}`))
+    this.backupProbe().catch((err) =>
+      this.logger.error(`HLT backup probe failed: ${errorMessage(err)}`),
+    )
+    this.metricsJob().catch((err) =>
+      this.logger.error(`HLT metrics job failed: ${errorMessage(err)}`),
+    )
   }
 
   stop(): void {
@@ -182,7 +191,13 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
            returning id, (xmax = 0) as opened),
          n as (insert into alert_notification (alert_id, kind) select id, 'open' from ins where opened)
          select id, opened from ins`,
-        [subject, cause, ALERT_CAUSES[cause].audience, runbookUrl(cause, subject), JSON.stringify(evidence)],
+        [
+          subject,
+          cause,
+          ALERT_CAUSES[cause].audience,
+          runbookUrl(cause, subject),
+          JSON.stringify(evidence),
+        ],
       )
       return { alertId: rows[0].id, opened: rows[0].opened }
     } catch (err) {
@@ -196,7 +211,8 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     const b = this.buffer.get(key)
     if (b) {
       this.buffer.delete(key)
-      if (b.sentDirect) await this.sendDirect(b.subject, b.cause, `recovered: ${b.subject} ${b.cause}`, 'close')
+      if (b.sentDirect)
+        await this.sendDirect(b.subject, b.cause, `recovered: ${b.subject} ${b.cause}`, 'close')
       if (this.inOutage('database')) return { closed: true }
     }
     try {
@@ -259,7 +275,11 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     to: string,
   ): Promise<{ overlapped: boolean; windowIds: string[] }> {
     const windowIds: string[] = []
-    if (subject === 'database' && this.dbOutageSince && this.dbOutageSince.getTime() <= Date.parse(to)) {
+    if (
+      subject === 'database' &&
+      this.dbOutageSince &&
+      this.dbOutageSince.getTime() <= Date.parse(to)
+    ) {
       windowIds.push('database:memory')
     }
     try {
@@ -334,7 +354,8 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
 
   readyz(): { ok: boolean; missing: ReadyPart[] } {
     const missing = this.opts.readyParts.filter(
-      (p) => !this.ready.has(p) || (p === 'db' && (this.dbFailures > 0 || this.inOutage('database'))),
+      (p) =>
+        !this.ready.has(p) || (p === 'db' && (this.dbFailures > 0 || this.inOutage('database'))),
     )
     return { ok: missing.length === 0, missing }
   }
@@ -369,7 +390,11 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     }
     lines.push('# TYPE wb_http_request_seconds histogram')
     for (const [route, h] of this.http) {
-      HTTP_BUCKETS.forEach((b, i) => lines.push(`wb_http_request_seconds_bucket{route="${esc(route)}",le="${b}"} ${h.buckets[i]}`))
+      HTTP_BUCKETS.forEach((b, i) =>
+        lines.push(
+          `wb_http_request_seconds_bucket{route="${esc(route)}",le="${b}"} ${h.buckets[i]}`,
+        ),
+      )
       lines.push(`wb_http_request_seconds_bucket{route="${esc(route)}",le="+Inf"} ${h.count}`)
       lines.push(`wb_http_request_seconds_sum{route="${esc(route)}"} ${h.sum}`)
       lines.push(`wb_http_request_seconds_count{route="${esc(route)}"} ${h.count}`)
@@ -391,7 +416,10 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     for (const l of this.loops.snapshot()) {
       if (l.lateBy > 0 && !dbDown && !this.stalledRaised.has(l.name)) {
         this.stalledRaised.add(l.name)
-        await this.raise(`loop:${l.name}`, 'loop-stalled', { lateByMs: Math.round(l.lateBy), intervalS: l.intervalS })
+        await this.raise(`loop:${l.name}`, 'loop-stalled', {
+          lateByMs: Math.round(l.lateBy),
+          intervalS: l.intervalS,
+        })
       } else if (l.lateBy === 0 && this.stalledRaised.has(l.name)) {
         this.stalledRaised.delete(l.name)
         await this.recover(`loop:${l.name}`, 'loop-stalled')
@@ -405,7 +433,8 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
           and opened_at <= now() - make_interval(secs => $1::float8)`,
       [this.opts.outageAlertAfterMin * 60],
     )
-    for (const r of rows) await this.raise(r.subject, 'outage', { openedAt: r.opened_at.toISOString() })
+    for (const r of rows)
+      await this.raise(r.subject, 'outage', { openedAt: r.opened_at.toISOString() })
     if (performance.now() - this.lastLoopFlush >= 60_000) {
       this.lastLoopFlush = performance.now()
       const nowMs = performance.now()
@@ -446,15 +475,28 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     }
     // Past the threshold every buffered (subject, cause) gets one direct message, including ones
     // raised later in the same outage.
-    if (this.dbOutageSince && Date.now() - this.dbOutageSince.getTime() >= this.opts.outageAlertAfterMin * 60_000) {
+    if (
+      this.dbOutageSince &&
+      Date.now() - this.dbOutageSince.getTime() >= this.opts.outageAlertAfterMin * 60_000
+    ) {
       if (!this.dbOutageSentDirect) {
         this.dbOutageSentDirect = true
-        this.bufferAlert('database', 'outage', { since: this.dbOutageSince.toISOString() }, this.dbOutageSince)
+        this.bufferAlert(
+          'database',
+          'outage',
+          { since: this.dbOutageSince.toISOString() },
+          this.dbOutageSince,
+        )
       }
       for (const b of this.buffer.values()) {
         if (b.sentDirect) continue
         b.sentDirect = true
-        await this.sendDirect(b.subject, b.cause, `${b.cause}: ${b.subject} since ${b.since.toISOString()}`, 'open')
+        await this.sendDirect(
+          b.subject,
+          b.cause,
+          `${b.cause}: ${b.subject} since ${b.since.toISOString()}`,
+          'open',
+        )
       }
     }
   }
@@ -475,7 +517,12 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     if (dbAlert) {
       this.buffer.delete(`database\u0000outage`)
       await this.writeBuffered(dbAlert, true)
-      await this.sendDirect('database', 'outage', `recovered: database (down since ${since.toISOString()})`, 'close')
+      await this.sendDirect(
+        'database',
+        'outage',
+        `recovered: database (down since ${since.toISOString()})`,
+        'close',
+      )
     }
     this.dbOutageSentDirect = false
   }
@@ -537,11 +584,23 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
       this.buffer.delete(oldest)
       this.bufferDropped++
     }
-    this.buffer.set(key, { subject, cause, evidence, since, lastSeen: new Date(), sentDirect: false })
+    this.buffer.set(key, {
+      subject,
+      cause,
+      evidence,
+      since,
+      lastSeen: new Date(),
+      sentDirect: false,
+    })
     return { alertId: `buffered:${key}`, opened: true }
   }
 
-  private async sendDirect(subject: string, cause: AlertCause, text: string, kind: 'open' | 'close'): Promise<void> {
+  private async sendDirect(
+    subject: string,
+    cause: AlertCause,
+    text: string,
+    kind: 'open' | 'close',
+  ): Promise<void> {
     if (!this.sender) {
       this.logger.error(`no direct sender configured; lost: ${text}`)
       return
@@ -565,7 +624,9 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
   /** Backup probe: reads STO's backup_run_v (HLT §4.3). */
   async backupProbe(): Promise<void> {
     if (this.inOutage('database')) return
-    const { rows: present } = await this.pool.query<{ v: string | null }>(`select to_regclass('backup_run_v')::text as v`)
+    const { rows: present } = await this.pool.query<{ v: string | null }>(
+      `select to_regclass('backup_run_v')::text as v`,
+    )
     if (!present[0].v) return
     const { rows: dump } = await this.pool.query<{ ok: boolean; last_failed: boolean }>(
       `select exists (select 1 from backup_run_v where kind = 'dump' and state = 'succeeded'
@@ -591,7 +652,8 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     )
     if (drill[0].last_failed) await this.raise('backup', 'drill-failed', {})
     else await this.recover('backup', 'drill-failed')
-    if (!drill[0].fresh) await this.raise('backup', 'drill-stale', { maxAgeDays: this.opts.drillMaxAgeDays })
+    if (!drill[0].fresh)
+      await this.raise('backup', 'drill-stale', { maxAgeDays: this.opts.drillMaxAgeDays })
     else await this.recover('backup', 'drill-stale')
   }
 
@@ -601,14 +663,18 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
     const out: string[] = []
     const q = async <T extends object>(sql: string, params: unknown[] = []) =>
       (await this.pool.query<T>(sql, params)).rows
-    const has = async (rel: string) => (await q<{ v: string | null }>(`select to_regclass($1)::text as v`, [rel]))[0].v !== null
+    const has = async (rel: string) =>
+      (await q<{ v: string | null }>(`select to_regclass($1)::text as v`, [rel]))[0].v !== null
 
     out.push('# TYPE wb_health_alerts_open gauge')
     for (const r of await q<{ cause: string; n: number }>(
       `select cause, count(*)::int as n from health_alert where recovered_at is null group by cause`,
-    )) out.push(`wb_health_alerts_open{cause="${esc(r.cause)}"} ${r.n}`)
+    ))
+      out.push(`wb_health_alerts_open{cause="${esc(r.cause)}"} ${r.n}`)
     out.push('# TYPE wb_outage_window_open gauge')
-    for (const r of await q<{ subject: string }>(`select subject from outage_window where closed_at is null`)) {
+    for (const r of await q<{ subject: string }>(
+      `select subject from outage_window where closed_at is null`,
+    )) {
       out.push(`wb_outage_window_open{subject="${esc(r.subject)}"} 1`)
     }
 
@@ -627,7 +693,8 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
       out.push('# TYPE wb_dispatch_deferred_total counter')
       for (const r of await q<{ cause: string; n: number }>(
         `select coalesce(cause->>'kind', cause::text) as cause, sum(rounds)::int as n from dispatch_deferral group by 1`,
-      )) out.push(`wb_dispatch_deferred_total{cause="${esc(r.cause)}"} ${r.n}`)
+      ))
+        out.push(`wb_dispatch_deferred_total{cause="${esc(r.cause)}"} ${r.n}`)
     }
     if ((await has('effect_execution')) && (await has('outbox'))) {
       const [r] = await q<{ age: number | null }>(
@@ -637,7 +704,8 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
       )
       const age = r.age ?? 0
       out.push(`wb_outbox_oldest_pending_age_seconds ${age}`)
-      if (age > 30 * 60) await this.raise('outbox', 'outbox-stuck', { oldestPendingS: Math.round(age) })
+      if (age > 30 * 60)
+        await this.raise('outbox', 'outbox-stuck', { oldestPendingS: Math.round(age) })
       else await this.recover('outbox', 'outbox-stuck')
     }
     // Alert delivery objective: 99 % of open notifications delivered within 60 s over 7 days.
@@ -647,7 +715,8 @@ export class HltService implements OnApplicationBootstrap, OnModuleDestroy {
          from alert_notification where kind = 'open' and state <> 'direct' and created_at > now() - interval '7 days'
           and created_at < now() - interval '60 seconds'`,
     )
-    if (d.total > 0) await this.evalObjective('alert-delivery', d.fast / d.total, d.fast / d.total >= 0.99)
+    if (d.total > 0)
+      await this.evalObjective('alert-delivery', d.fast / d.total, d.fast / d.total >= 0.99)
     this.metricsText = out.join('\n')
   }
 

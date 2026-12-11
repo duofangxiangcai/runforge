@@ -68,7 +68,9 @@ describe('DocsService.sources', () => {
   // degradation entry, not an empty string that would be read as a real answer.
   it('omits the sha it could not read and says why, rather than reporting an empty sha', async () => {
     const s = stubSource('pk', INDEX)
-    s.repo.sha.mockRejectedValue(new Error('git -C /var/lib/workbench-demo/docs/pk rev-parse HEAD failed'))
+    s.repo.sha.mockRejectedValue(
+      new Error('git -C /var/lib/workbench-demo/docs/pk rev-parse HEAD failed'),
+    )
     const out = await new DocsService([s]).sources()
     expect('sha' in out.sources[0]).toBe(false)
     expect(out.degraded).toEqual([{ source: 'pk', reason: 'commit sha unavailable' }])
@@ -115,7 +117,9 @@ describe('a source that is degraded twice over reports both reasons, in both too
   const neverCloned = (id: string): StubSource => {
     const s = stubSource(id, INDEX)
     s.repo.readFile.mockRejectedValue(new Error(`ENOENT: /var/lib/workbench-demo/docs/${id}/i`))
-    s.repo.sha.mockRejectedValue(new Error(`git -C /var/lib/workbench-demo/docs/${id} rev-parse HEAD failed`))
+    s.repo.sha.mockRejectedValue(
+      new Error(`git -C /var/lib/workbench-demo/docs/${id} rev-parse HEAD failed`),
+    )
     return s
   }
 
@@ -506,7 +510,9 @@ describe('DocsService credential custody', () => {
     // git really does echo the URL with the credential back into its errors — simulate one such
     // failure, then prove it cannot get outside.
     const run = async () => {
-      throw new Error(`fatal: could not read from https://x-token-auth:${TOKEN}@bitbucket.example.com`)
+      throw new Error(
+        `fatal: could not read from https://x-token-auth:${TOKEN}@bitbucket.example.com`,
+      )
     }
     const svc = new DocsService([
       { id: cfg.id, cfg, repo: new DocsRepo(tmpdir(), cfg, TOKEN, run as never) },

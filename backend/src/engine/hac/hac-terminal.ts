@@ -38,8 +38,13 @@ export class HacTerminals {
     return !!this.cap
   }
 
-  async open(workspaceId: string, runId: string, userId: string): Promise<{ ok: true; streamId: string } | { ok: false; text: string }> {
-    if (!this.cap) return { ok: false, text: 'the debug terminal (CAP) is not available in this deployment' }
+  async open(
+    workspaceId: string,
+    runId: string,
+    userId: string,
+  ): Promise<{ ok: true; streamId: string } | { ok: false; text: string }> {
+    if (!this.cap)
+      return { ok: false, text: 'the debug terminal (CAP) is not available in this deployment' }
     let stream: TerminalStream
     try {
       stream = await this.cap.open(workspaceId, { kind: 'workspace' }, { accountId: userId })
@@ -47,7 +52,14 @@ export class HacTerminals {
       return { ok: false, text: errorMessage(err) }
     }
     const streamId = randomUUID()
-    this.parked.set(streamId, { stream, writer: stream.stdin.getWriter(), userId, runId, workspaceId, attached: false })
+    this.parked.set(streamId, {
+      stream,
+      writer: stream.stdin.getWriter(),
+      userId,
+      runId,
+      workspaceId,
+      attached: false,
+    })
     void stream.closed.then(() => this.parked.delete(streamId))
     setTimeout(() => {
       const p = this.parked.get(streamId)
@@ -58,7 +70,9 @@ export class HacTerminals {
 
   // terminal.close: every stream of the Run's Workspaces (or one Workspace) this process holds.
   async closeFor(runId: string, workspaceId?: string): Promise<number> {
-    const ids = [...this.parked].filter(([, p]) => p.runId === runId && (!workspaceId || p.workspaceId === workspaceId))
+    const ids = [...this.parked].filter(
+      ([, p]) => p.runId === runId && (!workspaceId || p.workspaceId === workspaceId),
+    )
     await Promise.all(ids.map(([id]) => this.end(id)))
     if (workspaceId && this.cap) await this.cap.closeAllFor(workspaceId)
     return ids.length
@@ -76,7 +90,9 @@ export class HacTerminals {
     const p = this.parked.get(streamId)
     this.parked.delete(streamId)
     if (!p) return
-    await p.writer.close().catch((e: unknown) => this.logger.debug(`close ${streamId}: ${errorMessage(e)}`))
+    await p.writer
+      .close()
+      .catch((e: unknown) => this.logger.debug(`close ${streamId}: ${errorMessage(e)}`))
   }
 }
 
@@ -95,7 +111,10 @@ export class HacTerminalGateway implements OnGatewayConnection {
       const url = new URL(request.url ?? '', 'http://localhost')
       let userId: string
       try {
-        const identity = this.auth.redeemStreamTicket(url.searchParams.get('ticket'), 'debug-terminal')
+        const identity = this.auth.redeemStreamTicket(
+          url.searchParams.get('ticket'),
+          'debug-terminal',
+        )
         if (identity.via === 'agent') return void client.close(4403)
         userId = identity.username
       } catch {
@@ -125,7 +144,9 @@ export class HacTerminalGateway implements OnGatewayConnection {
     }
     void (async () => {
       for (;;) {
-        const { value, done: eof } = await reader.read().catch(() => ({ value: undefined, done: true }))
+        const { value, done: eof } = await reader
+          .read()
+          .catch(() => ({ value: undefined, done: true }))
         if (eof || done) break
         if (client.bufferedAmount > MAX_SEND_BUFFER_BYTES) {
           client.close(1011)
@@ -144,7 +165,8 @@ export class HacTerminalGateway implements OnGatewayConnection {
         return
       }
       const f = frame as { type?: unknown; data?: unknown } | null
-      if (f && f.type === 'input' && typeof f.data === 'string') void writer.write(new TextEncoder().encode(f.data)).catch(teardown)
+      if (f && f.type === 'input' && typeof f.data === 'string')
+        void writer.write(new TextEncoder().encode(f.data)).catch(teardown)
     })
     client.on('close', teardown)
     client.on('error', teardown)

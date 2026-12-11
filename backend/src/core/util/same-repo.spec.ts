@@ -8,12 +8,11 @@ describe('same-repo', () => {
   })
 
   it('orders by the path in lower case, equal for two spellings of one repository', () => {
-    expect(['workbench-demo/b', 'workbench-demo/A', 'workbench-demo/a-x', 'workbench-demo/C'].sort(byRepo)).toEqual([
-      'workbench-demo/A',
-      'workbench-demo/a-x',
-      'workbench-demo/b',
-      'workbench-demo/C',
-    ])
+    expect(
+      ['workbench-demo/b', 'workbench-demo/A', 'workbench-demo/a-x', 'workbench-demo/C'].sort(
+        byRepo,
+      ),
+    ).toEqual(['workbench-demo/A', 'workbench-demo/a-x', 'workbench-demo/b', 'workbench-demo/C'])
     expect(byRepo('workbench-demo/Api', 'workbench-demo/api')).toBe(0)
   })
 })

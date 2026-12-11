@@ -46,4 +46,4 @@ Database-backed backend suites skip when no test Postgres is configured. Set `WO
 
 ## Security and licensing
 
-Never commit secrets, tokens, or a filled-in `.env`. Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md). By contributing you agree that your work is licensed under the [MIT License](LICENSE).
+Never commit secrets, tokens, or a filled-in `.env`. Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md). By contributing you agree that your work is licensed under the [GNU Affero General Public License v3.0](LICENSE).

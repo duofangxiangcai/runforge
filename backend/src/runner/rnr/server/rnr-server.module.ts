@@ -1,8 +1,15 @@
 import { Global, Module } from '@nestjs/common'
 import type { Pool } from 'pg'
 import { PG_POOL } from '../../../core/db/database.module'
-import { RUNNER_TOKEN_VERIFIER, type RunnerTokenVerifier } from '../../../edges/sto/artifact-upload.controller'
-import { MGW_TOKEN_STORE, MODEL_GATEWAY_V2, type ModelGateway } from '../../../runtime/mgw/mgw.types'
+import {
+  RUNNER_TOKEN_VERIFIER,
+  type RunnerTokenVerifier,
+} from '../../../edges/sto/artifact-upload.controller'
+import {
+  MGW_TOKEN_STORE,
+  MODEL_GATEWAY_V2,
+  type ModelGateway,
+} from '../../../runtime/mgw/mgw.types'
 import { AttemptTokens } from './attempt-tokens'
 import { RunnerEndpointsController } from './runner-endpoints.controller'
 import './rnr.schema'
@@ -17,7 +24,11 @@ import './rnr.schema'
 @Module({
   controllers: [RunnerEndpointsController],
   providers: [
-    { provide: AttemptTokens, inject: [PG_POOL], useFactory: (pool: Pool) => new AttemptTokens(pool) },
+    {
+      provide: AttemptTokens,
+      inject: [PG_POOL],
+      useFactory: (pool: Pool) => new AttemptTokens(pool),
+    },
     { provide: MGW_TOKEN_STORE, useExisting: AttemptTokens },
     {
       provide: RUNNER_TOKEN_VERIFIER,
@@ -25,7 +36,13 @@ import './rnr.schema'
       useFactory: (mgw: Pick<ModelGateway, 'verifyScopedToken'>): RunnerTokenVerifier => ({
         verifyScopedToken: async (bearer, scope) => {
           const v = await mgw.verifyScopedToken(bearer, scope)
-          return v.ok ? { attemptId: v.attemptId, runId: v.runId, ...(v.attribution.ticketId ? { ticketRef: v.attribution.ticketId } : {}) } : null
+          return v.ok
+            ? {
+                attemptId: v.attemptId,
+                runId: v.runId,
+                ...(v.attribution.ticketId ? { ticketRef: v.attribution.ticketId } : {}),
+              }
+            : null
         },
       }),
     },

@@ -119,7 +119,9 @@ export function lineDelta(before: string, after: string): { removed: number; add
   return { removed, added }
 }
 
-export type ForcedReason = { kind: 'removal'; page: string; removes: 'page' | 'text' } | { kind: 'rule-layer'; page: string; layer: Layer }
+export type ForcedReason =
+  | { kind: 'removal'; page: string; removes: 'page' | 'text' }
+  | { kind: 'rule-layer'; page: string; layer: Layer }
 
 /**
  * Old `classifyDraft`: every page of the change is classified. A removal is forced (the ramifications
@@ -127,18 +129,23 @@ export type ForcedReason = { kind: 'removal'; page: string; removes: 'page' | 't
  * session). Zero is the only removed-line count that is not a removal: a malformed or unknown count
  * falls on the forced side. The layer comes from the wiki's own class where the page exists.
  */
-export function classify(change: DocChange, wiki: readonly WikiPageFact[] | null): { forced: boolean; reasons: ForcedReason[] } {
+export function classify(
+  change: DocChange,
+  wiki: readonly WikiPageFact[] | null,
+): { forced: boolean; reasons: ForcedReason[] } {
   const reasons: ForcedReason[] = []
   const seen = new Set<string>()
   const push = (r: ForcedReason) => {
-    const key = r.kind === 'removal' ? `removal ${r.page} ${r.removes}` : `rule ${r.page} ${r.layer}`
+    const key =
+      r.kind === 'removal' ? `removal ${r.page} ${r.removes}` : `rule ${r.page} ${r.layer}`
     if (!seen.has(key)) {
       seen.add(key)
       reasons.push(r)
     }
   }
   for (const p of change.pages) {
-    if (p.kind === 'removed' || p.removedLines !== 0) push({ kind: 'removal', page: p.page, removes: p.kind === 'removed' ? 'page' : 'text' })
+    if (p.kind === 'removed' || p.removedLines !== 0)
+      push({ kind: 'removal', page: p.page, removes: p.kind === 'removed' ? 'page' : 'text' })
     const layer = wiki?.find((w) => w.page === p.page)?.class ?? layerOf(p.page)
     if (isRuleLayer(layer)) push({ kind: 'rule-layer', page: p.page, layer })
   }

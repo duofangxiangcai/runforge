@@ -22,10 +22,14 @@ export const LANE_OUTPUT_SCHEMA = {
           symbol: { type: 'string' },
           title: { type: 'string' },
           detail: { type: 'string' },
-          question: { type: 'string', description: 'the id of an open question this finding is about, if any' },
+          question: {
+            type: 'string',
+            description: 'the id of an open question this finding is about, if any',
+          },
           reproduction: {
             type: 'object',
-            description: 'either {"quote": "...", "path": "..."} citing the material, or {"steps": ["..."]}',
+            description:
+              'either {"quote": "...", "path": "..."} citing the material, or {"steps": ["..."]}',
           },
         },
       },
@@ -62,7 +66,8 @@ const STAGE_NEEDS: Record<RepairStage, RepairKind | null> = {
   repaired: 'trailing-commas',
 }
 
-const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null)
+const str = (v: unknown): string | null =>
+  typeof v === 'string' && v.trim() !== '' ? v.trim() : null
 
 // One parsed candidate → a LaneVerdict, or null when it does not satisfy the schema.
 function verdictOf(
@@ -94,19 +99,26 @@ function verdictOf(
     const r = isRecord(f.reproduction) ? f.reproduction : null
     const quote = str(r?.quote)
     const rpath = str(r?.path) ?? str(f.path)
-    const steps = Array.isArray(r?.steps) ? (r.steps as unknown[]).map(str).filter((s): s is string => !!s) : []
+    const steps = Array.isArray(r?.steps)
+      ? (r.steps as unknown[]).map(str).filter((s): s is string => !!s)
+      : []
     if (!(quote && rpath) && steps.length === 0) return null // K-213: no reproduction, no Finding
     const path = str(f.path) ?? undefined
     const symbol = str(f.symbol) ?? undefined
     const finding = makeFinding({
-        severity: severity as Severity,
-        source: gateId,
-        category,
-        fault: 'author',
-        reproduction: quote && rpath ? { kind: 'citation', artifact, path: rpath, quote } : { kind: 'steps', steps },
-        title,
-        detail,
-        ...(path || symbol ? { locus: { ...(path ? { path } : {}), ...(symbol ? { symbol } : {}) } } : {}),
+      severity: severity as Severity,
+      source: gateId,
+      category,
+      fault: 'author',
+      reproduction:
+        quote && rpath
+          ? { kind: 'citation', artifact, path: rpath, quote }
+          : { kind: 'steps', steps },
+      title,
+      detail,
+      ...(path || symbol
+        ? { locus: { ...(path ? { path } : {}), ...(symbol ? { symbol } : {}) } }
+        : {}),
     })
     findings.push(finding)
     const q = str(f.question)
@@ -114,7 +126,10 @@ function verdictOf(
   }
   const why = isRecord(raw.escalate) ? str(raw.escalate.why) : null
   if (!raw.passed && findings.length === 0 && !why) return 'red-without-findings'
-  return { verdict: { passed: raw.passed, findings, questionOf, ...(why ? { escalate: { why } } : {}) }, folded }
+  return {
+    verdict: { passed: raw.passed, findings, questionOf, ...(why ? { escalate: { why } } : {}) },
+    folded,
+  }
 }
 
 export function parseLaneVerdict(

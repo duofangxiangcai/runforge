@@ -68,8 +68,18 @@ describe('ProjectRepositorySetStore.write', () => {
       ...current,
       repositories: many,
       lines: <ProjectLine[]>[
-        { line: 'default', label: 'Default', isDefault: true, refs: { 'workbench-demo/r1': 'main' } },
-        { line: 'v5', label: '5', isDefault: false, refs: { 'workbench-demo/r1': 'v5', 'workbench-demo/r2': 'v5' } },
+        {
+          line: 'default',
+          label: 'Default',
+          isDefault: true,
+          refs: { 'workbench-demo/r1': 'main' },
+        },
+        {
+          line: 'v5',
+          label: '5',
+          isDefault: false,
+          refs: { 'workbench-demo/r1': 'v5', 'workbench-demo/r2': 'v5' },
+        },
       ],
     }))
     const calls = client.query.mock.calls as unknown as [string, unknown[]][]

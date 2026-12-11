@@ -13,10 +13,21 @@ export const DOCS_COMPOSER: ComposerPlugin = {
     for (const v of verdicts) {
       for (const f of v.findings) {
         if (f.kind === 'question') questions.push(f)
-        else if (v.outcome === 'red' && v.force === 'gating' && f.severity !== 'minor') reds.push({ gateId: v.gateId, finding: f, unit: f.locus?.unit ?? null })
+        else if (v.outcome === 'red' && v.force === 'gating' && f.severity !== 'minor')
+          reds.push({ gateId: v.gateId, finding: f, unit: f.locus?.unit ?? null })
         else advisory.push(f)
       }
     }
-    return { kind: 'concluded', conclusion: { passed: reds.length === 0, reds, advisory, questions, demotions: [], flippedAttempts: [] } }
+    return {
+      kind: 'concluded',
+      conclusion: {
+        passed: reds.length === 0,
+        reds,
+        advisory,
+        questions,
+        demotions: [],
+        flippedAttempts: [],
+      },
+    }
   },
 }

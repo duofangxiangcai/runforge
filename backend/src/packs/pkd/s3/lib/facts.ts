@@ -13,7 +13,8 @@ export const RUN_CMD = 'core.command-run@1' as FactTypeName
 export const LEDGER = 'core.ledger@1' as FactTypeName
 
 /** contentOf for a fact the plugin may not declare: a type outside the bag reads as not content. */
-export const factOf = <T>(facts: FactBag, type: FactTypeName): T | null => (facts.types().includes(type) ? contentOf<T>(facts, type) : null)
+export const factOf = <T>(facts: FactBag, type: FactTypeName): T | null =>
+  facts.types().includes(type) ? contentOf<T>(facts, type) : null
 
 export type DiffFile = DiffFileView & { classes?: string[] }
 
@@ -23,7 +24,8 @@ export function diffFiles(facts: FactBag): DiffFile[] | null {
   return d && Array.isArray(d.files) ? d.files.filter((f) => typeof f?.path === 'string') : null
 }
 
-export const policyOf = (facts: FactBag): PathPolicyView | null => factOf<PathPolicyView>(facts, POLICY)
+export const policyOf = (facts: FactBag): PathPolicyView | null =>
+  factOf<PathPolicyView>(facts, POLICY)
 
 const GLOBS = new Map<string, RegExp>()
 export function matchesAny(path: string, globs: readonly string[] | undefined): boolean {
@@ -111,7 +113,9 @@ export interface LedgerEntryFact {
  */
 export function ledgerEntries(facts: FactBag, name: string, fallback = false): LedgerEntryFact[] {
   // Every core.ledger@1 Input (one per Ledger read), not only the first (FactBag.all).
-  const parts = facts.all<JsonValue>(LEDGER).flatMap((f) => (f.state !== 'content' ? [] : Array.isArray(f.value) ? f.value : [f.value]))
+  const parts = facts
+    .all<JsonValue>(LEDGER)
+    .flatMap((f) => (f.state !== 'content' ? [] : Array.isArray(f.value) ? f.value : [f.value]))
   const out: LedgerEntryFact[] = []
   for (const p of parts) {
     if (!isObj(p) || !Array.isArray(p.entries)) continue
@@ -132,4 +136,5 @@ export function ledgerEntries(facts: FactBag, name: string, fallback = false): L
 }
 
 /** An open entry (neither cleared by a person nor superseded). */
-export const isOpen = (e: LedgerEntryFact): boolean => e.state === undefined || e.state === 'open' || e.state === 'promoted'
+export const isOpen = (e: LedgerEntryFact): boolean =>
+  e.state === undefined || e.state === 'open' || e.state === 'promoted'

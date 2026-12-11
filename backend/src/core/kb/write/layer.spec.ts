@@ -76,7 +76,7 @@ describe('layerOf with the default rule table', () => {
   })
 
   it('matches the wiki name exactly, and a mistyped one still lands in a rule layer', () => {
-    expect(layerOf('general-wiki', 'memory.md')).toBe('L2')
+    expect(layerOf('genera-wiki', 'memory.md')).toBe('L2')
   })
 })
 

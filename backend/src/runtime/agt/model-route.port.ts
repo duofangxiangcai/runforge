@@ -20,7 +20,13 @@ export interface ModelCallRequest {
 }
 
 export interface ModelCallContext {
-  attribution: { runId?: string; ticketId?: string; actionId?: string; agentId?: string; agentVersion?: string }
+  attribution: {
+    runId?: string
+    ticketId?: string
+    actionId?: string
+    agentId?: string
+    agentVersion?: string
+  }
 }
 
 export interface ModelRoutePort {
@@ -44,7 +50,14 @@ export interface DocsRunPort {
   /** Runs the agent in the Workspace (through MGW) and returns the change list it proposed. */
   runAgent(
     workspaceId: string,
-    run: { agentId: string; version: string; system: string; user: string; model: string; purpose: string },
+    run: {
+      agentId: string
+      version: string
+      system: string
+      user: string
+      model: string
+      purpose: string
+    },
   ): Promise<{ changes: { path: string; content: string }[] }>
   /** All-or-nothing: temp files, one rename step; returns the undo log. */
   applyChangeSet(

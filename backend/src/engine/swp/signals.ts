@@ -1,4 +1,10 @@
-import { canonicalJson, type AwaitedFact, type FactBag, type PluginHost, type PluginId } from '../../visit/ph'
+import {
+  canonicalJson,
+  type AwaitedFact,
+  type FactBag,
+  type PluginHost,
+  type PluginId,
+} from '../../visit/ph'
 import type { RuleExpr } from '../wfr/workflow-source'
 import type { EffectOutcomeKind, EffectOutcomeMove } from './swp.types'
 import { sha256Hex } from '../../core/util/sha256'
@@ -19,7 +25,10 @@ export function attemptSignal(
   visit: { entryKey: string; dispatches: boolean; dispatchGen: number; dispatchedGen: number },
 ): { kind: 'dispatch'; eventKey: string } | { kind: 'none' } | { kind: 'completed' } {
   const mine = rows.filter((r) => r.entry_key === visit.entryKey)
-  if (mine.some((r) => ['queued', 'provisioning', 'running', 'collected', 'gating'].includes(r.state))) return { kind: 'none' }
+  if (
+    mine.some((r) => ['queued', 'provisioning', 'running', 'collected', 'gating'].includes(r.state))
+  )
+    return { kind: 'none' }
   // An undispatched generation is dispatched even when the Visit already has (ended) Attempt rows: a resume
   // deferred by dispatchHold / disk / shed / outage / throttle is retried here, never lost.
   if (visit.dispatches && visit.dispatchGen !== visit.dispatchedGen) {
@@ -43,7 +52,10 @@ export interface EffectOutcomeView {
   try: number
 }
 
-export function effectOutcomes(rows: readonly EffectOutcomeView[], runId?: string): EffectOutcomeMove[] {
+export function effectOutcomes(
+  rows: readonly EffectOutcomeView[],
+  runId?: string,
+): EffectOutcomeMove[] {
   return [...rows]
     .sort((a, b) => Number(a.id) - Number(b.id))
     .map((r) => ({

@@ -71,19 +71,29 @@ describe('ASKPASS_SCRIPT', () => {
 // pinning down every shape here.
 describe('withoutCredentials', () => {
   it('leaves a clean url untouched, byte for byte', () => {
-    expect(withoutCredentials('https://g/workbench-demo/api.git')).toBe('https://g/workbench-demo/api.git')
-    expect(withoutCredentials('https://g:8443/workbench-demo/api.git#f')).toBe('https://g:8443/workbench-demo/api.git#f')
+    expect(withoutCredentials('https://g/workbench-demo/api.git')).toBe(
+      'https://g/workbench-demo/api.git',
+    )
+    expect(withoutCredentials('https://g:8443/workbench-demo/api.git#f')).toBe(
+      'https://g:8443/workbench-demo/api.git#f',
+    )
   })
 
   it('strips ordinary userinfo', () => {
-    expect(withoutCredentials('https://oauth2:glpat-x@g/workbench-demo/api.git')).toBe('https://g/workbench-demo/api.git')
-    expect(withoutCredentials('http://glpat-x@g/workbench-demo/api.git')).toBe('http://g/workbench-demo/api.git')
+    expect(withoutCredentials('https://oauth2:glpat-x@g/workbench-demo/api.git')).toBe(
+      'https://g/workbench-demo/api.git',
+    )
+    expect(withoutCredentials('http://glpat-x@g/workbench-demo/api.git')).toBe(
+      'http://g/workbench-demo/api.git',
+    )
   })
 
   // `new URL` reads `oauth2:` as an opaque scheme, leaving username/password both empty — that is
   // exactly how the previous version let the token ride all the way into argv and the database.
   it('strips userinfo that has no scheme at all', () => {
-    expect(withoutCredentials('oauth2:glpat-x@g/workbench-demo/api.git')).toBe('g/workbench-demo/api.git')
+    expect(withoutCredentials('oauth2:glpat-x@g/workbench-demo/api.git')).toBe(
+      'g/workbench-demo/api.git',
+    )
     expect(withoutCredentials('user:glpat-x@host.com/repo.git')).toBe('host.com/repo.git')
     expect(withoutCredentials('@g/x.git')).toBe('g/x.git')
     expect(withoutCredentials('glpat-x@g')).toBe('g')
@@ -96,7 +106,9 @@ describe('withoutCredentials', () => {
   })
 
   it('never touches an @ that belongs to the path or the fragment', () => {
-    expect(withoutCredentials('https://g/workbench-demo/@scope/pkg.git')).toBe('https://g/workbench-demo/@scope/pkg.git')
+    expect(withoutCredentials('https://g/workbench-demo/@scope/pkg.git')).toBe(
+      'https://g/workbench-demo/@scope/pkg.git',
+    )
     expect(withoutCredentials('https://g/x.git#a@b')).toBe('https://g/x.git#a@b')
   })
 
@@ -283,9 +295,15 @@ describe('rebuildCloneUrl', () => {
   // (the default port is the same port; scheme and host are both case-insensitive, while git itself
   // errors outright on `HTTPS://`; curl itself also converts IDN to punycode).
   it('only normalises in ways git treats as the same remote', () => {
-    expect(rebuildCloneUrl('https://g:443/workbench-demo/api.git')).toBe('https://g/workbench-demo/api.git')
-    expect(rebuildCloneUrl('http://g:80/workbench-demo/api.git')).toBe('http://g/workbench-demo/api.git')
-    expect(rebuildCloneUrl('HTTPS://G/workbench-demo/api.git')).toBe('https://g/workbench-demo/api.git')
+    expect(rebuildCloneUrl('https://g:443/workbench-demo/api.git')).toBe(
+      'https://g/workbench-demo/api.git',
+    )
+    expect(rebuildCloneUrl('http://g:80/workbench-demo/api.git')).toBe(
+      'http://g/workbench-demo/api.git',
+    )
+    expect(rebuildCloneUrl('HTTPS://G/workbench-demo/api.git')).toBe(
+      'https://g/workbench-demo/api.git',
+    )
     expect(rebuildCloneUrl('https://例え.jp/workbench-demo/api.git')).toBe(
       'https://xn--r8jz45g.jp/workbench-demo/api.git',
     )
@@ -305,7 +323,9 @@ describe('rebuildCloneUrl', () => {
     expect(
       rebuildCloneUrl('https://git.example.com/team/api.git#oauth2:glpat-SECRET@evil.com'),
     ).toBe('https://git.example.com/team/api.git')
-    expect(rebuildCloneUrl('https://g/workbench-demo/api.git#frag')).toBe('https://g/workbench-demo/api.git')
+    expect(rebuildCloneUrl('https://g/workbench-demo/api.git#frag')).toBe(
+      'https://g/workbench-demo/api.git',
+    )
   })
 
   it('refuses to rebuild anything that is not a cloneable http(s) url', () => {

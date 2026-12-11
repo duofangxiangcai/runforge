@@ -11,7 +11,9 @@ export interface UsageCounts {
 
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0)
 
-export function countUsage(events: { messageId: string; usage: UsageCounts; final: boolean }[]): UsageCounts {
+export function countUsage(
+  events: { messageId: string; usage: UsageCounts; final: boolean }[],
+): UsageCounts {
   const perMessage = new Map<string, { usage: UsageCounts; final: boolean }>()
   for (const e of events) {
     const seen = perMessage.get(e.messageId)

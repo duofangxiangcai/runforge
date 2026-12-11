@@ -1,4 +1,8 @@
-import type { TextCall, TextGenerationService, WorkspaceCall } from '../../core/textgen/textgen.service'
+import type {
+  TextCall,
+  TextGenerationService,
+  WorkspaceCall,
+} from '../../core/textgen/textgen.service'
 import { AgentNotAdmittedError } from './agent-not-admitted.error'
 import type { AdmitResult, AgentRegistry } from './agt.types'
 import type { InProcessAgent } from './in-process-agents'
@@ -14,7 +18,9 @@ export function admittedTextGeneration(agent: InProcessAgent): string {
   return `AdmittedTextGeneration:${agent}`
 }
 
-type Admission = Pick<AgentRegistry, 'admit'> & { agentRef?(agentId: string): { id: string; version: string } | undefined }
+type Admission = Pick<AgentRegistry, 'admit'> & {
+  agentRef?(agentId: string): { id: string; version: string } | undefined
+}
 
 /**
  * Text generation for ONE in-process agent, admitted against the registry before it reaches a model
@@ -51,10 +57,19 @@ export class AdmittedTextGeneration implements TextGenerator {
 
   async generate(system: string, userText: string, call: TextCall): Promise<string> {
     await this.admit()
-    return this.textgen.generate(system, userText, { ...call, agent: this.agent, ...this.agentRef() })
+    return this.textgen.generate(system, userText, {
+      ...call,
+      agent: this.agent,
+      ...this.agentRef(),
+    })
   }
 
-  async generateInWorkspace(system: string, userText: string, dir: string, call: WorkspaceCall): Promise<string> {
+  async generateInWorkspace(
+    system: string,
+    userText: string,
+    dir: string,
+    call: WorkspaceCall,
+  ): Promise<string> {
     await this.admit()
     return this.textgen.generateInWorkspace(system, userText, dir, { ...call, ...this.agentRef() })
   }
@@ -68,10 +83,15 @@ export class AdmittedTextGeneration implements TextGenerator {
   private async admit(): Promise<void> {
     const pending =
       this.decided ??
-      this.registry.admit({ agentId: this.agent, usage: 'textgen', correlation: { runId: this.runId } })
+      this.registry.admit({
+        agentId: this.agent,
+        usage: 'textgen',
+        correlation: { runId: this.runId },
+      })
     if (this.runId !== undefined) this.decided = pending
     const r = await pending
-    if (r.status === 'refused') throw new AgentNotAdmittedError(this.agent, `${r.reason}: ${r.detail}`)
+    if (r.status === 'refused')
+      throw new AgentNotAdmittedError(this.agent, `${r.reason}: ${r.detail}`)
   }
 }
 

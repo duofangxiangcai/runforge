@@ -29,9 +29,26 @@ export async function applyPlan(
               workflow_version = $14, interrupt_request = $15, entry_findings = $16, deferral_cause = $17,
               last_event_key = $18, version = version + 1
         where id = $1 and version = $2`,
-      [r.id, plan.expectedVersion, r.station, r.entry_key, r.visit_seq, r.state, r.visit_stage, r.pending_effects,
-       r.hold_seq, r.dispatch_gen, r.dispatched_gen, r.projection_due, r.terminal_kind, r.workflow_version,
-       json(r.interrupt_request), json(r.entry_findings), json(r.deferral_cause), r.last_event_key],
+      [
+        r.id,
+        plan.expectedVersion,
+        r.station,
+        r.entry_key,
+        r.visit_seq,
+        r.state,
+        r.visit_stage,
+        r.pending_effects,
+        r.hold_seq,
+        r.dispatch_gen,
+        r.dispatched_gen,
+        r.projection_due,
+        r.terminal_kind,
+        r.workflow_version,
+        json(r.interrupt_request),
+        json(r.entry_findings),
+        json(r.deferral_cause),
+        r.last_event_key,
+      ],
     )
     if (!rowCount) throw new VersionConflict()
     trace.push('cas')
@@ -45,7 +62,18 @@ export async function applyPlan(
         `insert into run_history (run_id, seq, event_key, kind, from_station, to_station, entry_key, entered_by_kind,
                                   entered_by, payload, schema_version)
          values ($1, (select coalesce(max(seq), 0) + 1 from run_history where run_id = $1), $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [r.id, h.eventKey, h.kind, h.from, h.to, h.entryKey, h.byKind, h.by, JSON.stringify(h.payload), SCHEMA_VERSION],
+        [
+          r.id,
+          h.eventKey,
+          h.kind,
+          h.from,
+          h.to,
+          h.entryKey,
+          h.byKind,
+          h.by,
+          JSON.stringify(h.payload),
+          SCHEMA_VERSION,
+        ],
       )
       await tx.query('release savepoint eng_history')
     } catch (err) {
@@ -68,11 +96,22 @@ export async function applyPlan(
         await tx.query(
           `insert into hold (id, run_id, entry_key, reason, evidence, awaits, release_target, seq, event_key, schema_version)
            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-          [h.id, r.id, h.entryKey, h.reason, JSON.stringify(h.evidence), json(h.awaits), JSON.stringify(h.releaseTarget),
-           h.seq, h.eventKey, SCHEMA_VERSION],
+          [
+            h.id,
+            r.id,
+            h.entryKey,
+            h.reason,
+            JSON.stringify(h.evidence),
+            json(h.awaits),
+            JSON.stringify(h.releaseTarget),
+            h.seq,
+            h.eventKey,
+            SCHEMA_VERSION,
+          ],
         )
       } catch (err) {
-        if (['23514', '23502', '22P02'].includes(pgCode(err) ?? '')) throw new HoldEvidenceUnwritable((err as Error).message)
+        if (['23514', '23502', '22P02'].includes(pgCode(err) ?? ''))
+          throw new HoldEvidenceUnwritable((err as Error).message)
         throw err
       }
     }
@@ -116,7 +155,10 @@ export async function applyPlan(
     actionRecordId = await opts.onDecision(tx, summary)
     const closedByPerson = plan.holdClose.filter((c) => c.byKind === 'person').map((c) => c.holdId)
     if (closedByPerson.length) {
-      await tx.query(`update hold set release_record_id = $2 where id = any($1::uuid[])`, [closedByPerson, actionRecordId])
+      await tx.query(`update hold set release_record_id = $2 where id = any($1::uuid[])`, [
+        closedByPerson,
+        actionRecordId,
+      ])
     }
     trace.push('decision')
   }
@@ -131,21 +173,36 @@ export async function applyPlan(
                              act, payload, on_fail, schema_version)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          on conflict (idem_key) do nothing returning id`,
-        [o.consumer, o.kind, o.subjectKind, o.subjectId, r.id, o.entryKey, o.bound, o.effectName, o.artifactHash,
-         json(act), JSON.stringify(o.payload), JSON.stringify(o.onFail), SCHEMA_VERSION],
+        [
+          o.consumer,
+          o.kind,
+          o.subjectKind,
+          o.subjectId,
+          r.id,
+          o.entryKey,
+          o.bound,
+          o.effectName,
+          o.artifactHash,
+          json(act),
+          JSON.stringify(o.payload),
+          JSON.stringify(o.onFail),
+          SCHEMA_VERSION,
+        ],
       )
       if (ins.rows[0]) {
         ids.push(Number(ins.rows[0].id))
       } else {
-        const ex = await tx.query<{ id: string }>(
-          `select id from outbox where idem_key = $1`,
-          [`${o.subjectKind}:${o.subjectId}|${o.entryKey}|${o.effectName}|${o.artifactHash}`],
-        )
+        const ex = await tx.query<{ id: string }>(`select id from outbox where idem_key = $1`, [
+          `${o.subjectKind}:${o.subjectId}|${o.entryKey}|${o.effectName}|${o.artifactHash}`,
+        ])
         if (ex.rows[0]) ids.push(Number(ex.rows[0].id))
       }
     }
     for (const id of plan.cancelled) {
-      await tx.query(`insert into outbox_cancelled (outbox_id) values ($1) on conflict do nothing`, [id])
+      await tx.query(
+        `insert into outbox_cancelled (outbox_id) values ($1) on conflict do nothing`,
+        [id],
+      )
     }
     for (const id of plan.resumed) {
       await tx.query(`insert into outbox_resumed (outbox_id) values ($1)`, [id])
@@ -156,8 +213,15 @@ export async function applyPlan(
          on conflict (run_id, entry_key) do update set cause = excluded.cause, last_seen = now(),
                                                        rounds = dispatch_deferral.rounds + 1, gen = excluded.gen,
                                                        mode = excluded.mode, reopen = excluded.reopen, extra = excluded.extra`,
-        [r.id, plan.deferral.entryKey, JSON.stringify(plan.deferral.cause), plan.deferral.gen ?? null, plan.deferral.mode ?? null,
-         json(plan.deferral.reopen), json(plan.deferral.extra)],
+        [
+          r.id,
+          plan.deferral.entryKey,
+          JSON.stringify(plan.deferral.cause),
+          plan.deferral.gen ?? null,
+          plan.deferral.mode ?? null,
+          json(plan.deferral.reopen),
+          json(plan.deferral.extra),
+        ],
       )
     }
     trace.push('outbox')
@@ -169,4 +233,5 @@ export async function applyPlan(
   return { outboxIds: ids, actionRecordId }
 }
 
-const json = (v: unknown): string | null => (v === null || v === undefined ? null : JSON.stringify(v))
+const json = (v: unknown): string | null =>
+  v === null || v === undefined ? null : JSON.stringify(v)

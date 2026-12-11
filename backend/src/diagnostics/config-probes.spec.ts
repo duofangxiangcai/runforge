@@ -1,9 +1,4 @@
-import {
-  cliProbes,
-  harnessArtifactsProbe,
-  secretsProbe,
-  teamsProbe,
-} from './config-probes'
+import { cliProbes, harnessArtifactsProbe, secretsProbe, teamsProbe } from './config-probes'
 
 const signal = new AbortController().signal
 

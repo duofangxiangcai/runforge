@@ -19,7 +19,12 @@ function schemaFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return name === 'node_modules' ? [] : schemaFiles(path)
-    if (!/\.ts$/.test(name) || /\.(selfcheck|spec|d)\.ts$/.test(name) || name === 'schema-registry.ts') return []
+    if (
+      !/\.ts$/.test(name) ||
+      /\.(selfcheck|spec|d)\.ts$/.test(name) ||
+      name === 'schema-registry.ts'
+    )
+      return []
     return /\bregisterSchema\(\{/.test(readFileSync(path, 'utf8')) ? [path] : []
   })
 }
@@ -39,7 +44,11 @@ function poolFor(schema: string): Pool {
   return pool
 }
 
-async function inFreshSchema<T>(admin: Pool, schema: string, fn: (pool: Pool) => Promise<T>): Promise<T> {
+async function inFreshSchema<T>(
+  admin: Pool,
+  schema: string,
+  fn: (pool: Pool) => Promise<T>,
+): Promise<T> {
   await admin.query(`drop schema if exists ${schema} cascade`)
   await admin.query(`create schema ${schema}`)
   const pool = poolFor(schema)
@@ -66,14 +75,22 @@ async function main(): Promise<void> {
     const failures: string[] = []
     for (const name of names) {
       await inFreshSchema(admin, `${PREFIX}_unit`, async (pool) => {
-        await applySchemas(pool, [name]).catch((e: Error) => failures.push(`${name}: ${e.message.split('\n')[0]}`))
+        await applySchemas(pool, [name]).catch((e: Error) =>
+          failures.push(`${name}: ${e.message.split('\n')[0]}`),
+        )
       })
     }
-    assert.deepEqual(failures, [], `units whose dependsOn closure does not apply alone:\n${failures.join('\n')}`)
+    assert.deepEqual(
+      failures,
+      [],
+      `units whose dependsOn closure does not apply alone:\n${failures.join('\n')}`,
+    )
   } finally {
     await admin.end()
   }
-  console.log(`schema-fresh selfcheck OK (${names.length} units: fresh pass, idempotent re-run, per-unit closure)`)
+  console.log(
+    `schema-fresh selfcheck OK (${names.length} units: fresh pass, idempotent re-run, per-unit closure)`,
+  )
 }
 
 main().catch((err) => {

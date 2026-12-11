@@ -37,27 +37,42 @@ export function expandLaunch(
   opts: { baseUrl: string; harnessDir: string; read?: (path: string) => string },
 ): ExpandedLaunch {
   const read = opts.read ?? ((p: string) => readFileSync(p, 'utf8'))
-  const local = (p: string) => (p.startsWith('/harness/') ? join(opts.harnessDir, p.slice('/harness/'.length)) : p)
+  const local = (p: string) =>
+    p.startsWith('/harness/') ? join(opts.harnessDir, p.slice('/harness/'.length)) : p
   const expand = (value: string): string => {
     if (value.startsWith('@file:')) {
       const path = normalize(value.slice('@file:'.length))
-      if (!FILE_REFS_ALLOWED.has(path)) throw new LaunchRefError('core/runner:spec-invalid', `@file: reference to ${path} is not allowed`)
+      if (!FILE_REFS_ALLOWED.has(path))
+        throw new LaunchRefError(
+          'core/runner:spec-invalid',
+          `@file: reference to ${path} is not allowed`,
+        )
       return read(local(path)).trim()
     }
-    if (value.startsWith('@backend')) return `${opts.baseUrl.replace(/\/$/, '')}${value.slice('@backend'.length)}`
+    if (value.startsWith('@backend'))
+      return `${opts.baseUrl.replace(/\/$/, '')}${value.slice('@backend'.length)}`
     return value
   }
   const env: Record<string, string> = {}
   for (const [k, v] of Object.entries(launch.env)) {
-    if (HARNESS_VAR.test(k)) throw new LaunchRefError('core/runner:harness-var-override', `launch sets ${k}`)
+    if (HARNESS_VAR.test(k))
+      throw new LaunchRefError('core/runner:harness-var-override', `launch sets ${k}`)
     env[k] = expand(v)
   }
   const prompt = launch.files.find((f) => f.path === PROMPT_FILE)
   const files = launch.files
     .filter((f) => f !== prompt)
     .map((f) => {
-      if (!isAbsolute(f.path)) throw new LaunchRefError('core/runner:spec-invalid', `launch file ${f.path} is not absolute`)
-      if (normalize(f.path) === RUNNER_TOKEN_PATH) throw new LaunchRefError('core/runner:spec-invalid', 'launch file overwrites the runner token')
+      if (!isAbsolute(f.path))
+        throw new LaunchRefError(
+          'core/runner:spec-invalid',
+          `launch file ${f.path} is not absolute`,
+        )
+      if (normalize(f.path) === RUNNER_TOKEN_PATH)
+        throw new LaunchRefError(
+          'core/runner:spec-invalid',
+          'launch file overwrites the runner token',
+        )
       return { path: local(f.path), content: f.content }
     })
   return { argv: launch.argv.map(expand), env, stdin: prompt?.content ?? '', files }

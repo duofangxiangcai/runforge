@@ -29,7 +29,10 @@
 </script>
 
 <template>
-  <el-icon :style="style" :class="$attrs.class">
+  <el-icon
+    :style="style"
+    :class="$attrs.class"
+  >
     <component :is="iconComponent" />
   </el-icon>
 </template>

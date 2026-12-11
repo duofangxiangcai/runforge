@@ -2,7 +2,15 @@
 // Run, never emits a Signal, never sends back. Stations read its decision only through EXT's
 // CiCauseSource (`ciCause.read`) over the view `ci_cause_current`.
 
-export const CI_CAUSES = ['green', 'retry', 'transient', 'infra', 'target-red', 'code', 'unclear'] as const
+export const CI_CAUSES = [
+  'green',
+  'retry',
+  'transient',
+  'infra',
+  'target-red',
+  'code',
+  'unclear',
+] as const
 export type CiCause = (typeof CI_CAUSES)[number]
 
 export interface CiFailedJob {
@@ -56,7 +64,10 @@ export function cioConfigFromEnv(env: Record<string, string | undefined>): CioCo
     return Number.isInteger(v) && v > 0 ? v : d
   }
   const list = (k: string, d: string[]) => {
-    const v = (env[k] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+    const v = (env[k] ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
     return v.length ? v : d
   }
   return {
@@ -68,4 +79,3 @@ export function cioConfigFromEnv(env: Record<string, string | undefined>): CioCo
     firstWatermarkHours: n('CIO_FIRST_WATERMARK_HOURS', DEFAULT_CIO_CONFIG.firstWatermarkHours),
   }
 }
-

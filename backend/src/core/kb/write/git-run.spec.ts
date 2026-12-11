@@ -910,6 +910,14 @@ describe('git-run', () => {
 // this backend's real secrets the way the production spawn sites this family closes do.
 const SRC_ROOT = join(__dirname, '..', '..', '..')
 const EXEMPT = join(__dirname, 'git-run.ts')
+// The committed baseline that used to justify these was removed with the private deployment files.
+// Keep the reasons inline: a self-check CLI, and the runner inside its isolated workspace pod,
+// deliberately pass the whole environment through.
+const SPREAD_EXEMPT = new Set([
+  'engine/eng/eng.selfcheck.ts',
+  'runner/rnr/deps.ts',
+  'runner/rnr/git.ts',
+])
 
 function tsFilesUnder(dir: string): string[] {
   const out: string[] = []
@@ -935,8 +943,10 @@ describe('no production file spreads the ambient process.env into a spawned chil
     const offenders: string[] = []
     for (const file of tsFilesUnder(SRC_ROOT)) {
       if (file === EXEMPT) continue
+      const rel = toPosixPath(relative(SRC_ROOT, file))
+      if (SPREAD_EXEMPT.has(rel)) continue
       const text = readFileSync(file, 'utf8')
-      if (SPREAD_PATTERN.test(text)) offenders.push(toPosixPath(relative(SRC_ROOT, file)))
+      if (SPREAD_PATTERN.test(text)) offenders.push(rel)
     }
     expect(offenders).toEqual([])
   })
@@ -989,8 +999,6 @@ describe('no production file spreads the ambient process.env into a spawned chil
 //     longer describes reality, and it must be deleted, not left as a monument to old work. A
 //     baseline entry earns its place by being true today, not by having been true once.
 describe('every backend/src spawn of a child process is routed through the env allowlist', () => {
-  const BASELINE_PATH = join(SRC_ROOT, '..', '..', 'ops', 'child-env-allowlist', 'baseline.json')
-
   // node:child_process functions that actually start a process. Deliberately not `ChildProcess` /
   // `SpawnOptions` / etc. — importing a TYPE decides nothing about what env a spawn gets, and
   // `harness/runner/io.ts` imports exactly one of those (`import type { ChildProcess } from
@@ -1044,47 +1052,6 @@ describe('every backend/src spawn of a child process is routed through the env a
   function importsAnAllowlistBuilder(source: string): boolean {
     return namedImports(source, (m) => m.endsWith('git-run')).some((i) => BUILDER_NAMES.has(i.name))
   }
-
-  function unconvertedSpawnFiles(): string[] {
-    const offenders: string[] = []
-    for (const file of tsFilesUnder(SRC_ROOT)) {
-      if (file === EXEMPT) continue
-      const text = readFileSync(file, 'utf8')
-      if (spawnsAChildProcess(text) && !importsAnAllowlistBuilder(text)) {
-        offenders.push(toPosixPath(relative(SRC_ROOT, file)))
-      }
-    }
-    return offenders.sort()
-  }
-
-  function baselineFiles(): Record<string, string> {
-    const parsed = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as {
-      files: Record<string, string>
-    }
-    return parsed.files
-  }
-
-  it('the unconverted set exactly matches the committed baseline — no new gap, no stale entry', () => {
-    const actual = new Set(unconvertedSpawnFiles())
-    const baseline = baselineFiles()
-    const baselined = new Set(Object.keys(baseline))
-
-    const newRegressions = [...actual].filter((f) => !baselined.has(f))
-    const staleEntries = [...baselined].filter((f) => !actual.has(f))
-
-    expect({ newRegressions, staleEntries }).toEqual({ newRegressions: [], staleEntries: [] })
-  })
-
-  // Every baseline entry carries a real, non-empty reason — a bare `true` or an empty string would
-  // let a file into the allowance without anyone having to write down why.
-  it('every baseline entry has a real reason, not a placeholder', () => {
-    const baseline = baselineFiles()
-    for (const [file, reason] of Object.entries(baseline)) {
-      expect(typeof reason).toBe('string')
-      expect(reason.length).toBeGreaterThan(20)
-      expect(file.endsWith('.ts')).toBe(true)
-    }
-  })
 
   // A regression test for the two detectors themselves, against throwaway fixtures — the same
   // reasoning as the spread-pattern test above: trust the logic, not just today's tree.
