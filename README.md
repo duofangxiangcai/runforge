@@ -16,6 +16,7 @@ This is the open-source edition. It depends only on public npm packages and a lo
 - **Offline-first.** With no external credentials configured, KB search uses a local corpus, model calls use a template generator, terminal sessions use a mock filesystem, and tickets can be seeded locally. You can see the whole product before wiring in GitLab, ERPNext, Keycloak or a model provider.
 - **Governed by design.** Sessions, group-to-role mapping, credential custody, redaction, audit, ledgers, outbox, quarantine, quotas and diagnostics are first-class components rather than add-ons.
 - **Made for extension.** Components communicate through typed ports and contracts (WFR, ENG, VEX, JDG, PKD, PKT, PH and others). Swap a mock for a real implementation without rewriting the workflow.
+- **Declarative by default.** Workflows are strict YAML sources and Pod agents are registry rows plus Markdown guides/prompts. Reuse existing plugins, CLIs and purposes by adding declarations, not by patching the engine. New plugin behavior or in-process agent logic still lives in typed code.
 
 ## What you can do with it
 
@@ -58,6 +59,16 @@ An optional model gateway routes calls to configured providers, enforces purpose
 ### 6. Extend without forking the core
 
 Workflows are YAML plus typed manifests. Components expose ports; mocks and real adapters implement the same contracts. Add a workflow, a plugin, a KB source or an agent provider at the boundary instead of patching the engine.
+
+Concretely, the data-defined surface is:
+
+| Defined as data | What it controls | What still needs code/config |
+| --- | --- | --- |
+| Workflow YAML | Stations, transitions, inputs, gates, panels, effects, budgets and human policies | New plugin behavior or a new tool implementation |
+| `agents/registry.yaml` | Pod agent id, role, CLI, model tier, purposes, tools, prompts/guides, inner loop and guardrails | New in-process agent implementation, new purpose/route, new MCP capability |
+| Guide and prompt Markdown | Agent instructions and review guides | — |
+
+Workflow sources are schema-validated, expanded and published as immutable versions; invalid sources are quarantined instead of replacing the active version. Agent rows are validated one by one: a bad row disables that agent, while a bad file-level section refuses the registry. Both are read at startup today — there is no runtime upload/publish API yet — so adding a declaration means adding the source file and restarting. This keeps the extension surface auditable and prevents a live UI edit from silently changing what a Run is allowed to do.
 
 ## Architecture at a glance
 
