@@ -1,15 +1,7 @@
-// Pure list-scoping logic for the relay surfaces (DESIGN-0008 §Home card). The Home card shows the
-// live tickets assigned to the current user; the pipeline's ticket page (pipeline/ticketDesk.ts)
-// builds its filters on the helpers here. All DOM-free and unit-tested.
+// Pure list-scoping logic for the relay surfaces (DESIGN-0008 §Home card). The pipeline's ticket page
+// (pipeline/ticketDesk.ts) builds its filters on the helpers here. All DOM-free and unit-tested.
 
 import { LANGS, type RelayStatus, type RelayTicket } from './contract'
-
-// A ticket is in my inbox when it is assigned to me in its own source (`isAssignedToMe`) and still
-// owes an action. It used to be "addressed to my side", read off the ticket's DE→CN / CN→DE
-// direction; that axis is no longer asked for, and the assignment names the developer directly.
-export function inMyInbox(ticket: RelayTicket, me: Partial<Record<string, string>>): boolean {
-  return isAssignedToMe(ticket, me) && isLive(ticket.status)
-}
 
 export function isLive(status: RelayStatus): boolean {
   return status !== 'Cancelled' && status !== 'Done'

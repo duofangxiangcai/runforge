@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aiTag, awaitingReview, ciTag, filterMrs, stateTag } from './filters'
+import { aiTag, ciTag, filterMrs, stateTag } from './filters'
 import { AI_REVIEW_STATES, type MrSummary } from './contract'
 
 const mk = (over: Partial<MrSummary> = {}): MrSummary => ({
@@ -63,16 +63,6 @@ describe('filterMrs', () => {
     expect(filterMrs(mrs, { query: 'retry' }).map((m) => m.iid)).toEqual(['3'])
     expect(filterMrs(mrs, { query: 'becker' }).map((m) => m.iid)).toEqual(['2'])
     expect(filterMrs(mrs, { query: 'example/a' }).map((m) => m.iid)).toEqual(['1', '3'])
-  })
-})
-
-describe('awaitingReview (KPI #4 gap)', () => {
-  it('is true for an open MR with no AI review', () => {
-    expect(awaitingReview(mk({ state: 'open', aiReview: 'none' }))).toBe(true)
-  })
-  it('is false once reviewed or once merged', () => {
-    expect(awaitingReview(mk({ aiReview: 'ai-review-done' }))).toBe(false)
-    expect(awaitingReview(mk({ state: 'merged', aiReview: 'none' }))).toBe(false)
   })
 })
 

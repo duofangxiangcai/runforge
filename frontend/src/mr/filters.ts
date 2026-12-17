@@ -20,11 +20,6 @@ export function filterMrs(mrs: MrSummary[], f: MrFilters = {}): MrSummary[] {
   })
 }
 
-// True when an MR is open (or draft) and still has no AI review — the KPI #4 gap.
-export function awaitingReview(mr: MrSummary): boolean {
-  return (mr.state === 'open' || mr.state === 'draft') && mr.aiReview === 'none'
-}
-
 // ---- Badge type mapping (Ui tag `type`) ----------------------------------------------------
 // Kept pure so the same mapping is used by the list, the detail panel, and the Home card.
 

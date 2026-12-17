@@ -1,10 +1,8 @@
 import type { RelayTicket } from '@/relay/contract'
 
-// The readings of a run that the pipeline page's runs list and the run page share (docs/superpowers/
-// specs/2026-10-15-pipeline-page-and-run-page-design.md, 2 and 3): one implementation, so a run
-// reads alike on its row and on its own page.
-
-type Translate = (key: string, args?: Record<string, unknown>) => string
+// The readings of a ticket that the pipeline page's ticket desk and the run page share (docs/
+// superpowers/specs/2026-10-15-pipeline-page-and-run-page-design.md, 2 and 3): one implementation,
+// so a ticket reads alike wherever it is shown.
 
 /**
  * The Font Awesome 5 icon of a ticket type. ERPNext owns the type vocabulary (`HD Ticket Type`, the
@@ -48,38 +46,4 @@ export function ticketTitle(
     if (title) return title
   }
   return null
-}
-
-/** The line a run is pinned to: the name before `@` in its `workflowRef`. */
-export function runLine(workflowRef: string): string {
-  const at = workflowRef.indexOf('@')
-  return at < 0 ? workflowRef : workflowRef.slice(0, at)
-}
-
-/** The pinned version, or null when the ref names none (or names something that is not one). */
-export function runVersion(workflowRef: string): number | null {
-  const at = workflowRef.indexOf('@')
-  if (at < 0) return null
-  const raw = workflowRef.slice(at + 1)
-  return /^\d+$/.test(raw) ? Number(raw) : null
-}
-
-/**
- * A line in words: a shipped line by its display name in the workflow catalogue, one a deployment
- * added by its own name (the descriptor carries no display name).
- */
-export function lineName(line: string, t: Translate): string {
-  const key = `workflow.workflowName.${line}`
-  const name = t(key)
-  return name === key ? line : name
-}
-
-/**
- * The line and version a run is pinned to, in words: the line by its name, and the version beside it
- * when the ref names one. The header and the overview say it alike.
- */
-export function lineText(workflowRef: string, t: Translate): string {
-  const shown = lineName(runLine(workflowRef), t)
-  const version = runVersion(workflowRef)
-  return version === null ? shown : t('runPage.meta.lineVersion', { line: shown, version })
 }

@@ -7,8 +7,3 @@ import type { RouteLocationNamedRaw } from 'vue-router'
 export function runPageLocation(id: string): RouteLocationNamedRaw {
   return { name: 'pipeline-run', params: { id } }
 }
-
-/** The run page as a path, for the places that need a plain `href` (a link opened in a new tab). */
-export function runPageHref(id: string): string {
-  return `/pipeline/runs/${encodeURIComponent(id)}`
-}

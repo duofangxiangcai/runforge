@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
-import { anyActive, demoToken, isActive, statusTagType } from './runStatus'
+import { anyActive, demoToken, isActive } from './runStatus'
 
 describe('runStatus helpers', () => {
   it('treats only queued/running as active', () => {
@@ -16,14 +16,6 @@ describe('runStatus helpers', () => {
     expect(anyActive(['done', 'escalated'])).toBe(false)
     expect(anyActive(['done', 'running'])).toBe(true)
     expect(anyActive([])).toBe(false)
-  })
-
-  it('maps each status to a sensible UiTag type', () => {
-    expect(statusTagType('done')).toBe('success')
-    expect(statusTagType('error')).toBe('danger')
-    expect(statusTagType('escalated')).toBe('warning')
-    expect(statusTagType('queued')).toBe('info')
-    expect(statusTagType('running')).toBe('')
   })
 })
 

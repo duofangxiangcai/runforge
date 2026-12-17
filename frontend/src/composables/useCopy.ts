@@ -1,6 +1,3 @@
-import { ElMessage } from 'element-plus'
-import { useI18n } from '@/i18n/composable'
-
 /**
  * Writes `text` to the clipboard; false when nothing took it. The Clipboard API is missing outside a
  * secure context (a plain-http deployment such as a lab cluster) and `writeText` can be refused (no
@@ -31,22 +28,4 @@ export async function writeClipboard(text: string): Promise<boolean> {
   } finally {
     area.remove()
   }
-}
-
-// Copies a text to the clipboard and says how that went: a failed copy used to be silent, with no
-// toast and no copy, which reads as "copied".
-export function useCopy() {
-  const { t } = useI18n()
-
-  /** Copies `text`; resolves true when it landed. `done` is the toast's key on success. */
-  async function copy(text: string, done = 'workflow.copied'): Promise<boolean> {
-    if (await writeClipboard(text)) {
-      ElMessage.success(t(done))
-      return true
-    }
-    ElMessage.error(t('common.clipboardUnavailable'))
-    return false
-  }
-
-  return { copy }
 }

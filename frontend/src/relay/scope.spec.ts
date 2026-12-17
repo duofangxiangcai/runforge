@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RelayTicket } from './contract'
-import { inMyInbox, isAssignedToMe, matchesQuery } from './scope'
+import { isAssignedToMe, isLive, matchesQuery } from './scope'
 
 function ticket(over: Partial<RelayTicket> = {}): RelayTicket {
   return {
@@ -27,22 +27,12 @@ function ticket(over: Partial<RelayTicket> = {}): RelayTicket {
   }
 }
 
-describe('relay scope — inMyInbox', () => {
-  const me = { erpnext: 'alice@example.com' }
-
-  it('holds a live ticket assigned to me in its own source, whatever its direction', () => {
-    const t = ticket({ status: 'In Dev', assignees: ['alice@example.com'] })
-    expect(inMyInbox(t, me)).toBe(true)
-    expect(inMyInbox({ ...t, direction: 'CN→DE' }, me)).toBe(true)
-    expect(inMyInbox({ ...t, assignees: ['carol@example.com'] }, me)).toBe(false)
-    expect(inMyInbox(t, {})).toBe(false)
-  })
-
-  it('holds no terminal (Done/Cancelled) ticket', () => {
-    expect(inMyInbox(ticket({ status: 'Done', assignees: ['alice@example.com'] }), me)).toBe(false)
-    expect(inMyInbox(ticket({ status: 'Cancelled', assignees: ['alice@example.com'] }), me)).toBe(
-      false,
-    )
+describe('relay scope — isLive', () => {
+  it('holds every status but the terminal ones', () => {
+    expect(isLive('Open')).toBe(true)
+    expect(isLive('In Dev')).toBe(true)
+    expect(isLive('Done')).toBe(false)
+    expect(isLive('Cancelled')).toBe(false)
   })
 })
 
