@@ -5,7 +5,7 @@ import { readStoredChoice, writeStoredChoice } from '@/utils/storedChoice'
 /** What the person chose. `system` follows the operating system's light/dark setting. */
 export type ThemePreference = 'light' | 'dark' | 'system'
 /** What is on screen. */
-export type Theme = 'light' | 'dark'
+type Theme = 'light' | 'dark'
 
 // The boot script in index.html repeats both literals: it applies the saved theme before the bundle
 // loads, so a dark-mode user never sees a light first frame. theme.spec.ts runs it against the store.

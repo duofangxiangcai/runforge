@@ -5,8 +5,6 @@
 
 import type { RelayDirection, RelayType, Suggestion } from './contract'
 
-export type { Suggestion }
-
 // A tiny DE↔EN↔ZH gloss so a single brief yields a trilingual title deterministically (no model).
 // Real translation is the reserved agent path; this keeps the demo offline and repeatable.
 // Keyed by string rather than by the type union: `RelayType` is ERPNext's open vocabulary now, and a

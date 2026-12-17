@@ -47,7 +47,7 @@ export function withLine(t: TicketTarget, line: string): TicketTarget {
 }
 
 /** Whether the project needs its line named (D6: more than one line). */
-export function needsLine(projects: readonly TicketProject[], key: string): boolean {
+function needsLine(projects: readonly TicketProject[], key: string): boolean {
   return linesOf(projects, key).length > 1
 }
 

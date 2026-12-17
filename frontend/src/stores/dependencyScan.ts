@@ -8,7 +8,7 @@ import type { ProjectRepoRole } from '@/stores/projects'
 
 export type EdgeKind = 'parent' | 'dependency' | 'bom' | 'npm'
 
-export interface EdgeEvidence {
+interface EdgeEvidence {
   path: string
   section: string
   coordinate: string
@@ -78,7 +78,7 @@ export interface ScanResult {
   }
 }
 
-export interface ScanRequest {
+interface ScanRequest {
   projectId: number
   line: string
   roots: string[]
@@ -87,13 +87,13 @@ export interface ScanRequest {
   set?: string[]
 }
 
-export interface ScanProgress {
+interface ScanProgress {
   phase: 'index' | 'roots' | 'tree'
   done: number
   total: number
 }
 
-export interface RunningScan {
+interface RunningScan {
   projectId: number
   request?: ScanRequest
   requestedBy?: string
@@ -101,7 +101,7 @@ export interface RunningScan {
   progress?: ScanProgress | null
 }
 
-export interface FinishedScan {
+interface FinishedScan {
   request: ScanRequest
   requestedBy: string
   startedAt: string
@@ -121,7 +121,7 @@ export interface DependencyScanView {
   last: FinishedScan | null
 }
 
-export interface ScanSaveBody {
+interface ScanSaveBody {
   nodes: { repo: string; role: ProjectRepoRole }[]
   edges: { consumer: string; provider: string }[]
   note?: string
@@ -164,9 +164,9 @@ export interface DependantsAnswer {
 
 // Why the index cannot answer yet: nothing indexed, the repository not indexed, or indexed at an
 // older commit than its head. Each means a scan has to run first.
-export type ScanFirstReason = 'empty' | 'not-indexed' | 'stale'
+type ScanFirstReason = 'empty' | 'not-indexed' | 'stale'
 
-export type DependantsRead =
+type DependantsRead =
   { ok: true; answer: DependantsAnswer } | { ok: false; scanFirst: ScanFirstReason; reason: string }
 
 /** The repository names a scan records as its set: in lower case, each once, sorted. */

@@ -22,14 +22,14 @@ export interface ProjectMember {
   addedBy: string
 }
 
-export interface ProjectInput {
+interface ProjectInput {
   key: string
   name: string
   description: string
 }
 
 // What a copy of a project is given (addendum 2026-11-05, E7); the rest comes from the source.
-export type ProjectCopyInput = Pick<ProjectInput, 'key' | 'name'>
+type ProjectCopyInput = Pick<ProjectInput, 'key' | 'name'>
 
 // A project's repository set (design record 2026-11-04, §4.1), hand-mirrored from
 // backend/src/projects/project-repository-set.ts and
@@ -61,7 +61,7 @@ export interface ProjectLine {
   refs: Record<string, string>
 }
 
-export interface ProjectRepositorySettings {
+interface ProjectRepositorySettings {
   repoCap: number
   intake: boolean
   repoTickets: boolean
@@ -71,7 +71,7 @@ export interface ProjectRepositorySettings {
 }
 
 // The runner's last measured size of a repository's clone, per clone mode (§6.3).
-export interface RepositoryCloneSize {
+interface RepositoryCloneSize {
   repo: string
   mode: string
   bytes: number
@@ -107,7 +107,7 @@ export interface ProjectRepositorySetView {
   ticketClaims?: boolean | null
 }
 
-export interface ProjectRepositoryInput {
+interface ProjectRepositoryInput {
   repo: string
   role: ProjectRepoRole
   anchor?: boolean
@@ -115,7 +115,7 @@ export interface ProjectRepositoryInput {
   clone?: ProjectRepoClone | null
 }
 
-export interface ProjectLineInput {
+interface ProjectLineInput {
   line: string
   label?: string
   refs: Record<string, string>
@@ -132,7 +132,7 @@ export interface RepositoryAddOutcome {
 
 // One GitLab namespace's projects (addendum 2026-11-05, E6), each with its role when it is in the
 // set already. `listing` is `ok`, why GitLab could not list it, or `not-configured`.
-export interface NamespaceProjects {
+interface NamespaceProjects {
   namespace: string
   subgroups: boolean
   listing: string

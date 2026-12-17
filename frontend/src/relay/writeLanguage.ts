@@ -5,7 +5,7 @@
 //
 // "Does it contain Chinese", not "is it English or German", for the same reason as on the server:
 // deciding the latter needs a model, and the former is exactly the rule the product states.
-export const HAN = /[㐀-䶿一-鿿豈-﫿]/
+const HAN = /[㐀-䶿一-鿿豈-﫿]/
 
 const HAN_ALL = new RegExp(HAN.source, 'g')
 

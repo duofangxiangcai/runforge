@@ -10,7 +10,7 @@ export type DeskScope = 'open' | 'all'
 // REQUIREMENT_REF_MAX in backend/src/relay/relay.controller.ts, which refuses a longer one.
 export const REQUIREMENT_REF_MAX = 140
 
-export interface DeskFilter {
+interface DeskFilter {
   query: string
   scope: DeskScope
   // Only the tickets assigned to the signed-in user, by the identity of each ticket's own source.
@@ -79,7 +79,7 @@ export function repoShortName(repo: string): string {
   return repo.split('/').findLast(Boolean) ?? ''
 }
 
-export type StatusTone = 'neutral' | 'accepted' | 'progress' | 'review' | 'done' | 'cancelled'
+type StatusTone = 'neutral' | 'accepted' | 'progress' | 'review' | 'done' | 'cancelled'
 
 const TONES: Record<string, StatusTone> = {
   Open: 'neutral',

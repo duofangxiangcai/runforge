@@ -5,7 +5,7 @@
 // **fetch provider** to a governed `/api/relay` BFF. Same interface, swap by config. Nothing here
 // branches on a source or a transport — that is what keeps the front end a thin, data-driven consumer.
 
-export type Side = 'DE' | 'CN'
+type Side = 'DE' | 'CN'
 
 // Which way the work is being handed (DESIGN-0008 §DocType `direction`).
 export type RelayDirection = 'DE→CN' | 'CN→DE'
@@ -44,11 +44,11 @@ export type WriteLang = 'de' | 'en'
 export const WRITE_LANGS: WriteLang[] = ['en', 'de']
 
 // Trilingual title (DESIGN-0008 §Goals) so either side reads it natively.
-export type TrilingualTitle = Record<Lang, string>
+type TrilingualTitle = Record<Lang, string>
 
 // One clarification-thread message. `source` distinguishes a human reply from an agent write-back
 // (DESIGN-0008 §thread; agent messages must be visibly distinct — REQ-0016).
-export interface ThreadMessage {
+interface ThreadMessage {
   side: Side
   author: string
   source: 'user' | 'agent'
@@ -92,7 +92,7 @@ export interface TicketActivity {
 }
 
 // A linked merge request (DESIGN-0008 §linked_mrs) — the evidence the loop-closure gate checks.
-export interface LinkedMr {
+interface LinkedMr {
   url: string
   iid: string
   merged: boolean

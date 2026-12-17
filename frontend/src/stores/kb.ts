@@ -20,7 +20,7 @@ import { defaultProviderMode } from '@/providerMode'
 
 // One assistant turn. The answer is grounded — its citations are always a subset of the chunks the
 // search returned (the grounding guarantee, asserted in the assistant logic + its tests).
-export interface AssistantTurn {
+interface AssistantTurn {
   question: string
   answer: string
   citations: AssistantCitation[]
@@ -50,7 +50,7 @@ export interface AssistantTurn {
   failure?: { detail: string }
 }
 
-export type RefusalKind = 'input' | 'unavailable'
+type RefusalKind = 'input' | 'unavailable'
 
 // Only the two statuses the backend actually distinguishes get a wording of their own. Anything else
 // keeps the generic fallback rather than guessing which of the two it is — a confident wrong headline
@@ -170,7 +170,7 @@ function replayableTurns(turns: AssistantTurn[]): AskHistoryTurn[] {
 }
 
 // One translated column's lifecycle for the open document.
-export interface TranslationState {
+interface TranslationState {
   body?: string
   model?: string
   loading: boolean

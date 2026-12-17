@@ -9,7 +9,7 @@
 //
 // Icon names are resolved by AppIcon against the registered Element Plus icon aliases.
 
-export interface MenuItem {
+interface MenuItem {
   id: string
   /** Route path. A deeper path (`/ai-tools/diagram`) counts as this page. */
   to: string

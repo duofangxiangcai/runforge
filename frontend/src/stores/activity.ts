@@ -27,7 +27,7 @@ const pageSequence = createRequestSequence()
 const traceSequence = createRequestSequence()
 
 // The time window the page opens on (and the options the filter bar offers).
-export type WindowDays = 1 | 7 | 30
+type WindowDays = 1 | 7 | 30
 
 interface ActivityState {
   records: ActivityRecord[]

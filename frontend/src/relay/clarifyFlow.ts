@@ -11,7 +11,7 @@
 
 import type { ClarifyRoundResult, ClarifyTurn, Suggestion } from './contract'
 
-export interface ClarifyLoopDeps {
+interface ClarifyLoopDeps {
   clarifyRound: (transcript: ClarifyTurn[]) => Promise<ClarifyRoundResult>
   suggest: (text: string) => Promise<Suggestion>
   // Ask the user one question; resolve with their answer, or null to end the loop (cancel / blank).
@@ -20,9 +20,9 @@ export interface ClarifyLoopDeps {
   offline: () => Suggestion
 }
 
-export type ClarifyOutcome = 'done' | 'cancelled' | 'fallback'
+type ClarifyOutcome = 'done' | 'cancelled' | 'fallback'
 
-export interface ClarifyLoopResult {
+interface ClarifyLoopResult {
   outcome: ClarifyOutcome
   // The consistency-check differences to warn about (done only), else null.
   warning: string[] | null

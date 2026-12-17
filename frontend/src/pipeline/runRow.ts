@@ -10,7 +10,7 @@ import type { RelayTicket } from '@/relay/contract'
  * exactly: "Feature Request" is a feature as much as "Feature" is. Any other type, and none, is a
  * plain ticket.
  */
-export type TicketTypeKind = 'bug' | 'feature' | 'question' | 'spec' | 'other'
+type TicketTypeKind = 'bug' | 'feature' | 'question' | 'spec' | 'other'
 
 /** What a ticket type is, read off its name: the tracker's vocabulary is free text. */
 export function ticketTypeKind(type: string | null | undefined): TicketTypeKind {
