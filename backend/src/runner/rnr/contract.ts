@@ -108,6 +108,12 @@ export const attemptSpecSchema = z.object({
     cloneUrl: z.string().min(1),
     ref: z.string().min(1), // the Unit branch (agent/**)
     targetRef: z.string().min(1),
+    // Pinned target head (VEX attempt.ref_sha): new Unit branches start here, the baseline and workspace
+    // Check config are read from this exact sha, and CommandRecord.configRef reports it (D-13.4).
+    targetSha: z
+      .string()
+      .regex(/^[0-9a-f]{7,64}$/)
+      .optional(),
     peerRepos: z.array(z.object({ url: z.string(), ref: z.string() })),
   }),
   launch: launchSchema,

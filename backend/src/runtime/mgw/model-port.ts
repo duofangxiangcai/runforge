@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { parseChatSse } from '../../core/model-http/chat-stream'
 import { policyOf } from '../../edges/ext/ports/subject-policy'
 import { ExtPortError, type OutboundWrapper, type RawResponse } from '../../edges/ext/ports/types'
@@ -74,6 +75,10 @@ function headersOf(r: RouteTarget, key: string | null): Record<string, string> {
   } else if (key) {
     h.authorization = `Bearer ${key}`
   }
+  // opencode-go's Go plan rejects an inference request without a session header (MissingSessionID);
+  // a fresh id per call keeps each call independently routable.
+  if (r.provider === 'opencode-go' || r.endpoint.includes('opencode.ai'))
+    h['x-opencode-session'] = randomUUID()
   return h
 }
 

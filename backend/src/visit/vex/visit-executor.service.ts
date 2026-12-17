@@ -1536,6 +1536,32 @@ export class VisitExecutor implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   // ======================================================================== Attempt creation and dispatch
+  /** The branch the Run is based on and workspace Checks read their config from (D-13.4). */
+  private targetBranch(): string {
+    return process.env.VEX_TARGET_REF || 'main'
+  }
+
+  /**
+   * Head sha of the target branch, pinned into `attempt.ref_sha` at creation: JDG compares it with the sha
+   * the runner read its Check config from (`CommandRecord.configRef`), and the runner bases the attempt on
+   * exactly this sha (repo.targetSha). Unresolvable here → null (checks then surface command-missing).
+   */
+  private async resolveTargetSha(visit: Visit): Promise<string | null> {
+    try {
+      const rb = await this.git.readBranch(visit.run.repo, this.targetBranch(), {
+        correlation: { runId: visit.run.id, entryKey: visit.lease.entry_key },
+        fresh: true,
+      })
+      if (rb.kind === 'content') return rb.value.headSha
+      this.log.warn(
+        `target ref ${visit.run.repo}@${this.targetBranch()} unresolved (${rb.kind}): attempt gets no ref_sha`,
+      )
+    } catch (e) {
+      this.log.warn(`target ref ${visit.run.repo}@${this.targetBranch()} read failed: ${String(e)}`)
+    }
+    return null
+  }
+
   private async createAttempt(
     visit: Visit,
     p: ResolvedPhase,
@@ -1565,6 +1591,7 @@ export class VisitExecutor implements OnApplicationBootstrap, OnModuleDestroy {
           checkpointRef: (await this.sto.latestCheckpoint(visit.run.id, unit))?.ref.id,
         }
       : null
+    const refSha = await this.resolveTargetSha(visit)
     const a = await this.store.insertAttempt(this.pool, {
       run_id: visit.run.id,
       entry_key: visit.lease.entry_key,
@@ -1602,6 +1629,7 @@ export class VisitExecutor implements OnApplicationBootstrap, OnModuleDestroy {
       agent_fingerprint: prep.agent?.fingerprint ?? null,
       agent_version: prep.agent?.version ?? null,
       ref_kind: 'change',
+      ref_sha: refSha,
       resume_from: resumeFrom,
     })
     if (from)
@@ -1900,7 +1928,8 @@ export class VisitExecutor implements OnApplicationBootstrap, OnModuleDestroy {
       repo: {
         cloneUrl: visit.run.repo,
         ref: unitRef,
-        targetRef: process.env.VEX_TARGET_REF ?? 'main',
+        targetRef: this.targetBranch(),
+        ...(a.ref_sha ? { targetSha: a.ref_sha } : {}),
         peerRepos: [],
       },
       launch: admitted?.launch ?? CHECKS_ONLY_LAUNCH,

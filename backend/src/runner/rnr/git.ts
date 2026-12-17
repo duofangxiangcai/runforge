@@ -104,7 +104,7 @@ export async function withGitRetry(
  */
 export async function cloneUnit(
   dir: string,
-  repo: { cloneUrl: string; ref: string; targetRef: string },
+  repo: { cloneUrl: string; ref: string; targetRef: string; targetSha?: string },
   timing: Timing,
   opts: { unitMustExist: boolean; start?: { branch: string; sha: string } },
 ): Promise<
@@ -118,6 +118,17 @@ export async function cloneUnit(
     timing,
   )
   if (!cloned.ok) return cloned
+  // The target head was pinned by VEX when the Attempt was created (attempt.ref_sha). The full clone has
+  // the whole target history, so the pinned commit is present unless the branch was rewritten away.
+  if (repo.targetSha) {
+    const pinned = await git(dir, ['cat-file', '-e', `${repo.targetSha}^{commit}`])
+    if (pinned.code !== 0)
+      return {
+        ok: false,
+        reason: 'core/runner:ref-missing',
+        detail: `pinned target sha ${repo.targetSha} not in ${repo.targetRef}`,
+      }
+  }
   const unit = await withGitRetry(
     () =>
       git(
@@ -135,8 +146,9 @@ export async function cloneUnit(
       reason: 'core/runner:ref-missing',
       detail: `unit branch ${repo.ref} missing`,
     }
-  // A new Unit branch starts at the change under test when there is one (S3: tests on top of the change head).
-  let startAt = `origin/${repo.targetRef}`
+  // A new Unit branch starts at the change under test when there is one (S3: tests on top of the change head);
+  // otherwise at the pinned target sha (or the target branch tip when nothing was pinned).
+  let startAt = repo.targetSha ?? `origin/${repo.targetRef}`
   if (!unitExists && opts.start) {
     const s = opts.start
     const f = await withGitRetry(
@@ -166,7 +178,8 @@ export async function cloneUnit(
     repo.ref,
     unitExists ? `origin/${repo.ref}` : startAt,
   ])
-  const targetHead = await gitOk(dir, ['rev-parse', `origin/${repo.targetRef}`])
+  const targetHead =
+    repo.targetSha ?? (await gitOk(dir, ['rev-parse', `origin/${repo.targetRef}`]))
   return { ok: true, baseHead: await gitOk(dir, ['rev-parse', 'HEAD']), targetHead }
 }
 

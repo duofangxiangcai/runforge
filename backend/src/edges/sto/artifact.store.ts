@@ -105,7 +105,9 @@ export interface ArtifactRead {
 export const MAX_BODY_BYTES = 16 * 1024 * 1024
 
 export const MAX_ARTIFACT_BYTES = 256 * 1024 * 1024
-const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/
+// `@` is legal in a type id's version suffix (e.g. `pkd.mr@1.json`): output Artifacts are named
+// `<type>.json`, so the segment charset has to admit it.
+const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,199}$/
 // Plan-bundle types the PKD Source slices to the member's group (STO §2 ArtifactRead).
 const GROUP_SLICED_TYPES = new Set(['pkd.plan-bundle@1', 'pkd.contract@1', 'pkd.unit-list@1'])
 const run = promisify(execFile)
