@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { RelayStatus, RelayTicket } from '@/relay/contract'
-import type { RunRowView } from '@/workflow/contract'
 import {
   deskTickets,
   knownRepos,
   personHue,
   repoShortName,
-  runsNewestFirst,
   stampLabel,
   statusTone,
 } from './ticketDesk'
@@ -146,21 +144,6 @@ describe('deskTickets', () => {
     expect(run('login')).toEqual(['DECN-2'])
     expect(run('sampleapp')).toEqual(['DECN-1'])
     expect(run('alice')).toEqual(['DECN-1', 'DECN-4'])
-  })
-})
-
-describe('runsNewestFirst', () => {
-  const run = (id: number, updatedAt: string) => ({ id, updatedAt }) as RunRowView
-
-  it('orders a ticket runs by their last change, the newest on top', () => {
-    const rows = [run(1, '2026-10-01T00:00:00Z'), run(3, '2026-10-20T00:00:00Z'), run(2, '')]
-    expect(runsNewestFirst(rows).map((r) => r.id)).toEqual([3, 1, 2])
-  })
-
-  it('breaks a tie by the higher run number and leaves the input alone', () => {
-    const rows = [run(1, '2026-10-01T00:00:00Z'), run(2, '2026-10-01T00:00:00Z')]
-    expect(runsNewestFirst(rows).map((r) => r.id)).toEqual([2, 1])
-    expect(rows.map((r) => r.id)).toEqual([1, 2])
   })
 })
 

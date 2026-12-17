@@ -1,6 +1,5 @@
 import type { RelayTicket } from '@/relay/contract'
 import { isAssignedToMe, isLive, matchesQuery } from '@/relay/scope'
-import type { RunRowView } from '@/workflow/contract'
 
 // The pipeline's ticket page: what its list shows and how its rows are drawn. Pure, so the
 // components only render it.
@@ -102,14 +101,6 @@ export function statusTone(status: string, category?: string): StatusTone {
   if (category === 'Resolved') return 'done'
   if (category === 'Paused') return 'review'
   return 'neutral'
-}
-
-/** A ticket's runs, the most recently changed first; the higher run number first on a tie. */
-export function runsNewestFirst<T extends Pick<RunRowView, 'id' | 'updatedAt'>>(runs: T[]): T[] {
-  return [...runs].sort((a, b) => {
-    if (a.updatedAt === b.updatedAt) return b.id - a.id
-    return a.updatedAt < b.updatedAt ? 1 : -1
-  })
 }
 
 /**
