@@ -5,6 +5,7 @@ import type {
   HealthAlertRow,
   RunListRow,
   RunPageView,
+  WorkflowDefinitionView,
   WorkflowsView,
 } from '@/workflow/contract'
 import {
@@ -12,6 +13,7 @@ import {
   fetchHealthAlerts,
   fetchRunPage,
   fetchRuns,
+  fetchWorkflowDefinition,
   fetchWorkflows,
   type RunListFilter,
 } from '@/workflow/runViewsApi'
@@ -28,6 +30,10 @@ interface WorkflowState {
   workflows: WorkflowsView['workflows']
   quarantines: WorkflowsView['quarantines']
   dispatchHolds: WorkflowsView['dispatchHolds']
+  // GET /api/workflows/:name/definition per name; null = the name has no active version to draw.
+  definitions: Record<string, WorkflowDefinitionView | null>
+  // The active version each definition was read for, so a publish reads the new one.
+  definitionVersions: Record<string, number>
   // GET /api/board: active and held runs counted per workflow, station, state and Hold reason.
   board: BoardRow[]
   // GET /api/runs with `filter`.
@@ -45,6 +51,7 @@ interface WorkflowState {
   boardError: string | null
   runsError: string | null
   alertsError: string | null
+  definitionsError: string | null
 }
 
 export const useWorkflowStore = defineStore('workflow', {
@@ -52,6 +59,8 @@ export const useWorkflowStore = defineStore('workflow', {
     workflows: [],
     quarantines: [],
     dispatchHolds: [],
+    definitions: {},
+    definitionVersions: {},
     board: [],
     runs: [],
     filter: {},
@@ -63,6 +72,7 @@ export const useWorkflowStore = defineStore('workflow', {
     boardError: null,
     runsError: null,
     alertsError: null,
+    definitionsError: null,
   }),
   actions: {
     async loadWorkflows() {
@@ -73,6 +83,41 @@ export const useWorkflowStore = defineStore('workflow', {
         this.dispatchHolds = view.dispatchHolds
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Failed to load the workflows'
+      }
+    },
+
+    // One line definition per workflow that has an active version, read once per active version: a
+    // version is immutable, and a publish is what moves the pointer, so the version number is what
+    // says a cached definition is still the right one. A name whose read failed is not recorded, so
+    // the next poll tries it again.
+    async loadDefinitions() {
+      const missing = this.workflows
+        .filter((w) => w.active !== null && this.definitionVersions[w.name] !== w.active)
+        .map((w) => ({ name: w.name, version: w.active as number }))
+      if (missing.length === 0) return
+      try {
+        const results = await Promise.allSettled(
+          missing.map(({ name }) => fetchWorkflowDefinition(name)),
+        )
+        const next = { ...this.definitions }
+        const versions = { ...this.definitionVersions }
+        let failure: string | null = null
+        results.forEach((result, i) => {
+          if (result.status === 'fulfilled') {
+            next[missing[i].name] = result.value
+            versions[missing[i].name] = missing[i].version
+          } else
+            failure =
+              result.reason instanceof Error
+                ? result.reason.message
+                : 'Failed to load a line definition'
+        })
+        this.definitions = next
+        this.definitionVersions = versions
+        this.definitionsError = failure
+      } catch (e) {
+        this.definitionsError =
+          e instanceof Error ? e.message : 'Failed to load the line definitions'
       }
     },
 

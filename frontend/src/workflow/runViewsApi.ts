@@ -1,4 +1,4 @@
-import { apiFetch } from '@/api'
+import { ApiError, apiFetch } from '@/api'
 import type {
   BoardRow,
   GateAuditView,
@@ -11,6 +11,7 @@ import type {
   PlanView,
   RunListRow,
   RunPageView,
+  WorkflowDefinitionView,
   WorkflowsView,
 } from './contract'
 
@@ -88,6 +89,28 @@ export async function fetchWorkflows(): Promise<WorkflowsView> {
 
 export async function fetchBoard(): Promise<BoardRow[]> {
   return camelRows<BoardRow>(await apiFetch<unknown>('/api/board'))
+}
+
+// The line definition of a workflow's active version: stations in declaration order, their traits
+// and the transitions between them. Null when the name has no active version (a 404, or an empty
+// answer): the page then draws the line from the stations the data shows.
+export async function fetchWorkflowDefinition(
+  name: string,
+): Promise<WorkflowDefinitionView | null> {
+  let raw: unknown
+  try {
+    raw = await apiFetch<unknown>(`/api/workflows/${encodeURIComponent(name)}/definition`)
+  } catch (e) {
+    if (e instanceof ApiError && e.isNotFound) return null
+    throw e
+  }
+  if (raw === null || raw === undefined) return null
+  const row = camelRow<Record<string, unknown>>(raw)
+  return {
+    ...row,
+    stations: camelRows(row.stations),
+    transitions: camelRows(row.transitions),
+  } as WorkflowDefinitionView
 }
 
 export async function fetchPendingItems(

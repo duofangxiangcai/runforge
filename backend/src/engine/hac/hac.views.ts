@@ -149,6 +149,40 @@ export class HacViews {
     return { workflows: list, quarantines: quarantines.rows, dispatchHolds: holds.rows }
   }
 
+  // The line definition of a workflow's active version (WFR §5.20 resolved form): its stations in
+  // declaration order, each one's role and traits, and the transitions between them. The Run reads
+  // above stay version-agnostic (HI-11, K-398); this one loads the active version on purpose,
+  // because a line definition is the version's own. Ids, traits and edges only: no owners, no gates,
+  // no plugin references. Null when the name has no active version (never published, or every
+  // version superseded or quarantined).
+  async definition(name: string): Promise<Record<string, unknown> | null> {
+    const v = await this.wfr.active(name)
+    if (!v) return null
+    return {
+      name: v.ref.name,
+      version: v.ref.version,
+      entry: v.start.entry,
+      stations: v.stations.map((s) => {
+        const index = v.stationIndex[s.id]
+        return {
+          id: s.id,
+          role: s.role,
+          mode: s.mode,
+          terminal: index?.terminal ?? null,
+          entry: v.start.entry === s.id,
+          human_gate: index?.hasGatingHumanGate ?? false,
+          dispatches: index?.dispatches ?? false,
+        }
+      }),
+      transitions: v.transitions.map((t) => ({
+        from: t.from,
+        to: t.to,
+        signal: t.signal,
+        origin: t.origin,
+      })),
+    }
+  }
+
   async pendingItems(f: { station?: string; state?: string }): Promise<unknown[]> {
     const { rows } = await this.pool.query(
       `select * from hac_pending_item_v

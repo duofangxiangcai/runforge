@@ -41,18 +41,21 @@ export function runStatus(r: StatusInput): RunStatus {
 }
 
 // The two largest non-zero parts of a pg interval, each formatted through the active locale.
+// `namespace` picks the wording: `runViews.interval` spells the units out, `runViews.intervalShort`
+// abbreviates them for a dense card.
 export function intervalLabel(
   i: PgInterval | null | undefined,
   t: (key: string, values?: Record<string, unknown>) => string = (key) => key,
+  namespace = 'runViews.interval',
 ): string {
   if (!i) return ''
   const parts: Array<[number | undefined, string]> = [
-    [(i.years ?? 0) * 365 + (i.months ?? 0) * 30 + (i.days ?? 0), 'runViews.interval.days'],
-    [i.hours, 'runViews.interval.hours'],
-    [i.minutes, 'runViews.interval.minutes'],
+    [(i.years ?? 0) * 365 + (i.months ?? 0) * 30 + (i.days ?? 0), `${namespace}.days`],
+    [i.hours, `${namespace}.hours`],
+    [i.minutes, `${namespace}.minutes`],
   ]
   const shown = parts.filter(([n]) => (n ?? 0) > 0).slice(0, 2)
   return shown.length === 0
-    ? t('runViews.interval.underMinute')
+    ? t(`${namespace}.underMinute`)
     : shown.map(([n, key]) => t(key, { n })).join(' ')
 }

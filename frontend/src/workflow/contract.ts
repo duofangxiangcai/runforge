@@ -1218,6 +1218,34 @@ export interface WorkflowsView {
   }>
 }
 
+// GET /api/workflows/:name/definition: the active version's line definition (WFR §5.20 resolved
+// form), as the pipeline page draws it. Stations come in the order the line declares them.
+export interface WorkflowDefinitionStation {
+  id: string
+  role: string
+  mode: 'auto' | 'manual'
+  // A station a run ends at; an abort terminal is drawn off the line.
+  terminal: 'success' | 'abort' | null
+  entry: boolean
+  humanGate: boolean
+  dispatches: boolean
+}
+
+export interface WorkflowDefinitionTransition {
+  from: string
+  to: string
+  signal: string
+  origin: string
+}
+
+export interface WorkflowDefinitionView {
+  name: string
+  version: number
+  entry: string
+  stations: WorkflowDefinitionStation[]
+  transitions: WorkflowDefinitionTransition[]
+}
+
 // GET /api/plans/:id
 export interface PlanMemberRow {
   groupId: string

@@ -269,6 +269,18 @@ export class HacController {
     return this.views.workflows()
   }
 
+  // The line definition of a workflow's active version: its stations in declaration order, their
+  // roles and the transitions between them. Read-only, for the pipeline page's flow; a name with no
+  // active version is a 404.
+  @Get('workflows/:name/definition')
+  @Access('authenticated')
+  async definition(@Param('name') name: string) {
+    const workflow = parseBody(id, name)
+    const out = await this.views.definition(workflow)
+    if (!out) throw new NotFoundException(`no active version of workflow ${workflow}`)
+    return out
+  }
+
   @Get('pending-items')
   @Access('authenticated')
   pendingItems(@Query('station') station?: string, @Query('state') state?: string) {
