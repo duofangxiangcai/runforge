@@ -6,7 +6,7 @@
   import { useI18n } from '@/i18n/composable'
   import PageHeader from '@/components/PageHeader.vue'
   import TicketRepoPicker from '@/pipeline/components/TicketRepoPicker.vue'
-  import { stationLabel } from '@/pipeline/stationLabel'
+  import { stationLabel } from '@/workflow/stationDisplay'
   import { createRequestSequence, detach, settleLatest } from '@/utils/asyncGuard'
   import {
     fetchToolchainRun,
@@ -199,7 +199,7 @@
       <p v-if="linked.station">
         {{
           t('toolchain.state', {
-            station: stationLabel(t, linked.station),
+            station: stationLabel(linked.station, t),
             ended: t(linked.ended ? 'toolchain.ended' : 'toolchain.running'),
           })
         }}

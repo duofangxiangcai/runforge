@@ -4,36 +4,34 @@
 // station parks or ends a run is its served role's (`roleOf.ts`), never this file's.
 
 /**
- * The catalogue key of the name of each station id the shipped lines use (`stationLabel.ts`).
- * Descriptors carry no display name; an id an admin added of their own is shown as that id.
+ * The catalogue key of the name of each station id the lines use (`stationDisplay.ts`). Descriptors
+ * carry no display name; an id an admin added of their own is shown as that id.
  */
 export const STATION_NAME_KEYS: Record<string, string> = {
-  intake: 'stations.name.intake',
+  // The shipped lines' stations.
   spec: 'stations.name.spec',
+  plan: 'stations.name.plan',
+  'plan-lead': 'stations.name.plan-lead',
+  implement: 'stations.name.implement',
+  qa: 'stations.name.qa',
+  review: 'stations.name.review',
+  'release-gate': 'stations.name.release-gate',
+  release: 'stations.name.release',
+  docs: 'stations.name.docs',
+  done: 'stations.name.done',
+  aborted: 'stations.name.aborted',
+  triage: 'stations.name.triage',
+  author: 'stations.name.author',
+  config: 'stations.name.config',
+  // Ids older lines used: a run pinned to an older version can still stand on one.
+  intake: 'stations.name.intake',
   planning: 'stations.name.planning',
   implementing: 'stations.name.implementing',
-  qa: 'stations.name.qa',
   human_review: 'stations.name.human_review',
-  release: 'stations.name.release',
   release_gate: 'stations.name.release_gate',
   documentation: 'stations.name.documentation',
   answering: 'stations.name.answering',
-  done: 'stations.name.done',
-  cancelled: 'stations.name.cancelled',
   blocked: 'stations.name.blocked',
   suspended: 'stations.name.suspended',
-}
-
-/**
- * The option label of each stored station key the ai-ops candidates and eval-gate cards and the eval
- * grading page offer (the backend's `storedKey` tokens, in `OWNABLE_STATIONS` order). Each is shown
- * as the key itself; the key, not the label, is what the pages send.
- */
-export const OWNABLE_STATION_LABELS: Record<string, string> = {
-  spec: 'spec',
-  planning: 'planning',
-  implementing: 'implementing',
-  qa: 'qa',
-  human_review: 'human_review',
-  release: 'release',
+  cancelled: 'stations.name.cancelled',
 }

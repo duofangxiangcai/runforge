@@ -1,4 +1,5 @@
 import type { WorkflowDefinitionView } from '@/workflow/contract'
+import { STATION_NAME_KEYS } from '@/workflow/route-display'
 
 // Display-only station data for the pipeline page. The engine's reads (GET /api/board, GET
 // /api/runs) carry station ids only: no order, no traits, no list of a line's stations. That comes
@@ -7,39 +8,9 @@ import type { WorkflowDefinitionView } from '@/workflow/contract'
 // workflow with no active version is drawn from the data alone. Nothing here decides behaviour:
 // where a run may move is the engine's answer, never this file's.
 
-/** The station ids the locale names (`runViews.station.*`); any other id is shown verbatim. */
-const NAMED_STATIONS = new Set([
-  // The shipped lines' stations.
-  'spec',
-  'plan',
-  'plan-lead',
-  'implement',
-  'qa',
-  'review',
-  'release-gate',
-  'release',
-  'docs',
-  'done',
-  'aborted',
-  'triage',
-  'author',
-  'config',
-  // Ids older lines used: a run pinned to an older version can still stand on one.
-  'intake',
-  'planning',
-  'implementing',
-  'human_review',
-  'release_gate',
-  'documentation',
-  'answering',
-  'blocked',
-  'suspended',
-  'cancelled',
-])
-
-/** The name a person reads for a station: the locale's, or the id itself when no locale names it. */
+/** The name a person reads for a station: the catalogue's, or the id itself when it names none. */
 export function stationLabel(id: string, t: (key: string) => string): string {
-  return NAMED_STATIONS.has(id) ? t(`runViews.station.${id}`) : id
+  return Object.hasOwn(STATION_NAME_KEYS, id) ? t(STATION_NAME_KEYS[id]) : id
 }
 
 const stationOf = (definition: WorkflowDefinitionView | null, id: string) =>

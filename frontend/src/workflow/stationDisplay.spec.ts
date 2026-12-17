@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { messages, supportedLocales } from '@/i18n'
+import { translate } from '@/test/translate'
 import type { WorkflowDefinitionView, WorkflowDefinitionStation } from '@/workflow/contract'
+import { STATION_NAME_KEYS } from '@/workflow/route-display'
 import {
   isDefinedStation,
   isOffLineStation,
@@ -61,14 +64,23 @@ describe('orderStations', () => {
 })
 
 describe('stationLabel', () => {
-  const t = (key: string) => `t:${key}`
-
-  it('names a station the locale knows through the locale', () => {
-    expect(stationLabel('implement', t)).toBe('t:runViews.station.implement')
+  it('names a station the catalogue knows through the locale', () => {
+    expect(stationLabel('implement', translate)).toBe('Implement')
   })
 
-  it('shows an id no locale names verbatim', () => {
-    expect(stationLabel('nowhere', t)).toBe('nowhere')
+  it('shows an id no catalogue names verbatim', () => {
+    expect(stationLabel('nowhere', translate)).toBe('nowhere')
+    expect(stationLabel('legal_check', translate)).toBe('legal_check')
+  })
+
+  it('has a name for every station the catalogue lists, in every locale', () => {
+    for (const locale of supportedLocales) {
+      const names = (messages[locale] as { stations: { name: Record<string, string> } }).stations
+        .name
+      for (const id of Object.keys(STATION_NAME_KEYS)) {
+        expect(names[id], `${locale}.${id}`).toMatch(/\S/)
+      }
+    }
   })
 })
 
