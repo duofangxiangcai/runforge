@@ -21,7 +21,6 @@ import mr from './locales/mr'
 import aiOps from './locales/aiOps'
 import activity from './locales/activity'
 import logs from './locales/logs'
-import workflow from './locales/workflow'
 import manualTasks from './locales/manualTasks'
 import notification from './locales/notification'
 import terminal from './locales/terminal'
@@ -32,7 +31,6 @@ import settings from './locales/settings'
 import diagnostics from './locales/diagnostics'
 import integrations from './locales/integrations'
 import stations from './locales/stations'
-import runPage from './locales/runPage'
 import pipelineTickets from './locales/pipelineTickets'
 import advisors from './locales/advisors'
 import envInvestigator from './locales/envInvestigator'
@@ -66,9 +64,7 @@ const modules: LocaleModule[] = [
   aiOps,
   activity,
   logs,
-  workflow,
   stations,
-  runPage,
   pipelineTickets,
   advisors,
   envInvestigator,
