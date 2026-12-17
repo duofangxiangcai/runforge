@@ -15,7 +15,7 @@ import { byName, splitRepoPath } from './projectSetRows'
 // can hold, so a row folds them away instead of listing them as rows. Pure, so the rules are tested
 // without mounting the dialog.
 
-export interface ScanRow {
+interface ScanRow {
   project: string
   // Nesting below the start repository the row was reached from.
   depth: number

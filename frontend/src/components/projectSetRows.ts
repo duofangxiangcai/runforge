@@ -33,7 +33,7 @@ export function repoOptions(
 }
 
 /** One row of the ref grid: a repository and its branch on each line, `null` where none is set. */
-export type RefRow = {
+type RefRow = {
   repo: string
   role: 'write' | 'read'
   anchor: boolean
@@ -97,7 +97,7 @@ export function byName(a: string, b: string): number {
  * One namespace of the set: `key` is the namespace in lower case (GitLab paths ignore case), the
  * label `namespace` is spelled as its first repository spells it, empty for paths without a slash.
  */
-export type NamespaceGroup<T> = {
+type NamespaceGroup<T> = {
   key: string
   namespace: string
   repositories: T[]

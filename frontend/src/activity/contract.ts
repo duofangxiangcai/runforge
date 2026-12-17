@@ -2,7 +2,7 @@
 // is a read-only window onto the governance-emitted audit log (DESIGN-0014-A): a paged/filtered/time-
 // bounded timeline, a `correlationId` trace, and a single-record detail. It never writes.
 
-export type ActivityAxis = 'connector' | 'agent'
+type ActivityAxis = 'connector' | 'agent'
 export type ActivityOutcome = 'ok' | 'denied' | 'error'
 
 export interface Attribution {

@@ -10,7 +10,7 @@
   // (its texts, its part-of-total, its sort order) and hands it here already resolved; this
   // component only decides HOW it looks, so the three cannot drift apart.
 
-  export interface KpiRateRow {
+  interface KpiRateRow {
     email: string
     name: string
     /** The row's "part / total", already formatted. */

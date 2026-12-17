@@ -7,7 +7,7 @@ interface RailProject {
   status: 'active' | 'archived'
 }
 
-export interface ProjectGroups<T extends RailProject> {
+interface ProjectGroups<T extends RailProject> {
   active: T[]
   archived: T[]
 }

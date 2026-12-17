@@ -2,7 +2,7 @@
 // classes into one shape: the HTTP status, the sentence to show, the parsed body, the machine code
 // and the reason list a Nest refusal carries, and the kind of failure (see `ApiErrorKind`).
 
-export type ApiErrorKind =
+type ApiErrorKind =
   // The server answered with a non-2xx status other than 401.
   | 'http'
   // 401: the credentials were missing, wrong or expired.
@@ -14,7 +14,7 @@ export type ApiErrorKind =
   // A 2xx answer whose body was not the JSON the caller asked for.
   | 'parse'
 
-export interface ApiErrorInit {
+interface ApiErrorInit {
   kind: ApiErrorKind
   // 0 when no HTTP answer came back (`network`).
   status: number

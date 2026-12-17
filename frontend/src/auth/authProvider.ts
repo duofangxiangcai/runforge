@@ -1,5 +1,5 @@
 import { newRequestId } from '@/logs/requestId'
-export type Side = 'CN' | 'DE'
+type Side = 'CN' | 'DE'
 
 export interface AuthUser {
   username: string
@@ -23,7 +23,7 @@ export type AuthResult =
   | { ok: false; code: 'invalid_credentials' | 'unavailable' }
   | { ok: false; code: 'rate_limited'; retryAfterSeconds?: number }
 
-export interface Credentials {
+interface Credentials {
   username: string
   password: string
 }
@@ -32,7 +32,7 @@ export interface Credentials {
 // NestJS login face (`POST /api/auth/login`, proxied to :3001 in dev); on success the backend returns
 // the signed-in user's public profile (no password) and the session's bearer token. Any non-2xx (or an unreachable backend) maps to
 // `invalid_credentials` without revealing which field was wrong — the backend already denies-by-default.
-export interface AuthProvider {
+interface AuthProvider {
   authenticate(credentials: Credentials): Promise<AuthResult>
   loginMethods(): Promise<LoginMethods>
   completeSso(): Promise<AuthResult>
@@ -40,7 +40,7 @@ export interface AuthProvider {
 
 // Which sign-in faces the backend offers: the SSO button and the password form
 // (`LOCAL_LOGIN_ENABLED`, off in production). An older backend sends no `localLogin`, which reads as on.
-export interface LoginMethods {
+interface LoginMethods {
   sso: boolean
   local: boolean
 }

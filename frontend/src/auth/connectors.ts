@@ -1,4 +1,4 @@
-export interface CredentialField {
+interface CredentialField {
   key: string // form key
   target: 'apiKey' | 'apiSecret' // credential slot the value is stored in
   labelKey: string

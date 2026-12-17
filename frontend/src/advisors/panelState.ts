@@ -3,7 +3,7 @@ import type { AdvisorRun, AdvisorState, AdvisorSuggestion } from './contract'
 // Which of the panel's states (design §8) a state read is in. One function, so the panel and the
 // status-menu dialogs agree on what "running", "locked" or "finished" means.
 
-export type PanelState =
+type PanelState =
   | { kind: 'off'; hardOff: boolean }
   | { kind: 'unavailable'; reason: string }
   | { kind: 'cap'; used: number; cap: number; resetsAt: string }
@@ -24,7 +24,7 @@ const isFinished = (run: AdvisorRun): boolean =>
  * Whether the ticket text changed after the run read it: both hashes known and different. A text
  * that could not be read now (`currentTextHash` null) is unknown, never stale.
  */
-export function isStale(s: AdvisorState): boolean {
+function isStale(s: AdvisorState): boolean {
   const then = s.run?.snapshot.textHash
   return !!then && s.currentTextHash !== null && then !== s.currentTextHash
 }
@@ -59,7 +59,7 @@ export const isDecidable = (row: AdvisorSuggestion): boolean =>
   row.decision === 'open' && row.effect === 'amend'
 
 /** Questions still open and unanswered (spec §6: answered inline at accept, or skipped). */
-export const openQuestions = (run: AdvisorRun): AdvisorSuggestion[] =>
+const openQuestions = (run: AdvisorRun): AdvisorSuggestion[] =>
   run.suggestions.filter((r) => r.kind === 'question' && r.decision === 'open' && !r.answer)
 
 /** Rows accepted, under a lock, without a commit: the workflow never received them. */
@@ -97,7 +97,7 @@ export const ACCEPT_STATUSES: readonly string[] = ['Accepted', 'In Dev', 'In Rev
  * The rows the accept-time review offers: every `amend` row still open, and the accepted ones while
  * the run has no commit yet (a commit carries what was accepted before it).
  */
-export function reviewRows(run: AdvisorRun): AdvisorSuggestion[] {
+function reviewRows(run: AdvisorRun): AdvisorSuggestion[] {
   return run.suggestions.filter(
     (r) =>
       r.effect === 'amend' &&

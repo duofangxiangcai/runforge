@@ -5,7 +5,7 @@ import { newRequestId } from '@/logs/requestId'
 // ticket and never the session bearer: the ticket is fetched with the bearer in a header, is good
 // once, for one kind of stream, for 60 seconds. Fetch one right before every (re)connect; a spent or
 // stale ticket is refused.
-export type StreamKind = 'notifications' | 'terminal' | 'debug-terminal'
+type StreamKind = 'notifications' | 'terminal' | 'debug-terminal'
 
 export async function fetchStreamTicket(sessionToken: string, kind: StreamKind): Promise<string> {
   const res = await fetch('/api/auth/stream-ticket', {

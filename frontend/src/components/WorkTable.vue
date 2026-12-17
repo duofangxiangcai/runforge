@@ -9,7 +9,7 @@
   import { useAttrs, useSlots } from 'vue'
   import type { DefaultRow } from 'element-plus/es/components/table/src/table/defaults'
 
-  export interface WorkColumn {
+  interface WorkColumn {
     prop?: string
     label?: string
     width?: string | number

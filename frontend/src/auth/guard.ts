@@ -1,4 +1,4 @@
-export interface GuardRedirect {
+interface GuardRedirect {
   path: string
   query?: Record<string, string>
 }

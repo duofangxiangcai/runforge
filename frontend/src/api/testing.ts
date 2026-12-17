@@ -10,7 +10,7 @@ import { vi } from 'vitest'
 //   expect(api.calls[0].url).toBe('/api/x')
 //   api.restore()
 
-export interface RecordedCall {
+interface RecordedCall {
   url: string
   method: string
   headers: Record<string, string>

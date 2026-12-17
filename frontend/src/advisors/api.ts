@@ -13,7 +13,7 @@ import { MockAdvisorService } from './mockProvider'
 // call carries the session's bearer; a refusal (403 viewer re-check, 409 lock, 400 reason missing)
 // rejects with the server's sentence, which the panel shows as it is.
 
-export function createFetchAdvisorService(agent = TICKET_INVESTIGATOR): AdvisorService {
+function createFetchAdvisorService(agent = TICKET_INVESTIGATOR): AdvisorService {
   const call = apiAt('/api/advisors')
   const post = <T>(path: string, body?: unknown) => call<T>(path, { method: 'POST', body })
   return {
@@ -44,10 +44,7 @@ export function createFetchAdvisorService(agent = TICKET_INVESTIGATOR): AdvisorS
   }
 }
 
-export function createAdvisorService(
-  mode: ProviderMode,
-  agent = TICKET_INVESTIGATOR,
-): AdvisorService {
+function createAdvisorService(mode: ProviderMode, agent = TICKET_INVESTIGATOR): AdvisorService {
   return mode === 'real' ? createFetchAdvisorService(agent) : new MockAdvisorService(agent)
 }
 

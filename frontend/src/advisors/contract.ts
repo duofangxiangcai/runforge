@@ -14,17 +14,17 @@ export const ENV_SUBJECT = 'env:me'
 
 export const ticketSubject = (ref: string): string => `ticket:${ref}`
 
-export type AdvisorRunStatus =
+type AdvisorRunStatus =
   'queued' | 'running' | 'succeeded' | 'inconclusive' | 'failed' | 'cancelled' | 'killed'
 
-export type SuggestionDecision =
+type SuggestionDecision =
   'open' | 'accepted' | 'rejected' | 'superseded' | 'superseded-by-intake' | 'skipped-at-accept'
 
 /**
  * Kinds the model proposes, plus the two a person's answer or recorded result adds; `finding` is
  * the env investigator's one row per finding.
  */
-export type SuggestionKind =
+type SuggestionKind =
   | 'title'
   | 'description'
   | 'acceptance-criterion'
@@ -68,7 +68,7 @@ export interface AdvisorEvidence {
   resolved: boolean
 }
 
-export interface AdvisorCommit {
+interface AdvisorCommit {
   id: number
   runId: number
   ticketRef: string
@@ -80,7 +80,7 @@ export interface AdvisorCommit {
   supersededAt: string | null
 }
 
-export interface AdvisorClaim {
+interface AdvisorClaim {
   id: string
   text: string
   kind: string
@@ -88,7 +88,7 @@ export interface AdvisorClaim {
   evidenceIds: number[]
 }
 
-export interface AdvisorRival {
+interface AdvisorRival {
   id: string
   hypothesis: string
   rank: number
@@ -96,7 +96,7 @@ export interface AdvisorRival {
 }
 
 /** The checked output of a run that ended with one (the investigator's post-checks). */
-export interface AdvisorResult {
+interface AdvisorResult {
   verdict: string
   causeClass: string
   summary: string
@@ -123,12 +123,12 @@ export const ENV_LINKS = [
   'network',
   'configuration',
 ] as const
-export type EnvLink = (typeof ENV_LINKS)[number]
+type EnvLink = (typeof ENV_LINKS)[number]
 export type EnvLinkStatus = 'ok' | 'broken' | 'unknown' | 'not-applicable'
-export type EnvFixWhere =
+type EnvFixWhere =
   'workbench-setting' | 'keycloak' | 'entra' | 'erpnext' | 'cluster' | 'proxy' | 'other'
 
-export interface EnvFinding {
+interface EnvFinding {
   id: string
   link: EnvLink
   title: string
@@ -148,7 +148,7 @@ export interface EnvResult {
 }
 
 /** What a run read at its start; every field optional (a queued run has only `textHash`). */
-export interface AdvisorSnapshot {
+interface AdvisorSnapshot {
   textHash?: string
   repo?: string
   ref?: string
@@ -197,7 +197,7 @@ export interface AdvisorCapability {
   on: boolean
 }
 
-export interface AdvisorLock {
+interface AdvisorLock {
   reason: string
   jobRunId?: number
 }

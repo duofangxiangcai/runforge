@@ -3,7 +3,7 @@
 // `icon="..."` string prop on el-button / el-tag and our own not-ready-icon props).
 import * as Icons from '@element-plus/icons-vue'
 
-export const ICON_MAP: Record<string, keyof typeof Icons> = {
+const ICON_MAP: Record<string, keyof typeof Icons> = {
   // 常用
   plus: 'Plus',
   search: 'Search',
@@ -119,8 +119,6 @@ export const ICON_MAP: Record<string, keyof typeof Icons> = {
   undo: 'RefreshLeft',
   vial: 'Operation',
 }
-
-export { Icons }
 
 // Vue refuses component ids that collide with reserved HTML elements. These FA-style names are
 // kept in ICON_MAP for AppIcon (which renders a component object, not a registered id), but must
