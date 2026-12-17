@@ -11,7 +11,9 @@
 !.env.example
 node_modules/
 dist*/
-logs/
+# Runtime logs dir written by infra/run-local.sh at the repo root only; the bare
+# `logs/` pattern also swallowed the tracked-by-intent frontend/src/logs source dir.
+/logs/
 infra/run/
 infra/pg.env
 infra/harbor-robot.env
