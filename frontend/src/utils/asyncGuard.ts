@@ -23,7 +23,7 @@
 /** Issued by `RequestSequence.begin()`. Opaque on purpose -- only the sequence may read it. */
 export type RequestToken = number
 
-export interface RequestSequence {
+interface RequestSequence {
   /** Starts a request and supersedes whatever was in flight. The token is current until the next
    *  `begin()` or `cancel()`. */
   begin(): RequestToken
@@ -80,7 +80,7 @@ let reporter: (context: string, error: unknown) => void = (context, error) => {
   console.warn(`[superseded] ${context}`, error)
 }
 
-export function reportSupersededFailure(context: string, error: unknown): void {
+function reportSupersededFailure(context: string, error: unknown): void {
   reporter(context, error)
 }
 
@@ -156,7 +156,7 @@ export function detach(result: unknown): void {
  *
  * `fallback` doubles as the report context, which is why it reads as a sentence about the operation.
  */
-export async function settleWhile<T>(
+async function settleWhile<T>(
   stillCurrent: () => boolean,
   op: () => Promise<T>,
   fallback: string,

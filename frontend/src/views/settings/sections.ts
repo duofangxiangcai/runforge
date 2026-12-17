@@ -3,7 +3,7 @@ import type { SettingGroup, SettingView } from '@/integrations/contract'
 // The page's sub-sections of a settings group, by what an Admin configures rather than by how the
 // backend names its keys. A key matches the first rule whose pattern it fits; a key no rule knows
 // (one added to the catalogue later) lands in `other`, so nothing the backend lists is ever hidden.
-export type SectionId =
+type SectionId =
   | 'connection'
   | 'oauth'
   | 'workflow'

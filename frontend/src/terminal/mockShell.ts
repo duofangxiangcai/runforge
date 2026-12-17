@@ -27,7 +27,7 @@ export function newMockFs(t: T = fallbackT): MockFs {
   }
 }
 
-export interface ShellResult {
+interface ShellResult {
   fs: MockFs
   output: string
   cleared?: boolean

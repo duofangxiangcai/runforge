@@ -3,7 +3,7 @@
 // pure means the terminal's editing behaviour is unit-testable without a DOM: `applyKey(buffer, key)`
 // returns the new buffer, what to echo to the screen, and whether a line is ready to submit.
 
-export interface KeyResult {
+interface KeyResult {
   buffer: string
   echo: string // bytes to write to the terminal for this key
   submit?: string // the completed line, present only on Enter

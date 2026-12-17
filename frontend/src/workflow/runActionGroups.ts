@@ -6,7 +6,7 @@ import { HOLD_ACTIONS } from './genericViewsApi'
 // button that can only be refused is not offered. It narrows, it never grants: the admit pipeline
 // still decides on every request, and whatever it refuses (an undeclared ManualIntervention, the
 // wrong role) is shown as a refusal.
-export interface ActionGroup {
+interface ActionGroup {
   name: 'decision' | 'intervention' | 'operator'
   actions: HumanActionName[]
 }

@@ -6,7 +6,7 @@ import { fallbackT, type T } from './translate'
 // tab model — only what the session connects to. These are pure reducers over the tab list so the store
 // stays thin and the logic is unit-testable in isolation.
 
-export type TabStatus =
+type TabStatus =
   | 'idle' // a tab with no session yet (target not connected)
   | 'connecting'
   | 'connected'

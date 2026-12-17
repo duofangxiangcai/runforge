@@ -6,7 +6,7 @@ import type { HoldReason, PgInterval, RunListRow, RunState } from './contract'
 
 type TagType = '' | 'danger' | 'info' | 'success' | 'warning'
 
-export interface RunStatus {
+interface RunStatus {
   // An i18n key under `runViews.status`.
   key: string
   tag: TagType

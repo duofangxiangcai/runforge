@@ -13,8 +13,8 @@
 export type HoldReason =
   'decision' | 'question' | 'limit' | 'failure' | 'stopped' | 'outOfRepo' | 'awaiting' | 'interrupt'
 export type RunState = 'active' | 'held' | 'done' | 'cancelled'
-export type VisitStage = 'working' | 'effecting' | 'acting'
-export type TerminalKind = 'success' | 'abort'
+type VisitStage = 'working' | 'effecting' | 'acting'
+type TerminalKind = 'success' | 'abort'
 
 // node-pg's interval: only the non-zero parts are present.
 export interface PgInterval {
@@ -27,7 +27,7 @@ export interface PgInterval {
   milliseconds?: number
 }
 
-export interface DeferralCause {
+interface DeferralCause {
   kind: string
   [key: string]: unknown
 }
@@ -59,7 +59,7 @@ export interface RunListRow {
 }
 
 // ENG HoldEvidence (engine/eng/eng.types.ts), the parts the page reads by name.
-export interface HoldEvidence {
+interface HoldEvidence {
   kind: string
   station?: string
   entryKey?: string
@@ -81,7 +81,7 @@ export interface HoldEvidence {
   [key: string]: unknown
 }
 
-export interface CounterRow {
+interface CounterRow {
   event: string
   per: string
   perKey: string
@@ -105,7 +105,7 @@ export interface HealthAlertRow {
   evidence: Record<string, unknown>
 }
 
-export interface RefusalRow {
+interface RefusalRow {
   id: string
   at: string
   personUserId: string
@@ -115,7 +115,7 @@ export interface RefusalRow {
   checks: unknown
 }
 
-export interface DecisionRow {
+interface DecisionRow {
   id: string
   at: string
   personUserId: string
@@ -150,7 +150,7 @@ export interface EffectRow {
   cancelled: boolean
 }
 
-export interface HistoryRow {
+interface HistoryRow {
   seq: number
   kind: string
   fromStation: string | null
@@ -190,7 +190,7 @@ export interface RunPageView extends RunListRow {
   usage: AttemptUsageRow[] | null
 }
 
-export interface AttemptUsageRow {
+interface AttemptUsageRow {
   attemptId: string
   tokensIn: string | number
   tokensOut: string | number
@@ -217,7 +217,7 @@ export interface VerdictRow {
   createdAt: string
 }
 
-export interface GateAuditEvent {
+interface GateAuditEvent {
   id: string | number
   gateId: string
   event: string
@@ -272,7 +272,7 @@ export interface JournalRow {
   at: string
 }
 
-export interface RunWorkspaceRow {
+interface RunWorkspaceRow {
   id: string
   name: string
   kind: string
@@ -344,7 +344,7 @@ export interface WorkflowDefinitionStation {
   dispatches: boolean
 }
 
-export interface WorkflowDefinitionTransition {
+interface WorkflowDefinitionTransition {
   from: string
   to: string
   signal: string
@@ -360,7 +360,7 @@ export interface WorkflowDefinitionView {
 }
 
 // GET /api/plans/:id
-export interface PlanMemberRow {
+interface PlanMemberRow {
   groupId: string
   index: number
   repo: string
@@ -479,7 +479,7 @@ export interface ActionRequest {
   credentialDecision?: { decision: 'allow' | 'discard'; fingerprints: string[] }
 }
 
-export interface MemberResult {
+interface MemberResult {
   runId: string
   result: 'applied' | 'refused' | 'deferred'
   recordId: string

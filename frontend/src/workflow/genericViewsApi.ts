@@ -41,7 +41,7 @@ export interface LedgerEntryRow {
   updatedAt: string
 }
 
-export interface LedgerFilter {
+interface LedgerFilter {
   name?: string
   station?: string
   state?: string
