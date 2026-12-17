@@ -13,7 +13,7 @@ import { readonly, ref } from 'vue'
 //   chrome the user is already looking at.
 // The entry points' messages. A union rather than `string`, so a typo'd or empty key is a compile
 // error instead of a layer that renders the raw key, or (for `''`) no layer at all.
-export type EnteringMessageKey = 'login.entering' | 'login.ssoCompleting'
+type EnteringMessageKey = 'login.entering' | 'login.ssoCompleting'
 
 const enteringMessage = ref<EnteringMessageKey | null>(null)
 const navigating = ref(false)

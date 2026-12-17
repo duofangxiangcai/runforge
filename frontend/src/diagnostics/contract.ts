@@ -1,5 +1,5 @@
 // Mirrors backend/src/diagnostics/diagnostics.types.ts (the report the admin-only route returns).
-export type AppRole = 'all' | 'api' | 'worker'
+type AppRole = 'all' | 'api' | 'worker'
 
 export type DiagnosticStatus = 'ok' | 'warn' | 'fail' | 'not-configured'
 export type DiagnosticCategory =

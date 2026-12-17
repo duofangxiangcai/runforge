@@ -75,7 +75,7 @@ export function endConnectPopup(): boolean {
   return true
 }
 
-export interface PopupHandlers {
+interface PopupHandlers {
   /** The flow ended: the done message came, or the person closed the popup. Called once. */
   onDone: () => void
   /** The person clicked the start page's button. */

@@ -10,7 +10,7 @@ import { getCurrentScope, onScopeDispose } from 'vue'
 // The loop only decides WHEN to call. Whether an answer is still wanted when it lands stays with
 // the caller's own `createRequestSequence` guard from `utils/asyncGuard`.
 
-export interface PollerOptions {
+interface PollerOptions {
   intervalMs: number
   /** Ceiling of the backed-off delay. Default 60 s (never below `intervalMs`). */
   maxMs?: number
@@ -21,7 +21,7 @@ export interface PollerOptions {
   watchdogMs?: number
 }
 
-export interface Poller {
+interface Poller {
   /** Starts (or restarts, with a new `intervalMs`) the loop; the first call runs after one interval. */
   start(intervalMs?: number): void
   stop(): void

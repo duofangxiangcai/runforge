@@ -1,9 +1,9 @@
 // Mirrors backend/src/integration-settings-api (SettingView, GroupView, TestResult, LookupItem).
 // A secret row never carries a value: only `configured`, who set it and when.
 export type SettingGroup = 'gitlab' | 'erpnext' | 'tickets' | 'agents'
-export type SettingSource = 'page' | 'environment' | 'unset' | 'unrestored'
-export type UnrestoredReason = 'key-missing' | 'undecryptable'
-export type FeatureVariant = 'real' | 'mock' | 'unavailable'
+type SettingSource = 'page' | 'environment' | 'unset' | 'unrestored'
+type UnrestoredReason = 'key-missing' | 'undecryptable'
+type FeatureVariant = 'real' | 'mock' | 'unavailable'
 
 export interface SettingView {
   key: string
@@ -25,7 +25,7 @@ export interface SettingView {
   pending?: true
 }
 
-export interface FeatureView {
+interface FeatureView {
   label: string
   variant: FeatureVariant
   reason?: string
@@ -42,7 +42,7 @@ export interface IntegrationsResponse {
   groups: GroupView[]
 }
 
-export type OAuthProbeReason = 'client-rejected' | 'unreachable' | 'not-configured'
+type OAuthProbeReason = 'client-rejected' | 'unreachable' | 'not-configured'
 
 // The OAuth client probe of one connector (token endpoint answers, not a user login).
 export interface OAuthProbe {

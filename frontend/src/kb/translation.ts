@@ -5,7 +5,7 @@ import type { Lang } from './contract'
 // per (document, language) keyed by content hash, so a hit is instant and an edited document
 // re-translates automatically; 503 means no model is configured (the tab greys out).
 
-export interface KbTranslation {
+interface KbTranslation {
   lang: Lang
   body: string
   model: string

@@ -29,7 +29,7 @@ export interface Outcome {
 export type ConnectorOutcomes = Partial<Record<'gitlab' | 'erpnext', Outcome>>
 
 // Why the chain has no URL for a system (backend ChainStep.reason).
-export type ChainReason =
+type ChainReason =
   'not-configured' | 'unreachable' | 'in-cooldown' | 'storage-unavailable' | 'client-rejected'
 
 export interface ChainStep {
@@ -37,7 +37,7 @@ export interface ChainStep {
   reason?: ChainReason
 }
 
-export interface ConnectorCredentialInput {
+interface ConnectorCredentialInput {
   apiKey: string
   apiSecret: string
 }

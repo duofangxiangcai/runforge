@@ -12,7 +12,7 @@ export interface AssistantCitation {
   label: string
 }
 
-export interface AssistantAnswer {
+interface AssistantAnswer {
   // Plain text, never HTML: it quotes the user's question and indexed titles/snippets verbatim, so a
   // consumer renders it with text interpolation (`{{ }}`), never with `v-html`/`innerHTML`.
   text: string

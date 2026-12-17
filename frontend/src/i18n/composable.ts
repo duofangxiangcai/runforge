@@ -13,7 +13,7 @@
 import { useI18n as useVueI18n } from 'vue-i18n'
 import { supportedLocales, defaultLocale, type Locale } from './index'
 
-export interface LocalI18n {
+interface LocalI18n {
   t: (key: string, values?: Record<string, unknown>) => string
   /** 只读的当前语言；用 getter 保证每次读取都是最新值 */
   readonly locale: string

@@ -4,7 +4,7 @@
 // into blocks) lives here so they are unit-testable without a DOM; the actual marked /
 // mermaid calls happen in the component.
 
-export type RendererId = 'markdown' | 'mermaid'
+type RendererId = 'markdown' | 'mermaid'
 
 export interface RenderBlock {
   type: RendererId

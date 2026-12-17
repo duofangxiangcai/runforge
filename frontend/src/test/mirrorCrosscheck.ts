@@ -3,7 +3,7 @@
 // because this package has no @types/node, and a moved backend file then fails the transform, which
 // is still a red test and never a silent skip) and compares what a declaration is made of.
 
-export function stripComments(source: string): string {
+function stripComments(source: string): string {
   // Line comments first: a line comment may mention `/**` (a glob), which would otherwise open a
   // block comment that swallows real code.
   return source.replace(/(^|[^:'"`])\/\/.*$/gm, '$1').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -12,7 +12,7 @@ export function stripComments(source: string): string {
 const BOUNDARY = /^(?:export |const |let |type |interface |function |class |enum |async |declare )/m
 
 // The text of one top-level declaration (`export` is optional), up to the next top-level statement.
-export function declaration(source: string, name: string): string | null {
+function declaration(source: string, name: string): string | null {
   const code = stripComments(source)
   const start = code.search(
     new RegExp(
@@ -26,7 +26,7 @@ export function declaration(source: string, name: string): string | null {
   return code.slice(start, next < 0 ? undefined : start + 1 + next)
 }
 
-export function exportedNames(source: string): string[] {
+function exportedNames(source: string): string[] {
   const code = stripComments(source)
   return [
     ...code.matchAll(/^export (?:declare )?(?:const enum|enum|type|interface|const) (\w+)/gm),
@@ -35,7 +35,7 @@ export function exportedNames(source: string): string[] {
 
 // Field names that sit directly in the declaration's own shape(s): bracket depth 1, so a nested inline
 // object in a field's type is not collected.
-export function fieldsOf(body: string): string[] {
+function fieldsOf(body: string): string[] {
   const fields = new Set<string>()
   let depth = 0
   for (let i = 0; i < body.length; i++) {
@@ -58,7 +58,7 @@ export function fieldsOf(body: string): string[] {
 
 // The string literals and numbers a declaration mentions: union members, const-array members,
 // limits. Field names are compared separately.
-export function literalsOf(body: string): string[] {
+function literalsOf(body: string): string[] {
   const out = new Set<string>()
   for (const m of body.matchAll(/'([^']*)'|"([^"]*)"/g)) out.add(m[1] ?? m[2])
   for (const m of body.replace(/'[^']*'|"[^"]*"/g, '').matchAll(/(?<![\w.])\d[\d_.]*/g))
@@ -66,12 +66,12 @@ export function literalsOf(body: string): string[] {
   return [...out].sort()
 }
 
-export interface Shape {
+interface Shape {
   fields: string[]
   literals: string[]
 }
 
-export function shapeOf(source: string, name: string): Shape {
+function shapeOf(source: string, name: string): Shape {
   const body = declaration(source, name)
   if (body === null) throw new Error(`${name} is not declared`)
   // A declaration with object shapes is compared by its field names; one without (a union of
