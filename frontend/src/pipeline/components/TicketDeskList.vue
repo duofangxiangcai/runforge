@@ -176,7 +176,7 @@
       <span class="desk-list__filter-toggle">
         <el-button
           icon="Filter"
-          :color="filtersOpen || activeFilters ? 'primary' : 'plain'"
+          :type="filtersOpen || activeFilters ? 'primary' : undefined"
           :aria-label="t('pipelineTickets.filters.toggle')"
           :aria-expanded="filtersOpen"
           aria-controls="desk-filters"
@@ -349,7 +349,7 @@
             {{ t('pipelineTickets.access.openSettings') }}
           </el-button>
           <el-button
-            color="dark"
+            type="default"
             @click="emit('retry')"
           >
             {{ t('common.retry') }}
@@ -363,7 +363,7 @@
       >
         <p>{{ t('pipelineTickets.loadFailed', { reason: error }) }}</p>
         <el-button
-          color="dark"
+          type="default"
           @click="emit('retry')"
         >
           {{ t('common.retry') }}
@@ -377,7 +377,7 @@
         <p>{{ filtered ? t('pipelineTickets.emptyFiltered') : t('pipelineTickets.emptyNone') }}</p>
         <el-button
           v-if="filtered"
-          color="dark"
+          type="default"
           data-test="desk-reset"
           @click="reset"
         >
@@ -457,7 +457,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border: 1px solid var(--el-border-color-light);
+    border: 1px solid var(--el-border-color-lighter);
     border-radius: var(--radius-lg);
     background: var(--el-bg-color);
     overflow: hidden;

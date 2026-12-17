@@ -39,8 +39,10 @@
        sit together on one white surface instead of floating on the grey app background. */
     background: var(--color-background-base, #fff);
     margin: 20px;
-    padding: 20px;
-    border-radius: var(--radius-base, 4px);
+    padding: 28px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--wb-shadow-card);
   }
   .app-page__body {
     flex: 1;
@@ -49,8 +51,10 @@
   @media (max-width: 30rem) {
     .app-page {
       margin: 0;
-      padding: 0;
+      padding: 16px;
+      border: 0;
       border-radius: 0;
+      box-shadow: none;
     }
   }
 </style>

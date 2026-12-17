@@ -129,7 +129,7 @@
         <el-button
           v-for="a in actions"
           :key="a"
-          :color="a === 'confirm' || a === 'accept' ? 'primary' : 'dark'"
+          :type="a === 'confirm' || a === 'accept' ? 'primary' : 'default'"
           :loading="busy === a"
           :disabled="reason.trim() === '' || (busy !== null && busy !== a)"
           :data-test="`pending-action-${a}`"

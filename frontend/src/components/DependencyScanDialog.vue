@@ -387,7 +387,7 @@
 <template>
   <el-button
     class="dscan-open"
-    color="dark"
+    type="default"
     data-test="open-dependency-scan"
     @click="openDialog"
   >
@@ -482,7 +482,7 @@
           </el-button>
           <el-button
             v-else
-            color="danger"
+            type="danger"
             data-test="scan-cancel"
             @click="cancel"
           >
@@ -586,7 +586,7 @@
               />
             </el-select>
             <el-button
-              color="dark"
+              type="default"
               :disabled="!tickNs"
               data-test="scan-tick-namespace"
               @click="tickAll"

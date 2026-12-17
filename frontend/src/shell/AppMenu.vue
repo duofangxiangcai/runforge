@@ -316,18 +316,20 @@
     background: var(--wb-scrim);
   }
 
-  /* Hangs from the bar's bottom-left corner (`.app-bar` is the positioned ancestor). */
+  /* Hangs from the bar's bottom-left corner (`.app-bar` is the positioned ancestor), floating a
+     little below it as a rounded card rather than growing out of the bar. */
   .app-menu__panel {
     position: absolute;
-    top: 100%;
-    left: 0;
+    top: calc(100% + 8px);
+    left: 8px;
     z-index: 1;
     display: grid;
     grid-template-columns: 19rem minmax(0, 1fr);
-    width: min(46rem, 100vw);
+    width: min(46rem, calc(100vw - 16px));
     max-height: calc(100dvh - var(--app-bar-height, 56px) - 1.5rem);
     overflow: hidden;
-    border-bottom-right-radius: 14px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--radius-xl);
     background: var(--wb-menu-bg);
     box-shadow: var(--wb-menu-shadow);
     color: var(--el-text-color-primary);
@@ -336,14 +338,14 @@
   .app-menu__rail {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 0.75rem 0 0.75rem 0.75rem;
+    gap: 4px;
+    padding: 0.6rem;
     overflow-y: auto;
     background: var(--wb-menu-rail-bg);
   }
 
   .app-menu__pages {
-    padding: 0.75rem;
+    padding: 0.6rem;
     overflow-y: auto;
   }
 
@@ -355,23 +357,29 @@
     align-items: flex-start;
     gap: 0.8rem;
     width: 100%;
-    padding: 0.75rem 1rem 0.75rem 0.85rem;
+    padding: 0.7rem 0.9rem;
     border: none;
-    border-radius: 10px 0 0 10px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
+    transition:
+      background-color 0.18s ease,
+      box-shadow 0.18s ease;
   }
 
   .app-menu__category:hover {
     background: var(--wb-menu-hover);
   }
 
-  /* The selected category takes the pages' surface and runs into it, one tab with its content. */
+  /* The selected category lifts off the rail as a soft card, the way a picked row does. */
   .app-menu__category.is-selected {
     background: var(--wb-menu-bg);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.08),
+      0 6px 16px rgb(0 0 0 / 0.06);
   }
 
   .app-menu__category:focus-visible,
@@ -385,7 +393,7 @@
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 9px;
+    border-radius: var(--radius-sm);
     background: var(--wb-menu-tile-bg);
     color: var(--wb-menu-icon);
     font-size: 1.05rem;
@@ -422,9 +430,9 @@
     position: absolute;
     top: 0.7rem;
     bottom: 0.7rem;
-    left: 0;
+    left: 0.15rem;
     width: 3px;
-    border-radius: 0 3px 3px 0;
+    border-radius: var(--radius-pill);
     background: var(--wb-menu-marker);
   }
 
@@ -433,7 +441,7 @@
   .app-menu__page-list {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -444,9 +452,10 @@
     display: flex;
     align-items: flex-start;
     gap: 0.8rem;
-    padding: 0.7rem 0.85rem;
-    border-radius: 10px;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-sm);
     color: inherit;
+    transition: background-color 0.18s ease;
   }
 
   .app-menu__page:hover {
@@ -476,7 +485,6 @@
     .app-menu__panel {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr);
-      border-bottom-right-radius: 0;
     }
 
     .app-menu__rail {
@@ -492,7 +500,6 @@
       align-items: center;
       width: auto;
       padding: 0.45rem 0.8rem 0.45rem 0.5rem;
-      border-radius: 10px;
     }
 
     .app-menu__category .app-menu__description {
@@ -508,11 +515,10 @@
     .app-menu__category.is-current::before {
       top: auto;
       right: 0.8rem;
-      bottom: 0;
+      bottom: 0.15rem;
       left: 0.8rem;
       width: auto;
       height: 3px;
-      border-radius: 3px 3px 0 0;
     }
   }
 
@@ -523,14 +529,15 @@
   .app-menu-fade-enter-active,
   .app-menu-fade-leave-active {
     transition:
-      opacity 0.16s ease,
-      transform 0.16s ease;
+      opacity 0.18s ease,
+      transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .app-menu-drop-enter-from,
   .app-menu-drop-leave-to {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-8px) scale(0.98);
+    transform-origin: top left;
   }
 
   .app-menu-fade-enter-from,

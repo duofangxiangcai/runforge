@@ -902,7 +902,7 @@
               :right-label="$t('aiProviders.modelEnabled')"
             />
             <el-button
-              color="danger"
+              type="danger"
               icon="trash"
               :aria-label="$t('aiProviders.modelRemove')"
               @click="removeModel(index)"

@@ -145,7 +145,7 @@
       <el-button
         v-for="a in actions"
         :key="a"
-        :color="a === 'accept' ? 'primary' : a === 'sendback' ? 'warning' : 'dark'"
+        :type="a === 'accept' ? 'primary' : a === 'sendback' ? 'warning' : 'default'"
         :loading="busy === a"
         :disabled="reason.trim() === '' || (busy !== null && busy !== a)"
         :data-test="`gate-action-${a}`"

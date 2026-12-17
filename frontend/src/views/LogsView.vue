@@ -505,17 +505,26 @@
     height: 24px;
   }
 
-  /* Time-window presets: the selected one is filled, the others are slate, as in the baseline. */
+  /* Time-window presets: a quiet pill row where only the picked window is filled. */
   :deep(.presets .el-button.preset) {
-    background: var(--wb-brand);
-    border-color: var(--wb-brand);
-    color: #fff;
+    background: var(--el-fill-color);
+    border-color: transparent;
+    color: var(--el-text-color-regular);
   }
 
-  :deep(.presets .el-button.preset--on) {
+  :deep(.presets .el-button.preset:hover) {
+    background: var(--el-fill-color-dark);
+    color: var(--el-text-color-primary);
+  }
+
+  :deep(.presets .el-button.preset--on),
+  :deep(.presets .el-button.preset--on:hover) {
     background: var(--el-color-primary);
     border-color: var(--el-color-primary);
     color: #fff;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.12),
+      0 6px 16px color-mix(in srgb, var(--el-color-primary) 26%, transparent);
   }
 
   /* An <output> (implicit status role) laid out like the paragraph it replaced. */

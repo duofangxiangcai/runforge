@@ -554,7 +554,7 @@
             {{ t('projects.set.readHint') }}
           </p>
           <el-button
-            color="dark"
+            type="default"
             data-test="repo-entry-namespace"
             @click="openBulkAdd('')"
           >
@@ -737,7 +737,7 @@
                   />
                   <el-button
                     icon="trash"
-                    color="danger"
+                    type="danger"
                     :aria-label="t('projects.set.detach', { repo: row.repo })"
                     :title="t('projects.set.detach', { repo: row.repo })"
                     data-test="detach"
@@ -809,7 +809,7 @@
             <el-button
               v-if="!l.isDefault"
               icon="trash"
-              color="danger"
+              type="danger"
               size="small"
               :aria-label="t('projects.set.retire', { line: l.label })"
               :title="t('projects.set.retire', { line: l.label })"

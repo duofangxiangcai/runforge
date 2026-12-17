@@ -175,7 +175,7 @@
           />
           <el-button
             icon="trash"
-            color="danger"
+            type="danger"
             :aria-label="t('terminal.connections.deleteRow')"
             @click="remove(row)"
           />

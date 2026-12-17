@@ -6,12 +6,15 @@
 .app-bar .wb-bar-button.el-button:focus,
 .app-bar .wb-bar-button.el-button:active {
   min-width: 0;
-  height: 40px;
+  height: 38px;
   border: 0 none transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: transparent;
   box-shadow: none;
   color: var(--wb-bar-fg);
+  transition:
+    background-color 0.2s ease,
+    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .app-bar .wb-bar-button.el-button:hover,
@@ -21,6 +24,7 @@
 
 .app-bar .wb-bar-button.el-button:active {
   background: var(--wb-bar-pressed);
+  transform: scale(0.94);
 }
 
 /* Open: the button stays lit while the panel it opened is on screen. */
@@ -30,12 +34,12 @@
 }
 
 .app-bar .wb-bar-button.el-button:focus-visible {
-  box-shadow: 0 0 0 2px var(--wb-brand-accent);
+  box-shadow: 0 0 0 3px var(--wb-focus-ring);
 }
 
 /* A square icon button. */
 .app-bar .wb-bar-button--icon.el-button {
-  width: 40px;
+  width: 38px;
   padding: 0;
   font-size: 16px;
 }
@@ -46,8 +50,8 @@
 .app-bar .wb-bar-button--pill.el-button:focus,
 .app-bar .wb-bar-button--pill.el-button:active {
   width: auto;
-  padding: 0 0.6rem 0 0.35rem;
-  border-radius: 999px;
+  padding: 0 0.7rem 0 0.3rem;
+  border-radius: var(--radius-pill);
 }
 
 @media (max-width: 480px) {

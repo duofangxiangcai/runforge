@@ -166,7 +166,7 @@
         <el-button
           v-if="isAdmin"
           icon="trash"
-          color="danger"
+          type="danger"
           :aria-label="`${t('projects.removeMember')}: ${row.name}`"
           :title="t('projects.removeMember')"
           @click="removeMember(row)"

@@ -468,7 +468,7 @@
     <footer class="desk-create__actions">
       <span class="desk-create__hint">{{ t('pipelineTickets.create.language') }}</span>
       <el-button
-        color="dark"
+        type="default"
         data-test="desk-create-cancel"
         @click="emit('cancel')"
       >

@@ -369,7 +369,7 @@
         </template>
 
         <el-button
-          :color="result ? undefined : 'primary'"
+          :type="result ? undefined : 'primary'"
           :loading="busy"
           data-test="env-start"
           @click="detach(begin())"

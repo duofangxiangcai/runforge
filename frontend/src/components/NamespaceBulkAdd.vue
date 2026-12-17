@@ -117,7 +117,7 @@
           @update:model-value="setSubgroups"
         />
         <el-button
-          color="dark"
+          type="default"
           :loading="listingBusy"
           :disabled="!namespace.trim() || adding || results !== null"
           data-test="bulk-list"

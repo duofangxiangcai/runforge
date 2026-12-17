@@ -7,6 +7,10 @@ export const ICON_MAP: Record<string, keyof typeof Icons> = {
   // 常用
   plus: 'Plus',
   search: 'Search',
+  // The theme switch in the top bar passes these as `icon="..."`; Element Plus has no `Sun`, so
+  // without the alias the button renders empty in dark mode.
+  sun: 'Sunny',
+  moon: 'Moon',
   lock: 'Lock',
   unlock: 'Unlock',
   sync: 'Refresh',

@@ -532,6 +532,7 @@
   .kb-toolbar__search {
     display: flex;
     flex: 1;
+    gap: 0.5rem;
     min-width: 220px;
   }
 
@@ -540,10 +541,11 @@
     min-width: 0;
   }
 
-  /* UiSearch owned a blue search button; the migrated el-input does not. */
+  /* UiSearch owned a blue search button; the migrated el-input does not. It now stands beside the
+     field as its own pill, rather than being welded to the field's right edge. */
   .kb-toolbar__search .el-button {
-    margin-left: -1px;
-    border-radius: 0 var(--el-border-radius-base) var(--el-border-radius-base) 0;
+    flex: 0 0 auto;
+    border-radius: var(--radius-pill);
   }
 
   .kb-status {

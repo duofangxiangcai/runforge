@@ -428,7 +428,7 @@
             <div class="advisor-panel__actions">
               <el-button
                 v-if="mayCancel && canWrite"
-                color="danger"
+                type="danger"
                 :loading="busy === 'cancel'"
                 data-test="advisor-cancel"
                 @click="cancelRun"
@@ -684,7 +684,7 @@
                     <template v-if="isDecidable(row)">
                       <el-button
                         link
-                        color="success"
+                        type="success"
                         :loading="busy === `accept-${row.id}`"
                         :data-test="`advisor-accept-${row.id}`"
                         @click="accept(row)"
@@ -693,7 +693,7 @@
                       </el-button>
                       <el-button
                         link
-                        color="danger"
+                        type="danger"
                         :data-test="`advisor-reject-${row.id}`"
                         @click="openEdit(row, 'reject')"
                       >
@@ -730,7 +730,7 @@
                     </el-button>
                     <el-button
                       link
-                      color="dark"
+                      type="default"
                       :loading="busy === `copy-${row.id}`"
                       :data-test="`advisor-copy-${row.id}`"
                       @click="copy(row)"
@@ -753,7 +753,7 @@
                         v-for="r in PROBE_RESULTS"
                         :key="r"
                         link
-                        :color="edit.result === r ? 'primary' : 'dark'"
+                        :type="edit.result === r ? 'primary' : 'default'"
                         :aria-pressed="edit.result === r"
                         :data-test="`advisor-result-${r}`"
                         @click="edit.result = r"
@@ -784,7 +784,7 @@
                     />
                     <el-button
                       native-type="submit"
-                      :color="edit.mode === 'reject' ? 'danger' : 'primary'"
+                      :type="edit.mode === 'reject' ? 'danger' : 'primary'"
                       :disabled="!edit.text.trim()"
                       :loading="busy === `edit-${row.id}`"
                       data-test="advisor-edit-save"
@@ -799,7 +799,7 @@
                     </el-button>
                     <el-button
                       link
-                      color="dark"
+                      type="default"
                       @click="closeEdit"
                     >
                       {{ t('advisors.actions.back') }}

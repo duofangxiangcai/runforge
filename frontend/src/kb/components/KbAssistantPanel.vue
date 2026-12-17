@@ -121,7 +121,6 @@
       <AppIcon name="robot" />
       <span class="kb-assistant__title">{{ t('knowledge.assistantTitle') }}</span>
       <el-button
-        color="plain"
         size="small"
         icon="times"
         :aria-label="t('knowledge.assistantClose')"
@@ -300,9 +299,9 @@
     display: flex;
     flex-direction: column;
     background: var(--el-bg-color-overlay);
-    border: 1px solid var(--el-border-color, #e5e7eb);
-    border-radius: var(--el-border-radius-base);
-    box-shadow: var(--el-box-shadow);
+    border: 1px solid var(--el-border-color-lighter, #e5e7eb);
+    border-radius: var(--radius-lg, 22px);
+    box-shadow: var(--wb-shadow-raised, var(--el-box-shadow));
     overflow: hidden;
   }
 
@@ -409,9 +408,20 @@
 
   .kb-assistant__compose {
     display: flex;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
     padding: 0.6rem 0.75rem;
-    border-top: 1px solid var(--el-border-color-light, #f0f0f0);
+    border-top: 1px solid var(--el-border-color-lighter, #f0f0f0);
+  }
+
+  /* The question takes a row of its own, so the switches beside it cannot squeeze it to a stub. */
+  .kb-assistant__compose > .el-input {
+    flex: 1 1 100%;
+  }
+
+  .kb-assistant__compose > .el-button {
+    margin-left: auto;
   }
 
   .kb-assistant__resize {

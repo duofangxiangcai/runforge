@@ -240,7 +240,7 @@
               />
               <p>{{ createBlocked }}</p>
               <el-button
-                color="dark"
+                type="default"
                 @click="cancelCreate"
               >
                 {{ t('pipelineTickets.cancel') }}
@@ -376,7 +376,7 @@
     min-height: 0;
     margin-left: var(--spacing-sm);
     padding: var(--spacing-lg-plus) var(--spacing-xl-plus);
-    border: 1px solid var(--el-border-color-light);
+    border: 1px solid var(--el-border-color-lighter);
     border-radius: var(--radius-lg);
     background: var(--el-bg-color);
     overflow-y: auto;

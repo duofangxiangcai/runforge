@@ -250,7 +250,7 @@
       <el-button
         v-for="name in g.actions"
         :key="name"
-        :color="name === 'kill' ? 'danger' : g.name === 'decision' ? 'primary' : 'dark'"
+        :type="name === 'kill' ? 'danger' : g.name === 'decision' ? 'primary' : 'default'"
         :data-test="`action-${name}`"
         @click="open(name)"
       >
@@ -265,7 +265,7 @@
       <el-button
         v-for="name in planActions"
         :key="name"
-        color="dark"
+        type="default"
         :data-test="`action-${name}`"
         @click="openPlan(name)"
       >
@@ -280,7 +280,7 @@
       <el-button
         v-for="w in workspaces"
         :key="w.id"
-        color="dark"
+        type="default"
         :data-test="`terminal-open-${w.id}`"
         @click="open('terminal.open', undefined, { workspaceId: w.id })"
       >
@@ -288,7 +288,7 @@
         {{ w.name }} ({{ w.state }})
       </el-button>
       <el-button
-        color="dark"
+        type="default"
         data-test="action-terminal.close"
         @click="open('terminal.close')"
       >

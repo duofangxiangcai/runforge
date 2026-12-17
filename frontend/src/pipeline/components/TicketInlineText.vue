@@ -119,7 +119,7 @@
         v-if="!readonly"
         class="inline-text__edit"
         icon="pen"
-        color="text"
+        text
         size="small"
         :aria-label="t('pipelineTickets.editField', { field: label })"
         :title="t('pipelineTickets.editField', { field: label })"
@@ -141,7 +141,7 @@
       />
       <div class="inline-text__actions">
         <el-button
-          color="dark"
+          type="default"
           @click="cancel"
         >
           {{ t('pipelineTickets.cancel') }}

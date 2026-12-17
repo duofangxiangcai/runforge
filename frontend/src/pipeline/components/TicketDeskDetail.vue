@@ -420,7 +420,7 @@
           v-for="option in langOptions"
           :key="option.value"
           link
-          :color="readLang === option.value ? 'primary' : 'dark'"
+          :type="readLang === option.value ? 'primary' : 'default'"
           class="desk-read__lang"
           :class="{ 'is-on': readLang === option.value }"
           :aria-pressed="readLang === option.value"
@@ -600,7 +600,7 @@
           <h4 class="desk-digest__h">{{ t('pipelineTickets.digest.heading') }}</h4>
           <el-button
             icon="times"
-            color="text"
+            text
             size="small"
             :aria-label="t('pipelineTickets.digest.close')"
             :title="t('pipelineTickets.digest.close')"

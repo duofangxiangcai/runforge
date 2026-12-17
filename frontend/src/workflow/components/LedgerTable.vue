@@ -79,7 +79,7 @@
         <el-button
           v-for="a in editsOf(row as LedgerEntryRow)"
           :key="a"
-          color="dark"
+          type="default"
           :loading="busy === a"
           :disabled="reason.trim() === '' || busy !== null"
           :data-test="`ledger-${a}`"

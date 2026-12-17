@@ -240,23 +240,25 @@
     flex-direction: column;
     gap: 0.5rem;
     width: 100%;
-    max-width: 360px;
-    padding: 2rem;
+    max-width: 380px;
+    padding: 2.5rem;
     background: var(--el-bg-color, #fff);
-    border: 1px solid var(--el-border-color, #e4e7ed);
-    border-radius: var(--el-border-radius-base);
-    box-shadow: var(--el-box-shadow-light);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--wb-shadow-raised);
   }
 
   .login__title {
     margin: 0;
-    font-size: 1.4rem;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   .login__subtitle {
-    margin: 0 0 1rem;
+    margin: 0 0 1.25rem;
     color: var(--el-text-color-secondary, #909399);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
 
   .login__error {

@@ -149,9 +149,12 @@
     align-items: center;
     gap: 0.4rem;
     height: var(--app-bar-height);
-    padding: 0 0.75rem 0 0.5rem;
+    padding: 0 0.9rem 0 0.6rem;
     border-bottom: 1px solid var(--wb-bar-border);
     background: var(--wb-bar-bg);
+    /* Nothing scrolls underneath the bar, so this only softens what a fixed overlay shows through;
+       it is what keeps the strip reading as glass rather than as a grey band. */
+    backdrop-filter: var(--wb-blur);
     box-shadow: var(--wb-bar-shadow);
     color: var(--wb-bar-fg);
   }
@@ -160,15 +163,20 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    height: 44px;
-    padding: 0 0.55rem;
-    border-radius: 8px;
+    height: 40px;
+    padding: 0 0.6rem;
+    border-radius: var(--radius-sm);
     color: inherit;
+    transition: background-color 0.2s ease;
+  }
+
+  .app-bar__brand:hover {
+    background: var(--wb-bar-hover);
   }
 
   .app-bar__brand:focus-visible {
     /* box-shadow, not outline: see the focus ring in styles/shell.css. */
-    box-shadow: 0 0 0 2px var(--wb-brand-accent);
+    box-shadow: 0 0 0 3px var(--wb-focus-ring);
   }
 
   .app-bar__where {
