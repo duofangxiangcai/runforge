@@ -120,9 +120,6 @@
     v-model="open"
     :title="title ?? label"
     width="560px"
-    :confirm-text="t('runActions.dialog.send')"
-    :confirm-loading="busy"
-    :on-confirm="send"
   >
     <el-alert
       v-if="refusal"
@@ -174,6 +171,23 @@
         />
       </el-form-item>
     </el-form>
+    <template #footer>
+      <el-button
+        :disabled="busy"
+        data-test="action-cancel"
+        @click="open = false"
+      >
+        {{ t('runActions.dialog.cancel') }}
+      </el-button>
+      <el-button
+        type="primary"
+        :loading="busy"
+        data-test="action-send"
+        @click="send"
+      >
+        {{ t('runActions.dialog.send') }}
+      </el-button>
+    </template>
   </el-dialog>
 </template>
 
