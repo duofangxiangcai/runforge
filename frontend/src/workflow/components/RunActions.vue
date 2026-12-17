@@ -238,6 +238,7 @@
 
 <template>
   <el-card
+    v-if="groups.length > 0 || planActions.length > 0 || workspaces.length > 0"
     :header="t('runActions.title')"
     data-test="run-actions"
   >

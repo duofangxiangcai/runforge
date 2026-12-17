@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import AppIcon from '@/components/AppIcon.vue'
   import AppPage from '@/components/AppPage.vue'
   import WorkTable from '@/components/WorkTable.vue'
   import { computed, ref, watch } from 'vue'
@@ -13,15 +14,27 @@
   import HealthAlertList from '@/workflow/components/HealthAlertList.vue'
   import RunActions from '@/workflow/components/RunActions.vue'
   import RunAuditPanel from '@/workflow/components/RunAuditPanel.vue'
+  import RunJourney from '@/workflow/components/RunJourney.vue'
   import RunStatusTag from '@/workflow/components/RunStatusTag.vue'
+  import RunTrack from '@/workflow/components/RunTrack.vue'
   import type { EffectRow, PlanView } from '@/workflow/contract'
+  import {
+    buildJourney,
+    buildTrack,
+    elapsedLabel,
+    runTone,
+    summarizeCost,
+  } from '@/workflow/runJourney'
   import { intervalLabel } from '@/workflow/runStatus'
+  import { stationIcon, stationLabel } from '@/workflow/stationDisplay'
   import { fetchPlan } from '@/workflow/runViewsApi'
 
   // One Run's page (GET /api/runs/:id, HAC `hac_run_page_v` plus counters, alerts, refusals,
   // decision records, outbox effects and history; VEX attempts, MGW cost and the EXT ticket mark
   // when those views exist). Every field that explains why the Run stands where it stands is a
-  // column of the view (Q-018). The human actions go through POST /api/actions (RunActions).
+  // column of the view (Q-018). The page leads with where the run is now, the station track it
+  // walked and the journey of its visits; the raw records sit in the collapsible section at the
+  // bottom. The human actions go through POST /api/actions (RunActions).
 
   const REFRESH_MS = 15_000
 
@@ -38,6 +51,76 @@
   const json = (v: unknown) => (v === null || v === undefined ? '' : JSON.stringify(v, null, 2))
   const when = (v: unknown) => (typeof v === 'string' && v ? dateTime(v) : '')
   const ticketDeleted = computed(() => (run.value?.ticketMark ?? []).length > 0)
+  const createdByText = computed(() => (run.value?.createdBy ?? '').replace(/^user:/, ''))
+
+  const definition = computed(() =>
+    run.value ? (store.definitions[run.value.workflowName] ?? null) : null,
+  )
+  const track = computed(() => (run.value ? buildTrack(run.value, definition.value) : []))
+  const visits = computed(() => (run.value ? buildJourney(run.value) : []))
+  const tone = computed(() => (run.value ? runTone(run.value) : 'active'))
+  const stationName = computed(() => (run.value ? stationLabel(run.value.station, t) : ''))
+  const heroIcon = computed(() => {
+    const r = run.value
+    if (!r) return 'Grid'
+    if (r.state === 'held') return 'WarningFilled'
+    if (r.state === 'cancelled') return 'Remove'
+    if (r.state === 'done') return r.terminalKind === 'abort' ? 'CircleClose' : 'CircleCheck'
+    if (r.visitStage === 'effecting') return 'Cpu'
+    if (r.visitStage === 'acting') return 'Promotion'
+    return stationIcon(definition.value, r.station)
+  })
+  const nowTitle = computed(() => {
+    const r = run.value
+    if (!r) return ''
+    const station = stationName.value
+    if (r.state === 'held') return t('runViews.run.now.held', { station })
+    if (r.state === 'done')
+      return t(r.terminalKind === 'abort' ? 'runViews.run.now.abort' : 'runViews.run.now.success', {
+        station,
+      })
+    if (r.state === 'cancelled') return t('runViews.run.now.cancelled', { station })
+    if (r.deferralCause) return t('runViews.run.now.deferred', { station })
+    const stage =
+      r.visitStage === 'effecting' ? 'effecting' : r.visitStage === 'acting' ? 'acting' : 'working'
+    return t(`runViews.run.now.${stage}`, { station })
+  })
+  const nowHint = computed(() => {
+    const r = run.value
+    if (!r) return ''
+    if (r.state === 'held' && r.holdReason) return t(`runViews.run.now.hint.hold.${r.holdReason}`)
+    if (r.state === 'done')
+      return t(
+        r.terminalKind === 'abort'
+          ? 'runViews.run.now.hint.abort'
+          : 'runViews.run.now.hint.success',
+      )
+    if (r.state === 'cancelled') return t('runViews.run.now.hint.cancelled')
+    if (r.deferralCause) return t('runViews.run.now.hint.deferred', { cause: r.deferralCause.kind })
+    if (r.visitStage === 'effecting')
+      return t('runViews.run.now.hint.effecting', {
+        n: r.pendingEffects.length || openEffects.value.length,
+      })
+    return t(`runViews.run.now.hint.${r.visitStage === 'acting' ? 'acting' : 'working'}`)
+  })
+  const totalDuration = computed(() =>
+    run.value ? elapsedLabel(run.value.createdAt, run.value.endedAt, t) : '',
+  )
+  const costSummary = computed(() =>
+    run.value ? summarizeCost(run.value) : { cost: null, calls: null },
+  )
+  const costText = computed(() => {
+    const cost = costSummary.value.cost
+    if (cost === null) return ''
+    return `$${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}`
+  })
+  const costMeta = computed(() => {
+    const parts: string[] = []
+    if (costText.value) parts.push(costText.value)
+    if (costSummary.value.calls !== null)
+      parts.push(t('runViews.run.stats.calls', { n: costSummary.value.calls }))
+    return parts.join(' · ')
+  })
 
   // The overview is the Run page proper; the other tabs are read-only audit reads (RunAuditPanel).
   type RunTab = 'overview' | 'verdicts' | 'journal' | 'transcript'
@@ -59,6 +142,13 @@
   async function load() {
     await store.openDetail(runId.value)
     if (store.error) throw new Error(store.error)
+    const workflow = run.value?.workflowName
+    if (workflow) {
+      // The definition is cached per active version, so this costs nothing on a poll. A failed
+      // read leaves the definition empty and the track falls back to the stations the data shows.
+      if (store.workflows.length === 0) await store.loadWorkflows()
+      await store.loadDefinitions()
+    }
     const planId = run.value?.planId
     if (planId && plan.value?.id !== planId) {
       plan.value = await fetchPlan(planId).catch(() => null)
@@ -132,6 +222,7 @@
   // Outbox operator buttons (D-13.11) for an entry that is stuck or still out; the drain decides.
   const SETTLED = new Set(['done', 'cancelled', 'dropped', 'delivered'])
   const effectOpen = (row: EffectRow) => !row.cancelled && !SETTLED.has(row.state ?? 'pending')
+  const openEffects = computed(() => (run.value?.effects ?? []).filter(effectOpen))
   const historyColumns = computed(() => [
     { prop: 'at', label: t('runViews.col.at'), slot: 'at', width: 170 },
     { prop: 'kind', label: t('runViews.col.kind'), width: 130 },
@@ -158,6 +249,13 @@
         :subtitle="run ? `${run.repo} · ${run.workflowRef}` : undefined"
       >
         <template #actions>
+          <el-button
+            icon="sync-alt"
+            :aria-label="t('runViews.common.refresh')"
+            :title="t('runViews.common.refresh')"
+            data-test="refresh"
+            @click="load().catch(() => undefined)"
+          />
           <RouterLink :to="{ name: 'pipeline' }">{{ t('runViews.run.back') }}</RouterLink>
         </template>
       </PageHeader>
@@ -196,55 +294,80 @@
         :title="t('runViews.run.ticketDeleted')"
       />
 
-      <el-card :header="t('runViews.run.summary')">
-        <dl class="run-facts">
-          <dt>{{ t('runViews.col.status') }}</dt>
-          <dd><RunStatusTag :row="run" /></dd>
-          <dt>{{ t('runViews.run.station') }}</dt>
-          <dd>{{ run.station }}</dd>
-          <dt>{{ t('runViews.run.workflow') }}</dt>
-          <dd>{{ run.workflowRef }}</dd>
-          <dt>{{ t('runViews.run.entryKey') }}</dt>
-          <dd>
-            <code>{{ run.entryKey }}</code>
-          </dd>
-          <dt>{{ t('runViews.run.createdBy') }}</dt>
-          <dd>{{ run.createdBy }}</dd>
-          <dt>{{ t('runViews.run.createdAt') }}</dt>
-          <dd>{{ when(run.createdAt) }}</dd>
-          <template v-if="run.endedAt">
-            <dt>{{ t('runViews.run.endedAt') }}</dt>
-            <dd>{{ when(run.endedAt) }}</dd>
-          </template>
-          <template v-if="run.pendingEffects.length > 0">
-            <dt>{{ t('runViews.run.pendingEffects') }}</dt>
-            <dd>{{ run.pendingEffects.join(', ') }}</dd>
-          </template>
-        </dl>
-        <el-alert
-          v-if="run.deferralCause"
-          type="info"
-          :title="t('runViews.run.deferral', { cause: run.deferralCause.kind })"
-        />
-      </el-card>
+      <!-- Where the run stands right now, in one sentence, with its numbers. -->
+      <section
+        class="run-hero"
+        :class="`is-${tone}`"
+        data-test="run-now"
+      >
+        <div class="run-hero__main">
+          <span class="run-hero__badge">
+            <AppIcon :name="heroIcon" />
+          </span>
+          <div class="run-hero__text">
+            <div class="run-hero__eyebrow">
+              <RunStatusTag :row="run" />
+            </div>
+            <h2 class="run-hero__title">{{ nowTitle }}</h2>
+            <p class="run-hero__hint">{{ nowHint }}</p>
+            <div class="run-hero__meta">
+              <span>
+                {{ t('runViews.run.createdAt') }}
+                <strong>{{ when(run.createdAt) }}</strong>
+              </span>
+              <span v-if="run.endedAt">
+                {{ t('runViews.run.endedAt') }}
+                <strong>{{ when(run.endedAt) }}</strong>
+              </span>
+              <span>
+                {{ t('runViews.run.createdBy') }}
+                <strong>{{ createdByText }}</strong>
+              </span>
+              <span v-if="costMeta">
+                {{ t('runViews.run.stats.cost') }}
+                <strong>{{ costMeta }}</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="run-hero__stats">
+          <div class="run-stat">
+            <small>{{ t('runViews.run.stats.duration') }}</small>
+            <strong>{{ totalDuration }}</strong>
+          </div>
+          <div class="run-stat">
+            <small>{{ t('runViews.run.stats.visits') }}</small>
+            <strong>{{ visits.length }}</strong>
+          </div>
+          <div class="run-stat">
+            <small>{{ t('runViews.run.stats.attempts') }}</small>
+            <strong>{{ run.attempts?.length ?? 0 }}</strong>
+          </div>
+          <div class="run-stat">
+            <small>{{ t('runViews.run.stats.decisions') }}</small>
+            <strong>{{ run.decisions.length }}</strong>
+          </div>
+        </div>
+      </section>
 
-      <RunActions
-        ref="actions"
-        :run="run"
-        :plan="plan"
-        @changed="load().catch(() => undefined)"
-      />
-
-      <el-card
+      <!-- The hold: why it stopped, since when, and the evidence that explains it. -->
+      <section
         v-if="run.holdId"
-        :header="t('runViews.run.hold')"
+        class="panel run-hold"
         data-test="hold"
       >
+        <div class="panel__head">
+          <div>
+            <h3 class="panel__title">{{ t('runViews.run.hold') }}</h3>
+            <p class="panel__hint">
+              {{ t('runViews.run.holdSince') }} {{ when(run.holdSince) }} ({{
+                intervalLabel(run.heldFor, t)
+              }})
+            </p>
+          </div>
+          <RunStatusTag :row="run" />
+        </div>
         <dl class="run-facts">
-          <dt>{{ t('runViews.run.holdReason') }}</dt>
-          <dd><RunStatusTag :row="run" /></dd>
-          <dt>{{ t('runViews.run.holdSince') }}</dt>
-          <dd>{{ when(run.holdSince) }} ({{ intervalLabel(run.heldFor, t) }})</dd>
           <template v-if="run.holdEvidence?.error">
             <dt>{{ t('runViews.run.error') }}</dt>
             <dd>
@@ -292,19 +415,55 @@
           <summary>{{ t('runViews.run.awaits') }}</summary>
           <pre class="run-json">{{ json(run.holdAwaits) }}</pre>
         </details>
-      </el-card>
+      </section>
 
-      <el-card
+      <RunActions
+        ref="actions"
+        :run="run"
+        :plan="plan"
+        @changed="load().catch(() => undefined)"
+      />
+
+      <!-- The line as this run walked it: passed, current, not reached yet. -->
+      <section
+        class="panel"
+        data-test="run-track-panel"
+      >
+        <div class="panel__head">
+          <div>
+            <h3 class="panel__title">{{ t('runViews.run.track.title') }}</h3>
+            <p class="panel__hint">{{ t('runViews.run.track.hint') }}</p>
+          </div>
+        </div>
+        <RunTrack
+          :nodes="track"
+          :tone="tone"
+        />
+        <p
+          v-if="!definition"
+          class="panel__note"
+        >
+          {{ t('runViews.run.track.noDefinition') }}
+        </p>
+      </section>
+
+      <section
         v-if="run.alerts.length > 0"
-        :title="t('runViews.alerts.title')"
+        class="panel"
       >
+        <div class="panel__head">
+          <h3 class="panel__title">{{ t('runViews.alerts.title') }}</h3>
+        </div>
         <HealthAlertList :alerts="run.alerts" />
-      </el-card>
+      </section>
 
-      <el-card
+      <section
         v-if="plan"
-        :header="t('runViews.run.plan')"
+        class="panel"
       >
+        <div class="panel__head">
+          <h3 class="panel__title">{{ t('runViews.run.plan') }}</h3>
+        </div>
         <WorkTable
           :data="plan.members"
           :columns="planColumns"
@@ -318,75 +477,34 @@
             </RouterLink>
           </template>
         </WorkTable>
-      </el-card>
+      </section>
 
-      <el-card
-        v-if="run.counters.length > 0"
-        :title="t('runViews.run.counters')"
+      <!-- The whole process: one chapter per station visit, oldest first. -->
+      <section
+        class="panel"
+        data-test="run-journey-panel"
       >
-        <WorkTable
-          :data="run.counters"
-          :columns="counterColumns"
-        >
-          <template #at="{ row }">{{ when(row.reachedAt) }}</template>
-        </WorkTable>
-      </el-card>
-
-      <el-card
-        v-if="run.attempts && run.attempts.length > 0"
-        :title="t('runViews.run.attempts')"
-      >
-        <WorkTable
-          :data="cell(run.attempts)"
-          :columns="columnsOf(run.attempts)"
+        <div class="panel__head">
+          <div>
+            <h3 class="panel__title">{{ t('runViews.run.journey.title') }}</h3>
+            <p class="panel__hint">{{ t('runViews.run.journey.hint') }}</p>
+          </div>
+        </div>
+        <RunJourney
+          :visits="visits"
+          :definition="definition"
+          :tone="tone"
         />
-      </el-card>
+      </section>
 
-      <el-card
-        v-if="run.cost && run.cost.length > 0"
-        :title="t('runViews.run.cost')"
-      >
-        <WorkTable
-          :data="cell(run.cost)"
-          :columns="columnsOf(run.cost)"
-        />
-      </el-card>
-
-      <el-card :header="t('runViews.run.decisions')">
-        <el-empty
-          v-if="run.decisions.length === 0"
-          :description="t('runViews.common.empty')"
-        />
-        <WorkTable
-          v-else
-          :data="run.decisions"
-          :columns="decisionColumns"
-          row-key="id"
-        >
-          <template #at="{ row }">{{ when(row.at) }}</template>
-          <template #applied="{ row }">
-            {{ row.applied ? t('runViews.run.yes') : t('runViews.run.no') }}
-          </template>
-        </WorkTable>
-      </el-card>
-
-      <el-card
-        v-if="run.refusals.length > 0"
-        :title="t('runViews.run.refusals')"
-      >
-        <WorkTable
-          :data="run.refusals"
-          :columns="refusalColumns"
-          row-key="id"
-        >
-          <template #at="{ row }">{{ when(row.at) }}</template>
-        </WorkTable>
-      </el-card>
-
-      <el-card
+      <section
         v-if="run.effects.length > 0"
-        :title="t('runViews.run.effects')"
+        class="panel"
+        data-test="run-effects"
       >
+        <div class="panel__head">
+          <h3 class="panel__title">{{ t('runViews.run.effects') }}</h3>
+        </div>
         <WorkTable
           :data="run.effects"
           :columns="effectColumns"
@@ -412,20 +530,117 @@
             </template>
           </template>
         </WorkTable>
-      </el-card>
+      </section>
 
-      <el-card :header="t('runViews.run.history')">
-        <WorkTable
-          :data="run.history"
-          :columns="historyColumns"
-          row-key="seq"
-        >
-          <template #at="{ row }">{{ when(row.at) }}</template>
-          <template #payload="{ row }">
-            <code class="run-payload">{{ row.payload ? JSON.stringify(row.payload) : '' }}</code>
-          </template>
-        </WorkTable>
-      </el-card>
+      <!-- Raw records, kept in full but folded away so they do not bury the picture above. -->
+      <details class="panel run-details">
+        <summary class="run-details__summary">
+          <AppIcon
+            class="run-details__chevron"
+            name="ArrowRight"
+          />
+          <span class="run-details__title">{{ t('runViews.run.more.title') }}</span>
+          <span class="panel__hint">{{ t('runViews.run.more.hint') }}</span>
+        </summary>
+        <div class="run-details__body">
+          <dl class="run-facts">
+            <dt>{{ t('runViews.run.workflow') }}</dt>
+            <dd>{{ run.workflowRef }}</dd>
+            <dt>{{ t('runViews.run.entryKey') }}</dt>
+            <dd>
+              <code>{{ run.entryKey }}</code>
+            </dd>
+            <template v-if="run.pendingEffects.length > 0">
+              <dt>{{ t('runViews.run.pendingEffects') }}</dt>
+              <dd>{{ run.pendingEffects.join(', ') }}</dd>
+            </template>
+          </dl>
+
+          <section
+            v-if="run.counters.length > 0"
+            class="run-sub"
+          >
+            <h4 class="run-sub__title">{{ t('runViews.run.counters') }}</h4>
+            <WorkTable
+              :data="run.counters"
+              :columns="counterColumns"
+            >
+              <template #at="{ row }">{{ when(row.reachedAt) }}</template>
+            </WorkTable>
+          </section>
+
+          <section class="run-sub">
+            <h4 class="run-sub__title">{{ t('runViews.run.decisions') }}</h4>
+            <el-empty
+              v-if="run.decisions.length === 0"
+              :description="t('runViews.common.empty')"
+            />
+            <WorkTable
+              v-else
+              :data="run.decisions"
+              :columns="decisionColumns"
+              row-key="id"
+            >
+              <template #at="{ row }">{{ when(row.at) }}</template>
+              <template #applied="{ row }">
+                {{ row.applied ? t('runViews.run.yes') : t('runViews.run.no') }}
+              </template>
+            </WorkTable>
+          </section>
+
+          <section
+            v-if="run.refusals.length > 0"
+            class="run-sub"
+          >
+            <h4 class="run-sub__title">{{ t('runViews.run.refusals') }}</h4>
+            <WorkTable
+              :data="run.refusals"
+              :columns="refusalColumns"
+              row-key="id"
+            >
+              <template #at="{ row }">{{ when(row.at) }}</template>
+            </WorkTable>
+          </section>
+
+          <section
+            v-if="run.attempts && run.attempts.length > 0"
+            class="run-sub"
+          >
+            <h4 class="run-sub__title">{{ t('runViews.run.attempts') }}</h4>
+            <WorkTable
+              :data="cell(run.attempts)"
+              :columns="columnsOf(run.attempts)"
+            />
+          </section>
+
+          <section
+            v-if="run.cost && run.cost.length > 0"
+            class="run-sub"
+          >
+            <h4 class="run-sub__title">{{ t('runViews.run.cost') }}</h4>
+            <WorkTable
+              :data="cell(run.cost)"
+              :columns="columnsOf(run.cost)"
+            />
+          </section>
+
+          <section class="run-sub">
+            <h4 class="run-sub__title">{{ t('runViews.run.history') }}</h4>
+            <WorkTable
+              :data="run.history"
+              :columns="historyColumns"
+              row-key="seq"
+            >
+              <template #at="{ row }">{{ when(row.at) }}</template>
+              <template #payload="{ row }">
+                <code class="run-payload">
+                  {{ row.payload ? JSON.stringify(row.payload) : '' }}
+                </code>
+              </template>
+            </WorkTable>
+          </section>
+        </div>
+      </details>
     </div>
   </AppPage>
 </template>
@@ -433,8 +648,165 @@
 <style scoped>
   .run-page {
     display: grid;
-    gap: var(--spacing-xl);
+    gap: var(--spacing-xl, 24px);
     min-width: 0;
+  }
+
+  .panel {
+    min-width: 0;
+    padding: 20px 22px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--radius-xl, 28px);
+    background: var(--el-bg-color-overlay);
+    box-shadow: var(--wb-shadow-card);
+  }
+
+  .panel__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-bottom: 16px;
+  }
+
+  .panel__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .panel__hint {
+    margin: 3px 0 0;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  .panel__note {
+    margin: 12px 0 0;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  /* The answer to "what is happening now?": one colour, one sentence, the numbers beside it. */
+  .run-hero {
+    --run-tone: var(--el-color-primary);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px 28px;
+    padding: 22px 24px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--radius-xl, 28px);
+    background: var(--el-bg-color-overlay);
+    box-shadow: var(--wb-shadow-card);
+  }
+
+  .run-hero.is-warning {
+    --run-tone: var(--el-color-warning);
+  }
+
+  .run-hero.is-success {
+    --run-tone: var(--el-color-success);
+  }
+
+  .run-hero.is-danger {
+    --run-tone: var(--el-color-danger);
+  }
+
+  .run-hero.is-muted {
+    --run-tone: var(--el-text-color-secondary);
+  }
+
+  .run-hero__main {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .run-hero__badge {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--run-tone) 14%, transparent);
+    color: var(--run-tone);
+    font-size: 26px;
+  }
+
+  .run-hero__text {
+    min-width: 0;
+  }
+
+  .run-hero__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .run-hero__title {
+    margin: 6px 0 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .run-hero__hint {
+    margin: 6px 0 0;
+    color: var(--el-text-color-regular);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .run-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 10px;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  .run-hero__meta strong {
+    color: var(--el-text-color-regular);
+    font-weight: 600;
+  }
+
+  .run-hero__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(104px, 1fr));
+    gap: 10px;
+  }
+
+  .run-stat {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md, 16px);
+    background: var(--el-fill-color-light);
+  }
+
+  .run-stat small {
+    color: var(--el-text-color-secondary);
+    font-size: 11px;
+  }
+
+  .run-stat strong {
+    font-size: 17px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .run-hold {
+    border-color: color-mix(in srgb, var(--el-color-warning) 45%, var(--el-border-color-lighter));
+    background: color-mix(in srgb, var(--el-color-warning) 4%, var(--el-bg-color-overlay));
   }
 
   .run-facts {
@@ -468,5 +840,86 @@
   .run-payload {
     font-size: var(--font-size-sm, 12px);
     overflow-wrap: anywhere;
+  }
+
+  .run-details {
+    padding: 0;
+  }
+
+  .run-details__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 16px 22px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .run-details__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .run-details__summary:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: var(--radius-xl, 28px);
+  }
+
+  .run-details__chevron {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+    transition: transform 0.18s ease;
+  }
+
+  .run-details[open] .run-details__chevron {
+    transform: rotate(90deg);
+  }
+
+  .run-details__title {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .run-details__summary .panel__hint {
+    margin: 0;
+  }
+
+  .run-details__body {
+    display: grid;
+    gap: 22px;
+    padding: 4px 22px 22px;
+    border-top: 1px solid var(--el-border-color-lighter);
+    padding-top: 18px;
+  }
+
+  .run-sub {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .run-sub__title {
+    margin: 0;
+    color: var(--el-text-color-regular);
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  @media (max-width: 900px) {
+    .run-hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .run-hero__stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .run-hero__stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>
